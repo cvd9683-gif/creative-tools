@@ -53,6 +53,31 @@ The page readers run on **guessed** selectors, one file per site in `extension/c
 - Extension + hub in Chromium with fake site pages: three browser chats and two Claude Code sessions on one lawn, both on the hub page and in the side panel.
 - **Still to check on your Mac:** an interactive Claude Code session (not `-p`), and how it feels with the hub page as a small window next to your work.
 
+## 2c. Derby for Mac, Step 0: can the apps be read? (Nov 25, Cathy's Mac, macOS 26.6)
+
+Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc etc.) → the extension; Accessibility only for desktop apps (Claude app, ChatGPT app). Derby must work whatever desktop or full-screen Space each app is on.
+
+**Probe** (`desktop/ax-probe.swift`). The first version's verdicts were false positives (Arc's "messages" were recent-history menu items; Claude's page was still empty). Fixed: only text inside web content counts, waits up to 8 s for Chromium to build its tree, exact app names (prefix matching caught helpers and an unrelated "Grok Bot" app). Results:
+
+| App | Verdict |
+| - | - |
+| Claude app (`com.anthropic.claudefordesktop`) | **Readable** while on the current desktop: 598 text elements, 197 message-sized. Stop button is labelled **"Stop response"**, appears while writing and goes away when done (seen ~10 times, 11:44–12:01) |
+| Arc, Safari | Window was on another desktop, so nothing seen. Not pursued: browsers go through the extension |
+| ChatGPT app, Chrome, Grok app | Not running / not installed |
+
+**(a) Observer across desktops** (`desktop/ax-watch.swift`: grab the Claude window on the current desktop, AXObserver on the app, check once a second through the grabbed handle).
+- The grabbed handle **stays alive** off-desktop (role reads fine; the app's window list drops it, as expected).
+- But the content **freezes**. Run 2: a reply was writing (Stop showing) when Cathy left Claude's desktop at 12:01:27. For the next 15 min there was not a single value change, the element count stayed at 428 and Stop stayed "visible". On return at 12:16:27 the tree updated within 1 s to done (Stop gone). On-desktop, a writing reply gives 6–20 value changes a second, so this is a frozen tree, not a quiet reply. Most likely Chromium stops updating the page of a window it considers hidden.
+- Verdict: **no.** Reading a Claude-app chat on another desktop gives stale state, and stale "working" looks exactly like real "working".
+- Not yet tested: a window on the current desktop but fully covered by other windows, or minimized. Chromium may freeze those too.
+- The desktop-switch log line never fired (NSWorkspace notification, even with NSApplication); "listed no" was used as the off-desktop signal instead.
+
+**(b) alt-tab-macos.** Not needed for this question: the problem isn't finding the window on another desktop (the handle we already hold works), it's that the app stops updating what it exposes. Listing windows on other Spaces wouldn't make the content fresh.
+
+**(c) Fallback, to build:** when the Claude window isn't on the current desktop (or is minimized), the row shows "Can't see this chat right now. It's on another desktop." and no working/done state. It updates within ~1 s of coming back.
+
+**ChatGPT in Arc, background tab** (12:00–12:16). The extension connected to the hub at 11:59:59 (Arc Profile 15) but read **every ChatGPT chat as "unreadable"**: `found: users 0, replies 0`. The guessed selectors in `content/sites/chatgpt.js` don't match the live page, so the background-tab delay couldn't be measured yet. Next: get the real markup, fix `SEL`, repeat.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
