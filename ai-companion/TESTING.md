@@ -78,6 +78,14 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 
 **ChatGPT in Arc, background tab** (12:00–12:16). The extension connected to the hub at 11:59:59 (Arc Profile 15) but read **every ChatGPT chat as "unreadable"**: `found: users 0, replies 0`. The guessed selectors in `content/sites/chatgpt.js` don't match the live page, so the background-tab delay couldn't be measured yet. Next: get the real markup, fix `SEL`, repeat.
 
+## 2d. Derby for Mac, Step 1: the island shell (Nov 30, Cathy's MacBook Pro with notch, macOS 26.6.2)
+
+- `bash desktop/Derby/build.sh` builds Derby.app (Swift 6.4, ad-hoc signed).
+- Island sits around the notch: horses left in silk colours (Claude Code's galloping), "1 running" right. Hover expands it to the mini lawn: one track per chat, Open / End pills, "can't read this chat" for unreadable rows, "N more on the full lawn" past five rows. Checked by screenshot.
+- Fonts: CoreText loads the design system's .woff2 files directly (Big Shoulders wordmark, Atkinson Hyperlegible labels).
+- Hub: with a hub already running, Derby used it. With none, Derby started its own (nvm Node), quitting Derby stopped it, relaunching started it again. First try failed: `/opt/homebrew/bin/node` exists on this Mac but is broken (missing ICU library), so Derby now asks the login shell first and checks each candidate runs.
+- **Not yet checked:** the bell and the your-turn pulse on a real finish, Reduce Motion, Start at login, Connect Claude Code from the menu, Open for each surface, a Mac without a notch, full-screen apps.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
