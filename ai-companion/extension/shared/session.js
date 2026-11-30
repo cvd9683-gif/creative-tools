@@ -2,7 +2,7 @@
    Pure JS (no DOM, no chrome.*). The extension's service worker owns one and saves it to chrome.storage.local;
    the hosted demo owns one in memory. Animation (rows rising, the run-in) is the widget's job, not this file's. */
 
-import { uid } from "./model.js";
+import { uid, isJoined } from "./model.js";
 
 export const emptyState = () => ({
   id: uid(), startedAt: Date.now(),
@@ -32,25 +32,29 @@ export class Session {
     return all.reduce((n, l) => n + Math.max(0, (l.sent || 0) - (l.baseSent || 0)), 0);
   }
 
+  /** A lane added directly (demo, paste-in) is on the lawn at once. Chats seen by a reader join later (updateChat). */
   addLane(l) {
-    const lane = Object.assign({ id: uid(), service: "claude", task: "New chat", state: "idle", sent: 0, baseSent: 0, turns: [], steps: [], createdAt: Date.now() }, l);
+    const lane = Object.assign({ id: uid(), service: "claude", task: "New chat", state: "idle", sent: 0, baseSent: 0, turns: [], steps: [], createdAt: Date.now(), joined: true }, l);
     this.s.lanes.push(lane);
     this.emit();
     return lane;
   }
 
-  /** From a site reader (content/core.js). Finds the lane by chat key (host + path) or creates one. */
+  /** From a site reader (content/core.js) or the hub. Finds the lane by chat key (host + path) or creates one.
+      A chat only gets a row once you send a message in it during the session (`joined`). Until then it's watched
+      quietly: open tabs you aren't using stay off the lawn, and ending them prints nothing. */
   updateChat(key, u) {
     let lane = this.s.lanes.find((l) => l.key === key);
     if (!lane) {
       if (u.state === "closed") return null;
-      lane = this.addLane({ key, service: u.service || "claude", task: u.title || "New chat", sent: u.userMessageCount || 0, baseSent: u.userMessageCount || 0, chatUrl: u.chatUrl, tabId: u.tabId, state: "idle" });
+      lane = this.addLane({ key, service: u.service || "claude", task: u.title || "New chat", sent: u.userMessageCount || 0, baseSent: u.userMessageCount || 0, chatUrl: u.chatUrl, tabId: u.tabId, state: "idle", joined: false });
     }
     const was = lane.state;
     if (u.title && !lane.renamed) lane.task = u.title;
     if (u.chatUrl) lane.chatUrl = u.chatUrl;
     if (u.tabId != null) lane.tabId = u.tabId;
     if (u.userMessageCount != null) lane.sent = Math.max(lane.sent, u.userMessageCount);
+    if (!lane.joined && lane.sent > lane.baseSent) { lane.joined = true; lane.joinedAt = Date.now(); }
     if (u.lastPrompt != null) { lane.lastPrompt = u.lastPrompt; lane.lastPromptIndex = u.lastPromptIndex; }
     if (u.steps) lane.steps = u.steps.map((t, i, a) => ({ label: t, done: i < a.length - 1 }));
     if (u.turns) lane.turns = u.turns;
@@ -79,6 +83,7 @@ export class Session {
   end(id, { tabClosed = false } = {}) {
     const i = this.s.lanes.findIndex((l) => l.id === id); if (i < 0) return;
     const [lane] = this.s.lanes.splice(i, 1);
+    if (!isJoined(lane)) { this.emit(); return; } // never on the lawn: nothing to sink, no receipt
     lane.endedAt = Date.now();
     if (lane.state === "working") lane.state = "idle";
     this.s.ended[lane.id] = lane;
@@ -123,8 +128,9 @@ export class Session {
 
   /** End session: every row ends; receipts print one after another. */
   endSession() {
+    this.s.lanes = this.s.lanes.filter(isJoined); // chats you never used just go
     const ids = this.s.lanes.map((l) => l.id);
-    if (!ids.length) return;
+    if (!ids.length) { this.emit(); return; }
     const now = Date.now();
     this.s.lanes.forEach((l) => { l.endedAt = now; if (l.state === "working") l.state = "idle"; this.s.ended[l.id] = l; });
     this.s.lanes = [];

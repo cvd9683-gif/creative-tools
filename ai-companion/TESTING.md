@@ -86,6 +86,15 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - Hub: with a hub already running, Derby used it. With none, Derby started its own (nvm Node), quitting Derby stopped it, relaunching started it again. First try failed: `/opt/homebrew/bin/node` exists on this Mac but is broken (missing ICU library), so Derby now asks the login shell first and checks each candidate runs.
 - **Not yet checked:** the bell and the your-turn pulse on a real finish, Reduce Motion, Start at login, Connect Claude Code from the menu, Open for each surface, a Mac without a notch, full-screen apps.
 
+## 2e. Island look + which chats get a row (Nov 30)
+
+- **Row rule** (Cathy): a chat gets a row only once you send a message in it this session (`joined`); unread/unused tabs stay off. Chats Derby can't read are never rows and never "running": one line under the lawn, "Can't read N chats right now, so Derby isn't guessing." A never-used chat that closes prints no receipt. Applies to the hub page, side panel, toolbar badge, bell and the island. `npm test`: 28 passing (4 new).
+- **Expanded island** is now the real lawn: the hub page in a WKWebView (`/?island=1`: dark, transparent, no footer or status line, the Mac app rings the bell). Retries until the hub is up; reloads when the hub restarts.
+- **Compact island**: the design-system horse (generated from `design/components/derby.js`), 34×23 pt, silk colours, lit bulb in front of a horse whose chat is your turn, "Your turn" in bulb yellow.
+- Screenshots (window-only capture, `DERBY_FORCE=compact|expanded`): compact 2 running, compact your turn (+ the pulse frame), expanded running, expanded your turn. Your turn was produced with made-up Claude Code hook events (session "derby-screenshot"); that test chat was then removed from `~/.derby/session.json` (backup kept next to it).
+- Cleared 7 empty receipts left over from Nov 25 (tabs that closed before the row rule; 0 messages each).
+- **Not yet checked:** clicking and hovering inside the expanded lawn (the panel never becomes key; WebKit may not send hover there), the bell's sound, Reduce Motion.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

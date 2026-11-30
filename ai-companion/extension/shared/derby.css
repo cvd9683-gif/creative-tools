@@ -423,3 +423,6 @@
 @keyframes lmove { to { transform: translateX(var(--to)); } }
 .racecard__hint { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 @media (prefers-reduced-motion: reduce) { .lmove { animation: none; } }
+
+/* One quiet line under the lawn for chats Derby can't read: never a row each, never counted as running. */
+.lawn-note { margin: 0; padding: 6px 12px 10px; color: var(--ink-muted); font: 400 13px/18px var(--font-sans); }

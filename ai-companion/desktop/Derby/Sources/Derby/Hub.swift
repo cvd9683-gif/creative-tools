@@ -13,6 +13,8 @@ final class Hub: ObservableObject {
     @Published private(set) var connected = false
     /// Called once per lane that goes working → your turn.
     var onFinish: ((Lane) -> Void)?
+    /// Called when the event stream (re)connects, e.g. after the hub restarts.
+    var onConnect: (() -> Void)?
 
     private var child: Process?
     private var stream: Task<Void, Never>?
@@ -103,10 +105,10 @@ final class Hub: ObservableObject {
     }
 
     private func apply(_ snap: HubState) {
-        connected = true
+        if !connected { connected = true; onConnect?() }
         muted = snap.state.muted ?? false
         for l in snap.state.lanes {
-            if lastStates[l.id] == "working" && l.isYourTurn { onFinish?(l) }
+            if lastStates[l.id] == "working" && l.isYourTurn && l.isRow { onFinish?(l) }
             lastStates[l.id] = l.state
         }
         lanes = snap.state.lanes

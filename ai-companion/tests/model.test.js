@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseTranscript, swapSaving, swapProps, receiptProps, estTokens, handoffMarkdown, toRace } from "../extension/shared/model.js";
+import { parseTranscript, swapSaving, swapProps, receiptProps, estTokens, handoffMarkdown, toRace, rowsOf, unreadableCount } from "../extension/shared/model.js";
 import { Session } from "../extension/shared/session.js";
 
 test("paste: splits a labeled conversation into numbered turns", () => {
@@ -114,4 +114,44 @@ test("handoff markdown keeps every field, marking empty ones", () => {
   assert.match(md, /## Goal\nA poster/);
   assert.match(md, /## Decided\n_\(empty\)_/);
   assert.match(md, /## Links\n- https:\/\/x\.y/);
+});
+
+test("rows: a chat only gets a row once you send a message in it this session", () => {
+  const s = new Session();
+  s.updateChat("/chat/open", { title: "Just open", userMessageCount: 4, state: "idle" });
+  assert.equal(rowsOf(s.state).length, 0);
+  s.updateChat("/chat/open", { userMessageCount: 5, state: "working" });
+  assert.deepEqual(rowsOf(s.state).map((l) => l.task), ["Just open"]);
+  assert.equal(s.count, 1);
+});
+
+test("rows: a chat you never used ends silently, with no receipt", () => {
+  const s = new Session();
+  s.updateChat("/chat/open", { title: "Just open", userMessageCount: 2, state: "idle" });
+  s.end(s.state.lanes[0].id, { tabClosed: true });
+  assert.equal(s.state.lanes.length, 0);
+  assert.equal(s.state.waiting.length, 0);
+  assert.equal(Object.keys(s.state.ended).length, 0);
+  s.updateChat("/chat/used", { title: "Used", userMessageCount: 0, state: "idle" });
+  s.updateChat("/chat/unused", { title: "Unused", userMessageCount: 0, state: "idle" });
+  s.updateChat("/chat/used", { userMessageCount: 1, state: "working" });
+  s.endSession();
+  assert.equal(s.state.receipt.laneId, Object.values(s.state.ended)[0].id);
+  assert.equal(Object.keys(s.state.ended).length, 1);
+});
+
+test("rows: chats Derby can't read are one count, never rows", () => {
+  const s = new Session();
+  s.updateChat("/chat/a", { title: "a", state: "unreadable" });
+  s.updateChat("/chat/b", { title: "b", userMessageCount: 0, state: "idle" });
+  s.updateChat("/chat/b", { userMessageCount: 1, state: "working" });
+  s.updateChat("/chat/b", { state: "unreadable" });
+  assert.equal(rowsOf(s.state).length, 0);
+  assert.equal(unreadableCount(s.state), 2);
+});
+
+test("rows: demo and pasted lanes are on the lawn at once", () => {
+  const s = new Session();
+  s.addLane({ task: "Pasted", service: "imported" });
+  assert.equal(rowsOf(s.state).length, 1);
 });

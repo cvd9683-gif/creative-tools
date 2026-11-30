@@ -2,6 +2,7 @@
 import Derby from "/extension/shared/derby.mjs";
 import { createWidget } from "/extension/shared/widget.js";
 import { createDemo } from "/extension/shared/demo.js";
+import { rowsOf } from "/extension/shared/model.js";
 import { hubStore, surfaceOf } from "/extension/shared/hub.js";
 import { requestHandoff, requestSwaps } from "/extension/shared/api.js";
 import { unlockBell } from "/extension/shared/bell.js";
@@ -34,6 +35,16 @@ const host = {
   swaps: (lane, t) => (lane.demo ? demo.swaps(lane) : requestSwaps(lane, t)),
   handoff: (lane, t) => (lane.demo ? demo.handoff(lane) : requestHandoff(lane, t)),
 };
+/* Island mode (?island=1): the lawn inside Derby for Mac's black island. Always dark, no footer or status line,
+   and the Mac app rings the bell itself. It reports its height so the island can fit it. */
+const island = new URLSearchParams(location.search).has("island");
+if (island) {
+  document.documentElement.dataset.theme = "dark";
+  document.body.classList.add("island");
+  host.ringHere = false;
+  const report = () => window.webkit?.messageHandlers?.derby?.postMessage({ height: Math.ceil(document.querySelector("#widget").getBoundingClientRect().height) });
+  new ResizeObserver(report).observe(document.querySelector("#widget"));
+}
 widget = createWidget({ root: $("#widget"), overlay: $("#overlay"), toastDock: $("#toasts"), live: $("#live"), store, host });
 
 const NAME = { claude: "Claude", chatgpt: "ChatGPT", grok: "Grok" };
@@ -50,11 +61,12 @@ function status() {
   const cc = c ? `Claude Code: last heard ${ago(c.at)}.` : "Claude Code: no word yet. Did you run the hook installer and start a new Claude Code session?";
   $("#note").textContent = br + " " + cc;
 }
-setInterval(() => mode === "live" && status(), 5000);
+setInterval(() => mode === "live" && !island && status(), 5000);
 
 function foot() {
+  if (island) return;
   if (mode === "live") status();
-  const has = mode === "live" && store.state().lanes.length;
+  const has = mode === "live" && rowsOf(store.state()).length;
   $("#foot").innerHTML = has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "";
 }
 $("#foot").addEventListener("click", async (e) => {

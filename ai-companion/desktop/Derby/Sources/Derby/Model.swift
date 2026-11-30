@@ -12,11 +12,14 @@ struct Lane: Decodable, Identifiable, Equatable {
     let replyStartedAt: Double? // ms since 1970
     let chatUrl: String?
     let cwd: String?
+    let joined: Bool?          // false until you send a message in it this session (nil = older lane, counts as joined)
 
     var label: String { (task?.isEmpty == false ? task! : "Chat") }
     var isWorking: Bool { state == "working" }
     var isYourTurn: Bool { state == "your_turn" }
     var isUnreadable: Bool { state == "unreadable" }
+    /// Gets a place on the island: you've used it this session and Derby can read it (same rule as model.js rowsOf).
+    var isRow: Bool { joined != false && !isUnreadable }
     var place: Place {
         switch surface {
         case "terminal": return .terminal

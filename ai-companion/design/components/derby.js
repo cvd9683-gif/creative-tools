@@ -167,7 +167,7 @@
   function EmptyState(o) {
     o = o || {};
     return '<section class="empty" aria-labelledby="empty-t">' + Track({ state: "idle", empty: true }) +
-      '<h2 class="empty__title" id="empty-t">' + (o.hosted ? "Paste a chat to start a lane." : "Open a Claude, ChatGPT or Grok chat to start a lane.") + '</h2>' +
+      '<h2 class="empty__title" id="empty-t">' + (o.hosted ? "Paste a chat to start a lane." : "Send a message in a Claude, ChatGPT or Grok chat to start a lane.") + '</h2>' +
       '<p class="empty__note">Each chat gets its own lane. The horse runs while the AI works.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' + Button({ label: "Try demo", variant: "secondary" }) + Button({ label: "Paste a chat", variant: "quiet", icon: "paste" }) + '</div></section>';
   }
@@ -305,12 +305,13 @@
   function RaceStack(o) {
     var races = o.races || [];
     var list = races.length ? Lawn({ races: races, open: o.open })
-      : '<div class="stack-empty">' + Lawn({ races: [{ n: "", service: "imported", task: "", state: "idle", empty: true }] }) + '<p><b>Open a Claude, ChatGPT or Grok chat to start a lane.</b> Each chat gets a row on the lawn.</p><div class="row">' + Button({ label: "Try demo" }) + Button({ label: "Paste a chat", variant: "quiet", icon: "paste" }) + '</div></div>';
+      : '<div class="stack-empty">' + Lawn({ races: [{ n: "", service: "imported", task: "", state: "idle", empty: true }] }) + '<p><b>Send a message in a Claude, ChatGPT or Grok chat to start a lane.</b> Each chat you use gets a row on the lawn.</p><div class="row">' + Button({ label: "Try demo" }) + Button({ label: "Paste a chat", variant: "quiet", icon: "paste" }) + '</div></div>';
     return '<div class="widget-wrap"><section class="widget" aria-label="Derby">' + (o.demo ? DemoBanner({}) : "") + '<div class="awning awning--thin" aria-hidden="true"></div>' +
       '<header class="widget__head"><h1 class="wordmark wordmark--sm">Derby</h1>' +
       Button({ variant: "icon", icon: o.muted ? "bellOff" : "bell", label: o.muted ? "Bell is off. Turn on" : "Bell is on. Mute" }) + Button({ variant: "icon", icon: "gear", label: "Settings" }) + '</header>' +
       '<div class="mini"><span class="lane__count"><b>' + o.count + '</b> sent this session</span>' + ProvenanceTag({ kind: "counted" }) + '</div>' +
       list +
+      (o.unreadable ? '<p class="lawn-note">Can\'t read ' + o.unreadable + (o.unreadable === 1 ? " chat" : " chats") + ' right now, so Derby isn\'t guessing.</p>' : "") +
       ((o.receipt || o.waiting) ? '<div class="widget__slot" aria-hidden="true"><span></span></div>' : "") + '</section>' +
       (o.receipt || (o.waiting ? '<button type="button" class="stub" data-print="1">' + icon("ticket") + '<span><b>' + (o.waiting.length === 1 ? "Receipt ready" : o.waiting.length + " receipts ready") + '</b> ' + esc(o.waiting.join(", ")) + '</span><span class="stub__go">Print</span></button>' : "")) + '</div>';
   }

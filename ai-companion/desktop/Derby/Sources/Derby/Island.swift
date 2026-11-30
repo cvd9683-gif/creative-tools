@@ -30,27 +30,30 @@ final class IslandModel: ObservableObject {
     @Published var expanded = false
     @Published var pulse = 0                     // bumps once per "your turn", drives the outward ring
     @Published var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    @Published var webHeight: CGFloat = 220
     let hub: Hub
+    let web = LawnWeb()
 
-    static let wing: CGFloat = 100                // each side of the notch
+    static let wing: CGFloat = 118                // each side of the notch
     static let expandedWidth: CGFloat = 400
-    static let rowHeight: CGFloat = 62
-    static let maxRows = 5
+    static let maxWebHeight: CGFloat = 540
 
-    init(hub: Hub) { self.hub = hub }
+    init(hub: Hub) {
+        self.hub = hub
+        web.onHeight = { [weak self] h in self?.webHeight = h }
+        hub.onConnect = { [weak self] in self?.web.reload() }
+    }
 
     var lanes: [Lane] {
         // Your turn first, then working, then the rest; stable within each group.
         let rank: (Lane) -> Int = { $0.isYourTurn ? 0 : $0.isWorking ? 1 : $0.isUnreadable ? 3 : 2 }
-        return hub.lanes.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+        return hub.lanes.filter(\.isRow).enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
     }
-    var visible: Bool { !hub.lanes.isEmpty }
+    var visible: Bool { !lanes.isEmpty }
     var gap: CGFloat { geometry.hasNotch ? geometry.notch.width : 8 }
     var compactSize: CGSize { CGSize(width: gap + 2 * Self.wing, height: geometry.barHeight) }
     var expandedSize: CGSize {
-        let rows = min(lanes.count, Self.maxRows)
-        let more: CGFloat = lanes.count > Self.maxRows ? 22 : 0
-        return CGSize(width: max(Self.expandedWidth, compactSize.width), height: geometry.barHeight + 8 + CGFloat(rows) * Self.rowHeight + more + 10)
+        CGSize(width: max(Self.expandedWidth, compactSize.width), height: geometry.barHeight + min(webHeight, Self.maxWebHeight) + 12)
     }
     var size: CGSize { !visible ? .zero : expanded ? expandedSize : compactSize }
 
@@ -61,7 +64,7 @@ final class IslandModel: ObservableObject {
 /// menu bar under the wings keeps working), and rings the bell.
 @MainActor
 final class IslandController {
-    static let panelSize = CGSize(width: 460, height: 420)
+    static let panelSize = CGSize(width: 460, height: 640)
     let model: IslandModel
     let panel: IslandPanel
     private var timer: Timer?
@@ -122,7 +125,15 @@ final class IslandController {
         return NSRect(x: f.midX - size.width / 2, y: f.maxY - size.height, width: size.width, height: size.height)
     }
 
+    /// DERBY_FORCE=compact|expanded pins the state (screenshots, design review). Unset in normal use.
+    private let forced = ProcessInfo.processInfo.environment["DERBY_FORCE"]
+
     private func track() {
+        if let f = forced {
+            let want = f == "expanded" && model.visible
+            if model.expanded != want { model.expanded = want; panel.ignoresMouseEvents = !want }
+            return
+        }
         guard model.visible else {
             if model.expanded { model.expanded = false }
             panel.ignoresMouseEvents = true
@@ -185,20 +196,17 @@ struct IslandView: View {
             }
             .frame(height: model.geometry.barHeight)
             .padding(.horizontal, 0)
-            if model.expanded {
-                LawnRows(model: model)
-                    .padding(.top, 8)
-                    .transition(.opacity)
-            }
+            // Always in the view tree (kept loaded); only shown while expanded.
+            LawnWebView(web: model.web)
+                .frame(width: model.expandedSize.width - 12, height: min(model.webHeight, IslandModel.maxWebHeight))
+                .opacity(model.expanded ? 1 : 0)
+                .allowsHitTesting(model.expanded)
         }
     }
 
     @ViewBuilder private var leftWing: some View {
         if model.expanded {
-            Text("Derby")
-                .font(Fonts.wordmark(20))
-                .foregroundStyle(Palette.ink)
-                .padding(.leading, 18)
+            Color.clear
         } else {
             CompactHorses(lanes: model.lanes, reduceMotion: model.reduceMotion)
                 .padding(.leading, 12)
@@ -231,136 +239,18 @@ struct CompactHorses: View {
     let lanes: [Lane]
     let reduceMotion: Bool
     var body: some View {
-        HStack(spacing: -8) {
+        HStack(spacing: -5) {
             ForEach(lanes.prefix(3)) { l in
-                HStack(spacing: 1) {
+                HStack(spacing: 0) {
                     HorseView(silk: Palette.silk(l.service), galloping: l.isWorking, reduceMotion: reduceMotion)
-                        .frame(width: 27, height: 18)
-                        .opacity(l.isUnreadable ? 0.4 : 1)
-                    if l.isYourTurn { BulbView().frame(width: 6, height: 6) }
+                        .frame(width: 34, height: 23)
+                    if l.isYourTurn { BulbView().frame(width: 8, height: 8).padding(.trailing, 6) }
                 }
             }
             if lanes.count > 3 {
                 Text("+\(lanes.count - 3)").font(Fonts.label(11, .bold)).foregroundStyle(Palette.inkMuted).padding(.leading, 9)
             }
         }
-    }
-}
-
-/// The mini lawn: one track per chat.
-struct LawnRows: View {
-    @ObservedObject var model: IslandModel
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(model.lanes.prefix(IslandModel.maxRows)) { l in
-                LaneRow(lane: l, reduceMotion: model.reduceMotion, hub: model.hub)
-                    .frame(height: IslandModel.rowHeight)
-            }
-            if model.lanes.count > IslandModel.maxRows {
-                Text("\(model.lanes.count - IslandModel.maxRows) more on the full lawn")
-                    .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).frame(height: 22)
-            }
-        }
-        .padding(.horizontal, 18)
-    }
-}
-
-struct LaneRow: View {
-    let lane: Lane
-    let reduceMotion: Bool
-    let hub: Hub
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 7) {
-                Image(systemName: lane.place.symbol)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Palette.inkMuted)
-                    .accessibilityLabel(lane.place.spoken)
-                Circle().fill(Palette.silk(lane.service)).frame(width: 7, height: 7).accessibilityHidden(true)
-                Text(lane.label)
-                    .font(Fonts.label(14, .semibold))
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 6)
-                Text(status).font(Fonts.label(12, .bold)).foregroundStyle(lane.isYourTurn ? Palette.bulb : Palette.inkMuted).lineLimit(1)
-            }
-            HStack(spacing: 8) {
-                if lane.isUnreadable {
-                    Text("Can't read this chat").font(Fonts.label(12)).foregroundStyle(Palette.inkMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    TrackView(lane: lane, reduceMotion: reduceMotion)
-                }
-                Pill("Open") { hub.open(lane) }
-                Pill("End") { hub.end(lane) }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var status: String {
-        switch lane.state {
-        case "working": return "Working"
-        case "your_turn": return "Your turn"
-        case "unreadable": return ""
-        default: return "Idle"
-        }
-    }
-}
-
-/// Turf line, horse, finish post with its bulb. The horse's position shows how long the reply has been
-/// running, never how close it is to done: it eases toward the post but only reaches it when the chat finishes.
-struct TrackView: View {
-    let lane: Lane
-    let reduceMotion: Bool
-    static let tau = 50.0   // same as the lawn (design/components/derby.js)
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { tl in
-            GeometryReader { geo in
-                let w = geo.size.width, horseW: CGFloat = 30
-                let x = fraction(at: tl.date) * (w - horseW - 10)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Palette.track).frame(height: 2).offset(y: 7)
-                    BulbView(lit: lane.isYourTurn).frame(width: 8, height: 8).offset(x: w - 8, y: 2)
-                    Rectangle().fill(Palette.inkMuted.opacity(0.6)).frame(width: 1.5, height: 16).offset(x: w - 4.75, y: 0)
-                    HorseView(silk: Palette.silk(lane.service), galloping: lane.isWorking, reduceMotion: reduceMotion)
-                        .frame(width: horseW, height: 20)
-                        .offset(x: x, y: -3)
-                        .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
-                }
-            }
-        }
-        .frame(height: 20)
-    }
-
-    private func fraction(at now: Date) -> CGFloat {
-        switch lane.state {
-        case "your_turn": return 1
-        case "working":
-            guard let ms = lane.replyStartedAt else { return 0.4 }
-            let sec = max(0, now.timeIntervalSince1970 - ms / 1000)
-            return CGFloat(0.9 * (1 - exp(-sec / Self.tau)))
-        default: return 0
-        }
-    }
-}
-
-struct Pill: View {
-    let title: String
-    let action: () -> Void
-    init(_ title: String, action: @escaping () -> Void) { self.title = title; self.action = action }
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(Fonts.label(12, .bold))
-                .foregroundStyle(Palette.ink)
-                .padding(.horizontal, 11).frame(height: 24)
-                .background(Capsule().fill(Color.white.opacity(0.14)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 }
 
