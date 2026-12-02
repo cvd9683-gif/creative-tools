@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseTranscript, swapSaving, swapProps, receiptProps, estTokens, handoffMarkdown, toRace, rowsOf, unreadableCount } from "../extension/shared/model.js";
+import { parseTranscript, swapSaving, swapProps, receiptProps, estTokens, handoffMarkdown, toRace, rowsOf, unreadableCount, isJoined } from "../extension/shared/model.js";
 import { Session } from "../extension/shared/session.js";
 
 test("paste: splits a labeled conversation into numbered turns", () => {
@@ -154,4 +154,10 @@ test("rows: demo and pasted lanes are on the lawn at once", () => {
   const s = new Session();
   s.addLane({ task: "Pasted", service: "imported" });
   assert.equal(rowsOf(s.state).length, 1);
+});
+
+test("rows: chats saved before the row rule count as used only if they hold messages", () => {
+  assert.equal(isJoined({ sent: 0, baseSent: 0, turns: [] }), false);
+  assert.equal(isJoined({ sent: 3, baseSent: 1 }), true);
+  assert.equal(isJoined({ sent: 0, baseSent: 0, turns: [{ prompt: "p", reply: "" }] }), true);
 });

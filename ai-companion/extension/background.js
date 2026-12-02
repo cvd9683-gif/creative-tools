@@ -68,7 +68,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       return reply({ ok: true });
     }
     if (msg.type === "hello" && sender.tab) {
-      hubPost("/api/hello", { site: msg.site, host: msg.host, onChat: msg.onChat, found: msg.found });
+      hubPost("/api/hello", { site: msg.site, host: msg.host, onChat: msg.onChat, found: msg.found, probe: msg.probe });
       return reply({ ok: true });
     }
     if (msg.type === "do") {

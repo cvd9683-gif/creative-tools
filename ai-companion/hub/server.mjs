@@ -153,6 +153,12 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === "/api/hello") {
         const f = b.found || {};
         sources.browser = { at: Date.now(), site: String(b.site || ""), host: String(b.host || ""), onChat: !!b.onChat, found: { users: +f.users || 0, replies: +f.replies || 0, working: !!f.working } };
+        // page structure when no messages were found (labels and counts only, capped): keep the latest per site
+        if (b.probe && typeof b.probe === "object") {
+          const clip = (v, d = 0) => typeof v === "string" ? v.slice(0, 40) : typeof v === "number" ? v
+            : Array.isArray(v) ? v.slice(0, 60).map((x) => clip(x, d + 1)) : v && typeof v === "object" && d < 3 ? Object.fromEntries(Object.entries(v).slice(0, 20).map(([k, x]) => [String(k).slice(0, 40), clip(x, d + 1)])) : null;
+          sources.probes = Object.assign({}, sources.probes, { [sources.browser.site]: Object.assign({ at: Date.now() }, clip(b.probe)) });
+        }
         broadcast();
         return json(res, 200, { ok: true });
       }
