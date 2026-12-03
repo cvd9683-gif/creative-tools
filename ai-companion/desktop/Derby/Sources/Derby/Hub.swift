@@ -11,6 +11,8 @@ final class Hub: ObservableObject {
 
     @Published private(set) var lanes: [Lane] = []
     @Published private(set) var muted = false
+    @Published private(set) var projects: [HubState.ProjectRef] = []
+    @Published private(set) var handoffIntoClaudeCode = false
     @Published private(set) var connected = false
     /// Claude-app chats Derby can't see right now (ClaudeAppReader): their lanes say so instead of an old state.
     @Published var away: Set<String> = []
@@ -129,6 +131,8 @@ final class Hub: ObservableObject {
     private func apply(_ snap: HubState) {
         if !connected { connected = true; onConnect?() }
         muted = snap.state.muted ?? false
+        projects = snap.projects ?? []
+        handoffIntoClaudeCode = snap.settings?.handoffIntoClaudeCode ?? false
         for l in snap.state.lanes {
             if lastStates[l.id] == "working" && l.isYourTurn && l.isRow { onFinish?(l) }
             lastStates[l.id] = l.state
@@ -145,6 +149,25 @@ final class Hub: ObservableObject {
     }
 
     func end(_ lane: Lane) { act("end", [lane.id]) }
+
+    // MARK: projects (hub/projects.mjs)
+
+    private func projectsPost(_ body: [String: Any]) {
+        var req = URLRequest(url: Self.base.appendingPathComponent("api/projects"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: req).resume()
+    }
+    /// Puts a chat in a project, an existing one (id) or a new one (name).
+    func assign(_ lane: Lane, projectId: String? = nil, name: String? = nil) {
+        var b: [String: Any] = ["action": "assign", "laneId": lane.id]
+        if let projectId { b["projectId"] = projectId }
+        if let name { b["name"] = name }
+        projectsPost(b)
+    }
+    /// "Start Claude Code with the project's last handoff" (off by default).
+    func setHandoffIntoClaudeCode(_ on: Bool) { projectsPost(["action": "setting", "key": "handoffIntoClaudeCode", "value": on]) }
 
     /// Answers a Claude Code permission prompt from the dropdown. Hub side not built yet (handoff 6.3 hub spec):
     /// until it is, lanes never carry `permission`, so this is never called.

@@ -28,6 +28,19 @@ struct Lane: Decodable, Identifiable, Equatable {
     let permission: Permission?
     struct Permission: Decodable, Equatable { let id: String; let tool: String?; let detail: String? }
 
+    /// The project this chat belongs to (hub/projects.mjs), with its newest handoff. None: Derby asks.
+    let project: Project?
+    struct Project: Decodable, Equatable {
+        let id: String
+        let name: String
+        let last: Handoff?
+        struct Handoff: Decodable, Equatable {
+            let markdown: String?
+            let fields: Fields?
+            struct Fields: Decodable, Equatable { let nextStep: String? }
+        }
+    }
+
     var currentStep: String? { (steps?.last(where: { $0.done != true }) ?? steps?.last)?.label }
     var needsPermission: Bool { permission != nil }
 
@@ -69,6 +82,10 @@ struct HubState: Decodable {
         let muted: Bool?
     }
     let state: Inner
+    let projects: [ProjectRef]?
+    let settings: Settings?
+    struct ProjectRef: Decodable, Equatable, Identifiable { let id: String; let name: String }
+    struct Settings: Decodable, Equatable { let handoffIntoClaudeCode: Bool? }
 }
 
 /// Colours from design/tokens.css, dark theme (the button is always black).

@@ -23,6 +23,7 @@ final class ClaudeAppReader {
 
     private var timer: Timer?
     private var axPid: pid_t = 0
+    private var quietTicks = 0
     private var last: [String: Sent] = [:]          // per chat key: what we last told the hub
     private struct Sent: Equatable { var title: String; var working: Bool; var count: Int }
 
@@ -61,8 +62,13 @@ final class ClaudeAppReader {
         var scan = Scan()
         Self.walk(win, 0, &scan)
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
+        guard scan.isChat, let path = scan.chatPath else { setAway(Set(last.compactMap { $0.value.working ? $0.key : nil })); return }
 
-        let key = "claude-app:" + (scan.chatPath ?? "window")
+        // "Stop response" can blink while a reply renders: call it done only after it's gone for 2 s
+        if scan.working { quietTicks = 0 } else { quietTicks += 1 }
+        let key = "claude-app:" + path
+        let wasWorking = last[key]?.working ?? false
+        if wasWorking && !scan.working && quietTicks < 2 { scan.working = true }
         let title = scan.title ?? "Claude app"
         // first sight: what's on the page already is the baseline, so only new messages put the chat on the lawn
         var sent = last[key] ?? Sent(title: title, working: false, count: scan.yours)
@@ -102,7 +108,7 @@ final class ClaudeAppReader {
 
     // MARK: reading the tree
 
-    private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0 }
+    private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0; var isChat = false }
     /// Your messages are drawn in bubbles with this class (Dec 3, Claude app). Counted, never read.
     static let userBubble = "bg-[var(--cds-bg-user-message)]"
 
@@ -112,8 +118,9 @@ final class ClaudeAppReader {
         let role = str(el, kAXRoleAttribute)
         if role == "AXWebArea" && s.web == nil {
             s.web = el
-            // chats are /chat/<id>; Claude Code sessions in the app are /epitaxy/session_<id>
-            if let u = attr(el, "AXURL") as? URL, u.path.count > 1 { s.chatPath = u.path }
+            // chats are /chat/<id>. Claude Code sessions in the app (/epitaxy/session_<id>) are left to the
+            // Claude Code hooks: there the bubble count jumped 4 → 14 in 15 s and no "Stop response" showed (Dec 3).
+            if let u = attr(el, "AXURL") as? URL { s.chatPath = u.path; s.isChat = u.path.hasPrefix("/chat/") }
             // the page title is the chat's name, e.g. "Plan the trip - Claude"
             if let t = str(el, kAXTitleAttribute) {
                 let name = t.replacingOccurrences(of: #"\s+[-–—]\s+Claude$"#, with: "", options: .regularExpression)

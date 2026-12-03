@@ -17,6 +17,7 @@ final class DropdownModel: ObservableObject {
     var onOpen: ((Lane) -> Void)?
     var onHandoff: ((Lane) -> Void)?
     var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
+    var onAssign: ((Lane, String?, String?) -> Void)?   // project id, or a new project's name
     init(launcher: LauncherModel) { self.launcher = launcher }
 }
 
@@ -144,6 +145,8 @@ private struct LaneView: View {
                     .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
             }
             if let todos = lane.todos, !todos.isEmpty { TodoList(todos: todos) }
+            ProjectLine(lane: lane, projects: model.launcher.hub.projects,
+                        assign: { id, name in model.onAssign?(lane, id, name) })
             if let prompt = lane.lastPrompt, !prompt.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("You asked").font(Fonts.label(11, .bold)).foregroundStyle(Palette.inkMuted)
@@ -216,6 +219,65 @@ private struct Track: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Projects (handoff 6.5a): "Last time in <project> · Next step: …" with Copy last handoff, or, for a chat
+/// in no project yet, one quiet "Which project?" menu.
+private struct ProjectLine: View {
+    let lane: Lane
+    let projects: [HubState.ProjectRef]
+    let assign: (String?, String?) -> Void
+    @State private var copied = false
+
+    var body: some View {
+        if let p = lane.project {
+            if let last = p.last {
+                VStack(alignment: .leading, spacing: 6) {
+                    (Text("Last time in \(p.name)").bold() + Text(last.fields?.nextStep.map { " · Next step: \($0)" } ?? ""))
+                        .font(Fonts.label(12)).foregroundStyle(Palette.ink)
+                        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    if let md = last.markdown, !md.isEmpty {
+                        Button(copied ? "Copied" : "Copy last handoff") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(md, forType: .string)
+                            copied = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+                        }
+                        .buttonStyle(Outline())
+                    }
+                }
+            }
+        } else {
+            Menu {
+                ForEach(projects) { p in Button(p.name) { assign(p.id, nil) } }
+                if !projects.isEmpty { Divider() }
+                Button("New project…") { if let name = askName() { assign(nil, name) } }
+            } label: {
+                Text("Which project?").font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).underline()
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Which project is this chat in?")
+        }
+    }
+
+    /// A small "New project" box. Derby comes to the front for it so you can type.
+    private func askName() -> String? {
+        let alert = NSAlert()
+        alert.messageText = "New project"
+        alert.informativeText = "Handoffs from this chat will be saved to it."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.placeholderString = "Project name"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Add")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
     }
 }
 

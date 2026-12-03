@@ -220,6 +220,8 @@ final class LauncherController {
                 if self.forced == "dropdown-todos" { self.dropdown.expanded = self.model.rows.first(where: { !($0.todos ?? []).isEmpty })?.id }
                 if self.forced == "dropdown-hover" { self.dropdown.hovered = self.model.rows.first(where: \.isWorking)?.id }
                 if self.forced == "dropdown-receipt" { self.dropdown.sheet = .receipt }
+                if let f = self.forced, f.hasPrefix("dropdown-open-"), let i = Int(f.dropFirst("dropdown-open-".count)),
+                   i < self.model.rows.count { self.dropdown.expanded = self.model.rows[i].id }
                 self.showDropdown()
             }
         }
@@ -352,6 +354,7 @@ final class LauncherController {
         }.store(in: &bag)
         dropdown.web.$height.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
         dropdown.onAnswer = { lane, decision in hub.answer(lane, decision) }
+        dropdown.onAssign = { lane, id, name in hub.assign(lane, projectId: id, name: name) }
         dropdown.$expanded.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
     }
 

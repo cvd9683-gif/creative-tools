@@ -173,10 +173,12 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 
 **Claude app reader** (`desktop/Derby/Sources/Derby/ClaudeAppReader.swift`, menu bar: Follow the Claude app):
 - **How it reads:** Accessibility, once a second, only while the app's window is on the current desktop and not minimized. It posts `POST /api/chat` with `surface: "app"`: the chat's name (page title without " - Claude"), working (a "Stop response" button shows) or done, and a count of your messages. Never chat text.
-- **Chat identity:** the page's address (`AXURL` of the web area). Chats are `/chat/<id>`. Claude Code sessions inside the app are `/epitaxy/session_<id>` (seen Dec 3).
+- **Chat identity:** the page's address (`AXURL` of the web area). Only chats (`/chat/<id>`) are followed. Claude Code sessions inside the app (`/epitaxy/session_<id>`) are left to the Claude Code hooks. When Derby read one on Dec 3, its message count jumped 4 → 14 in 15 s with no new message and "Stop response" never showed, so its bubbles and buttons don't mean what they mean in a chat.
+- **Done** is called only after "Stop response" has been gone for 2 s, so a blink while a reply renders doesn't count as a new message.
 - **Your messages:** bubbles with class `bg-[var(--cds-bg-user-message)]` are counted, never read (4 on the page Dec 3). What's on the page at first sight is the baseline, so only a new message puts the chat on the lawn. A reply starting also counts as a sent message.
 - **Out of sight** (window on another desktop or minimized, or another chat was mid-reply when you switched): nothing is sent, so no stale state reaches the hub. The lane says "Can't see this chat right now", the horse stands dimmed at the gate, and the lane doesn't count as running or your turn. Open, it adds: bring the window here, or open the chat in the browser so Derby can follow it. Only the Mac app knows this; the hub has no field for it yet.
-- **Checked Dec 3**, run from Terminal (which has Accessibility) against a test hub on 47899, with a Claude Code session open in the Claude app: one lane `claude-app:/epitaxy/session_<id>`, idle, `sent 4 / base 4`, not joined (no new message yet), which is correct. With the window on another desktop, the app listed 0 windows, as in §2c.
+- **Checked Dec 3**, run from Terminal (which has Accessibility) against a test hub on 47899, with a Claude Code session open in the Claude app. The window, page address and title read fine. The count problem above is why Code sessions are now skipped. Moving the window to another desktop gave 0 windows and "can't see 1 chat" within a second. Bringing it back cleared that.
+- **Not yet checked on a real chat (`/chat/…`):** the "Stop response" label and the bubble class. Both come from §2c and the Code session page.
 - **Still to check with Cathy:**
   1. Send a message in the app: the lane should join and work, then turn to Your turn. This also shows whether Code sessions in the app use the same "Stop response" label.
   2. Move the window to another desktop: "Can't see", then back within about 1 s.
@@ -188,6 +190,13 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - **A permission request** replaces an open sheet with the lanes.
 - Checked by window capture on a test hub (47898): End on a chat with one exchange showed its receipt in the sheet.
 - **The page shows its whole booth (wordmark, a small lawn) above the receipt.** A receipt-only page mode is needed (cloud session).
+
+**Projects in the lanes (handoff 6.5a):** in an opened lane:
+- When `lane.project.last` exists, it shows **"Last time in <project>** · Next step: …" and Copy last handoff, which copies the handoff's markdown.
+- For a lane with no project, it shows one underlined "Which project?" menu: the hub's projects plus "New project…" (a small name box), which call `assign`.
+- Menu bar: "Start Claude Code with the project's last handoff" (a checkmark, from `settings.handoffIntoClaudeCode`).
+- **Checked Dec 3** on a test hub (47898) by window capture: a Claude Code lane in `portfolio-v2` with a saved handoff showed the line and button, and a ChatGPT lane showed "Which project?". `assign` with a new name moved the ChatGPT lane into a new project.
+- **Not checked:** clicking the menu items and the New project box (window capture can't click), and the menu bar switch.
 
 ## 3. Class test (Dec 5)
 

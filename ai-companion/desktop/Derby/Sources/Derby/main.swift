@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let bell = Bell()
     let appReader = ClaudeAppReader()
     let followItem = NSMenuItem(title: "Follow the Claude app", action: #selector(toggleFollow), keyEquivalent: "")
+    let handoffItem = NSMenuItem(title: "Start Claude Code with the project's last handoff", action: #selector(toggleHandoffIntoClaudeCode), keyEquivalent: "")
     static let followKey = "followClaudeApp"
     var launcher: LauncherController?
     var statusItem: NSStatusItem?
@@ -33,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "Show Derby", action: #selector(showLawn), keyEquivalent: "l"))
         menu.addItem(NSMenuItem(title: "Connect Claude Code…", action: #selector(connectClaudeCode), keyEquivalent: ""))
         menu.addItem(followItem)
+        menu.addItem(handoffItem)
         menu.addItem(.separator())
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -71,6 +73,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc func toggleHandoffIntoClaudeCode() { hub.setHandoffIntoClaudeCode(!hub.handoffIntoClaudeCode) }
+
     @objc func toggleLogin() {
         do {
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
@@ -88,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        handoffItem.state = hub.handoffIntoClaudeCode ? .on : .off
         followItem.state = UserDefaults.standard.bool(forKey: Self.followKey) ? (ClaudeAppReader.allowed ? .on : .mixed) : .off
     }
 }
