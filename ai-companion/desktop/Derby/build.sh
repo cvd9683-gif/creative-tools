@@ -3,11 +3,12 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"          # ai-companion/, where hub/server.mjs lives
-APP="$HERE/build/Derby.app"
+APP="${DERBY_OUT:-$HERE/build}/Derby.app"   # DERBY_OUT=/some/dir builds a test copy without touching a running Derby
 
 cd "$HERE"
 swift build -c release
 rm -rf "$APP"
+mkdir -p "$(dirname "$APP")"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/fonts"
 cp "$(swift build -c release --show-bin-path)/Derby" "$APP/Contents/MacOS/Derby"
 cp "$ROOT"/design/fonts/BigShoulders-Variable.woff2 "$ROOT"/design/fonts/AtkinsonHyperlegibleNext-Variable.woff2 "$APP/Contents/Resources/fonts/"

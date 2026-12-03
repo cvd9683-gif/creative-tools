@@ -172,6 +172,7 @@ final class LauncherController {
         model = LauncherModel(hub: hub)
         dropdown = DropdownModel(launcher: model)
         dropHost = DropdownHost(rootView: DropdownView(model: dropdown))
+        dropHost.sizingOptions = []   // placeDropdown() sizes the panel (heightAt)
         dropPanel = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         button = ButtonPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         host = ButtonHost(rootView: LauncherButton(model: model))
@@ -221,7 +222,15 @@ final class LauncherController {
             }
         }
         if FirstRunModel.shouldShow {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showFirstRun() }
+            Task { [weak self] in
+                // give the hub a moment to come up, then skip the screen if the extension is already there
+                for _ in 0..<16 where !(await Hub.isUp()) { try? await Task.sleep(for: .milliseconds(500)) }
+                if !FirstRunModel.forced, await FirstRunModel.alreadyInstalled() {
+                    UserDefaults.standard.set(true, forKey: FirstRunModel.shownKey)
+                    return
+                }
+                self?.showFirstRun()
+            }
         }
     }
 
@@ -297,6 +306,7 @@ final class LauncherController {
     private func showFirstRun() {
         let fr = FirstRunModel()
         let host = NSHostingView(rootView: FirstRunView(model: fr, root: model.hub.root))
+        host.sizingOptions = []   // place() sizes the panel (heightAt), so the host can't shrink it again
         let panel = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.level = .floating
@@ -307,18 +317,21 @@ final class LauncherController {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.contentView = host
-        let place = { [weak self, weak panel, weak host] in
-            guard let self, let panel, let host else { return }
-            let size = host.fittingSize, v = self.screen.visibleFrame, b = self.button.frame.insetBy(dx: 8, dy: 8)
+        let place = { [weak self, weak panel] in
+            guard let self, let panel else { return }
+            // measured at the panel's width, so wrapped lines (and the footer) aren't cut off
+            let size = CGSize(width: FirstRunView.width, height: heightAt(FirstRunView.width, FirstRunView(model: fr, root: self.model.hub.root)))
+            let v = self.screen.visibleFrame, b = self.button.frame.insetBy(dx: 8, dy: 8)
             var x = b.midX > v.midX ? b.maxX - size.width : b.minX
             var y = b.midY < v.midY ? b.maxY + 10 : b.minY - 10 - size.height
             x = min(max(x, v.minX + 8), v.maxX - size.width - 8)
             y = min(max(y, v.minY + 8), v.maxY - size.height - 8)
             panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+            panel.contentView?.frame = NSRect(origin: .zero, size: size)
         }
         fr.onClose = { [weak self] in self?.firstRun?.orderOut(nil); self?.firstRun = nil }
-        // "Connected…" can wrap to a different height: re-fit when the status changes
-        fr.$connected.dropFirst().sink { _ in DispatchQueue.main.async { place() } }.store(in: &bag)
+        // "Connected…" and the Safari screen have other heights: re-fit when they change
+        fr.onResize = { DispatchQueue.main.async { place() } }
         firstRun = panel
         place()
         panel.orderFrontRegardless()
@@ -348,8 +361,10 @@ final class LauncherController {
 
     private func placeDropdown() {
         guard dropPanel.isVisible else { return }
-        let size = dropHost.fittingSize
-        dropPanel.setFrame(besideButton(width: DropdownView.width, height: size.height), display: true)
+        let h = heightAt(DropdownView.width, DropdownView(model: dropdown))
+        let f = besideButton(width: DropdownView.width, height: h)
+        dropPanel.setFrame(f, display: true)
+        dropHost.frame = NSRect(origin: .zero, size: f.size)
     }
 
     private func showDropdown() {

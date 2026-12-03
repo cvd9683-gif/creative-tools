@@ -92,6 +92,13 @@ final class Hub: ObservableObject {
         p.executableURL = URL(fileURLWithPath: node)
         p.arguments = [root.appendingPathComponent("hub/server.mjs").path]
         p.currentDirectoryURL = root
+        // A hub on a test port never shares the real ~/.derby: its session file and mac-token go in their own folder.
+        // (Dec 3: a test hub on 47899 overwrote the real mac-token, so the real Derby's Allow / Deny were refused.)
+        if Self.port != 47800, ProcessInfo.processInfo.environment["DERBY_STATE"] == nil {
+            var env = ProcessInfo.processInfo.environment
+            env["DERBY_STATE"] = Self.dataDir.appendingPathComponent("session.json").path
+            p.environment = env
+        }
         let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(Self.port == 47800 ? ".derby/hub.log" : ".derby/hub-\(Self.port).log")
         try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: log.path, contents: nil)
@@ -149,9 +156,16 @@ final class Hub: ObservableObject {
         URLSession.shared.dataTask(with: req).resume()
     }
 
+    /// Where the hub keeps its session and mac-token: ~/.derby, or its own folder for a hub on a test port.
+    static var dataDir: URL {
+        if let st = ProcessInfo.processInfo.environment["DERBY_STATE"] { return URL(fileURLWithPath: st).deletingLastPathComponent() }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return port == 47800 ? home.appendingPathComponent(".derby") : home.appendingPathComponent(".derby/test-\(port)")
+    }
+
     /// Only the Mac app may answer permissions: it reads a secret the hub writes to ~/.derby/mac-token (mode 600).
     static var macToken: String? {
-        let f = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".derby/mac-token")
+        let f = Self.dataDir.appendingPathComponent("mac-token")
         return (try? String(contentsOf: f, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
