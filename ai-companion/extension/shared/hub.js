@@ -18,8 +18,8 @@ export function hubPost(path, body, base = HUB) {
 /** A widget store backed by the hub. Live updates come from the hub's event stream when possible, else polling. */
 export function hubStore({ base = HUB, onChange, stream = true } = {}) {
   const view = new Session(emptyState());
-  let sources = {};
-  const set = (d) => { if (d && d.state) { view.s = d.state; sources = d.sources || {}; onChange && onChange(); } };
+  let sources = {}, projects = [], settings = {};
+  const set = (d) => { if (d && d.state) { view.s = d.state; sources = d.sources || {}; projects = d.projects || []; settings = d.settings || {}; onChange && onChange(); } };
   let es = null, timer = null, alive = true;
   const poll = async () => {
     try { const r = await fetch(base + "/api/state", { signal: AbortSignal.timeout(1500) }); set(await r.json()); } catch (e) { /* hub went away */ }
@@ -32,6 +32,9 @@ export function hubStore({ base = HUB, onChange, stream = true } = {}) {
   } else poll();
   return {
     state: () => view.s, count: () => view.count, lane: (id) => view.lane(id), sources: () => sources,
+    projects: () => projects, settings: () => settings,
+    /** Projects (hub/projects.mjs): assign, saveHandoff, setting, note, rename. */
+    project: (body) => hubPost("/api/projects", body, base),
     do: async (action, ...args) => set(await hubPost("/api/do", { action, args }, base)),
     close: () => { alive = false; clearTimeout(timer); if (es) es.close(); },
   };

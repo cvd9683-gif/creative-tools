@@ -145,6 +145,16 @@
       '<textarea class="field__input' + (empty ? " field__input--empty" : "") + '" id="' + id + '" rows="' + (o.rows || 2) + '"' + (o.busy ? ' aria-busy="true"' : "") + (empty ? ' placeholder="Nothing in this chat for this yet. Add your own."' : "") + '>' + esc(o.value || "") + '</textarea></div>';
   }
 
+  /** ProjectPicker({projects:[{id,name}], current}) — "Which project?" in the handoff editor. Asked once per chat. */
+  function ProjectPicker(o) {
+    var opts = (o.projects || []).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === o.current ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    var none = !o.current;
+    return '<div class="field project"><label class="field__label" for="ho-project"><span>' + (none ? "Which project is this?" : "Project") + '</span></label>' +
+      '<div class="project__row"><select class="field__input project__select" id="ho-project">' + (none ? '<option value="" selected disabled>Choose a project</option>' : "") + opts + '<option value="__new">New project…</option></select>' +
+      '<input class="field__input project__new" id="ho-project-new" type="text" maxlength="60" placeholder="Project name" hidden></div>' +
+      '<p class="project__saved small" role="status"></p></div>';
+  }
+
   /** ConsentSheet({task, service, sent, replies, chars, purpose, lines, center}) */
   function ConsentSheet(o) {
     var what = o.purpose || "handoff";
@@ -296,8 +306,10 @@
     var hint = st === "working" ? '<p class="racecard__hint">The further the horse, the longer it has been working. It can\'t tell how close the reply is to done.</p>' : "";
     return '<div class="racecard" id="' + esc(o.id || "") + '" role="region" aria-label="' + esc(o.task) + ' details">' + head +
       '<div class="racecard__sec"><span class="racecard__label">' + (st === "working" ? "Working on" : "Your last prompt") + ' <span class="field__cite">' + esc(o.cite || "") + '</span></span><p class="racecard__prompt">“' + esc(o.prompt || "") + '”</p></div>' +
+      (o.lastTime ? '<div class="racecard__sec racecard__last"><span class="racecard__label">Last time in ' + esc(o.lastTime.project) + '</span><p class="racecard__note">' + (o.lastTime.nextStep ? "Next step: " + esc(o.lastTime.nextStep) : "A handoff is saved for this project.") + '</p></div>' : "") +
       (steps ? '<div class="racecard__sec"><span class="racecard__label">Steps</span><ol class="rsteps">' + steps + '</ol>' + (lead ? '<p class="racecard__lead">' + esc(lead) + '</p>' : "") + hint + '</div>' : (lead ? '<p class="racecard__lead">' + esc(lead) + '</p>' : "") + hint) +
       '<div class="racecard__actions">' + Button({ label: "Open", icon: "open", variant: st === "your_turn" ? "primary" : "secondary" }) + Button({ label: "Handoff", icon: "handoff" }) +
+      (o.lastTime ? Button({ label: "Copy last handoff", icon: "copy", variant: "quiet" }) : "") +
       Button({ label: "End + receipt", icon: "ticket", variant: "quiet" }) + '</div></div>';
   }
 
@@ -350,6 +362,6 @@
   }
 
   window.Derby = { icon: icon, Horse: Horse, Track: Track, StateLabel: StateLabel, ProvenanceTag: ProvenanceTag, Button: Button, Badge: Badge, Lane: Lane, ErrorLane: ErrorLane,
-    Card: Card, EditableField: EditableField, ConsentSheet: ConsentSheet, Toast: Toast, EmptyState: EmptyState,
+    Card: Card, EditableField: EditableField, ProjectPicker: ProjectPicker, ConsentSheet: ConsentSheet, Toast: Toast, EmptyState: EmptyState,
     DemoBanner: DemoBanner, Toggle: Toggle, PanelHead: PanelHead, Lawn: Lawn, RaceCard: RaceCard, RaceStack: RaceStack, Receipt: Receipt, PromptSwap: PromptSwap, SERVICE: SERVICE, ICONS: ICONS };
 })();

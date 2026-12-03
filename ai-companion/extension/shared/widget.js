@@ -209,13 +209,41 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
       view('<div class="handoff__fields">' + fields({}, true) + '</div><p class="handoff__status" role="status">Reading this chat…</p>', true);
       try {
         const h = await host.handoff(full, transcriptForApi(full));
-        view('<div class="handoff__fields">' + fields(h, false) + '</div><p class="small handoff__fine">Edit anything. Empty fields mean the chat didn\'t say, so Derby left them blank instead of guessing.</p>' +
+        const projects = host.projects ? host.projects() : null;
+        view((projects ? D.ProjectPicker({ projects, current: full.project && full.project.id }) : "") + '<div class="handoff__fields">' + fields(h, false) + '</div><p class="small handoff__fine">Edit anything. Empty fields mean the chat didn\'t say, so Derby left them blank instead of guessing.</p>' +
           '<div class="sheet__actions">' + D.Button({ label: "Close", variant: "quiet" }) + D.Button({ label: "Copy as Markdown", variant: "primary", icon: "copy" }) + '</div>');
         const read = () => Object.fromEntries(HANDOFF_FIELDS.map(([k]) => [k, k === "links" ? overlay.querySelector("#ho-" + k).value.split("\n").map((x) => x.trim()).filter(Boolean) : overlay.querySelector("#ho-" + k).value]));
         overlay.querySelectorAll(".field__input").forEach((t) => t.addEventListener("input", () => t.classList.toggle("field__input--empty", !t.value)));
         const [closeB, copyB] = overlay.querySelectorAll(".sheet__actions button");
         closeB.onclick = close;
+        // Projects: the handoff is saved to the chat's project as soon as it's made, and again with your edits when you copy it.
+        let handoffId = null;
+        const sel = overlay.querySelector("#ho-project"), newName = overlay.querySelector("#ho-project-new"), savedNote = overlay.querySelector(".project__saved");
+        const choice = () => !sel ? null : sel.value === "__new" ? (newName.value.trim() ? { name: newName.value.trim() } : null) : sel.value ? { projectId: sel.value } : null;
+        const saveToProject = async () => {
+          if (!sel || !host.saveHandoff) return;
+          const c = choice();
+          if (!c) { savedNote.textContent = "Choose a project to keep this handoff for next time."; return; }
+          const r = await host.saveHandoff(full, Object.assign({ handoffId, fields: read() }, c));
+          if (r && r.result) {
+            handoffId = r.result.id;
+            const p = (r.projects || []).find((x) => x.last && x.last.id === handoffId);
+            savedNote.textContent = "Saved to " + (p ? p.name : "the project") + ". Derby offers it next time.";
+            if (p && sel.value === "__new") { // a new project: it joins the menu and is chosen
+              const o = document.createElement("option"); o.value = p.id; o.textContent = p.name;
+              sel.insertBefore(o, sel.querySelector('option[value="__new"]')); sel.value = p.id; newName.hidden = true; newName.value = "";
+            }
+            const label = overlay.querySelector(".project .field__label span"); if (label) label.textContent = "Project";
+          }
+          else savedNote.textContent = "Couldn't save it to the project. Copying still works.";
+        };
+        if (sel) {
+          sel.addEventListener("change", () => { newName.hidden = sel.value !== "__new"; if (sel.value === "__new") newName.focus(); else saveToProject(); });
+          newName.addEventListener("change", saveToProject);
+          saveToProject();
+        }
         copyB.onclick = async () => {
+          saveToProject();
           const md = handoffMarkdown(read(), full);
           try { await navigator.clipboard.writeText(md); toast("Copied as Markdown"); }
           catch (e) { toast("Copy isn't allowed here. Select the text and copy it yourself.", { kind: "error" }); }
@@ -266,6 +294,10 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     if (t === "Open" && cardLane) { openLane(cardLane); return; }
     if (t === "End + receipt" && cardLane) { endLane(cardLane.id); return; }
     if (t === "Handoff" && cardLane) { handoff(cardLane.id); return; }
+    if (t === "Copy last handoff" && cardLane && cardLane.project && cardLane.project.last) {
+      navigator.clipboard.writeText(cardLane.project.last.markdown).then(() => toast("Copied the last handoff for " + cardLane.project.name), () => toast("Copy isn't allowed here.", { kind: "error" }));
+      return;
+    }
     if (t === "Make a handoff" && rLaneId) { handoff(rLaneId); return; }
     if ((t === "Find shorter prompts" || t === "Try again") && rLaneId) { findSwaps(rLaneId); return; }
     if (t === "Copy prompt") {

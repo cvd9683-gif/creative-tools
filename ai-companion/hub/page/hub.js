@@ -34,6 +34,8 @@ const host = {
   getTranscript: async (lane) => lane,
   swaps: (lane, t) => (lane.demo ? demo.swaps(lane) : requestSwaps(lane, t)),
   handoff: (lane, t) => (lane.demo ? demo.handoff(lane) : requestHandoff(lane, t)),
+  get projects() { return mode === "demo" ? null : () => live.projects(); },
+  saveHandoff: (lane, o) => live.project(Object.assign({ action: "saveHandoff", laneId: lane.id }, o)),
 };
 /* Mac mode (?mac=1): the page inside Derby for Mac's window. Everything stays (receipts, status line, End session);
    the Mac app rings the bell itself, and the page reports its height so the window can fit it. */
@@ -78,10 +80,14 @@ setInterval(() => mode === "live" && status(), 5000);
 function foot() {
   if (mode === "live") status();
   const has = mode === "live" && (rowsOf(store.state()).length || (store.state().held || []).length);
-  $("#foot").innerHTML = has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "";
+  const on = !!live.settings().handoffIntoClaudeCode;
+  $("#foot").innerHTML = (has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "") +
+    (mode === "live" ? '<label class="small foot__setting"><input type="checkbox" data-act="cc-handoff"' + (on ? " checked" : "") + '> Start Claude Code with the project\'s last handoff</label>' : "");
 }
 $("#foot").addEventListener("click", async (e) => {
-  if (e.target.closest("[data-act]")?.dataset.act === "endall") { await store.do("endSession"); widget.render(); foot(); }
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "endall") { await store.do("endSession"); widget.render(); foot(); }
+  if (act === "cc-handoff") { await live.project({ action: "setting", key: "handoffIntoClaudeCode", value: e.target.checked }); widget.toast(e.target.checked ? "New Claude Code sessions start with the project's last handoff" : "Claude Code starts fresh"); }
 });
 addEventListener("pointerdown", () => unlockBell(), { once: true });
 foot();

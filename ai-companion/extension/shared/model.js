@@ -59,6 +59,7 @@ export function toRace(lane, i, { now = Date.now(), drift = 1.6 } = {}) {
     n: i + 1, service: lane.service, task: lane.task, state: lane.state, sent: lane.sent || turns.length,
     prompt: lane.lastPrompt || (last && last.prompt) || "", cite: "#" + (lane.lastPromptIndex || turns.length || lane.sent || 1),
     steps, enter: lane.enter, leave: lane.leave, arrive: lane.arrive,
+    lastTime: lane.project && lane.project.last ? { project: lane.project.name, nextStep: lane.project.last.fields?.nextStep || "" } : null,
     elapsed: lane.state === "working" ? elapsedSec(lane, now) : lane.arrive ? lane.arriveFrom ?? 60 : null,
     drift,
   };

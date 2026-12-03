@@ -122,6 +122,13 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 
 **6.3d (cloud session, Dec 3):** `update_plan` (any tool ending in `update_plan`) now fills `lane.todos`: full `{items}` lists replace it; `{advance}`, `{done: [n]}` and `{start: n}` update it, counting items from 1 (a guess; check on a real run). The hub page opens straight into the handoff editor (after the consent sheet) with `?handoff=<lane id>`, e.g. `/?mac=1&handoff=<id>`.
 
+**6.5a Projects: hub and web side done (cloud session, Dec 3).** See `hub/projects.mjs` and `hub/README.md` "Projects".
+- Each lane in `/api/state` carries `project: {id, name, last}`, where `last` is the newest handoff: `{at, task, fields: {goal, standing, links, changed, failed, nextStep}, markdown}`. No `project` means Derby should ask.
+- The snapshot also has `projects: [{id, name, folder, note, last}]` and `settings: {handoffIntoClaudeCode}`.
+- `POST /api/projects`: `{action: "assign", laneId, projectId | name}`, `{action: "setting", key: "handoffIntoClaudeCode", value}`, plus `note`, `rename` and `saveHandoff`.
+- Web side: the handoff editor asks "Which project is this?" and saves to it. A lane in a project with a handoff shows "Last time in <project> · Next step: …" and **Copy last handoff**. The hub page footer has the switch "Start Claude Code with the project's last handoff" (off by default).
+- **Mac side to do:** in the opened lane, show "Last time · next step" and Copy last handoff when `lane.project.last` exists. For a lane with no project, one quiet line, "Which project?", with a menu of `projects` plus "New project…", calling `assign`. Put the Claude Code switch in the menu bar menu too.
+
 **6.3c Cathy, Dec 3 (screenshot of the dropdown): the dropdown should BE the lanes.** She wants the horse tracks themselves, not a list with small horse icons, and each lane opens in place when clicked.
 - Each row is a lane: a strip of turf with the horse placed by state (gate, running, at the lit bulb), the chat name, where it lives, and the current step.
 - **Hover = a quick look, nothing opens or covers anything:** the lane brightens, the full step shows (no cut-off name), and ↗ and ✕ fade in. Hover on the horse button: a small label, "2 running · 1 your turn".

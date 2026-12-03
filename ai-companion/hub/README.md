@@ -40,6 +40,12 @@ Running the installer with `--write` also adds a `PermissionRequest` hook (`clau
 - No answer within about 110 s, "Open in Terminal", or Derby not running: the hook prints nothing, and Claude Code goes on to its usual prompt. **Not yet checked in a real Terminal** (the docs don't say); see TESTING.md.
 - Claude's to-do list (TodoWrite) shows on the lane as `todos`.
 
+## Projects
+
+Every chat belongs to a project, saved in `~/.derby/projects.json`. Claude Code chats join the project named after their folder; other chats are asked once, in the handoff editor. A handoff is saved to its project when it's made, and again with your edits when you copy it (the last 20 are kept).
+
+Next time, a lane in that project shows "Last time · Next step" with **Copy last handoff**. Claude Code can start with the last handoff in its context: switch on "Start Claude Code with the project's last handoff" (off by default). It goes in through the `SessionStart` hook (`claude-code-session-start.mjs`), labelled as notes, not instructions.
+
 ## Handoffs and prompt swaps
 
 The hub makes these itself by calling Claude with **your own key, saved on your Mac**. Nothing is deployed, and nobody else can use the key: the hub only answers this computer and the Derby extension.
