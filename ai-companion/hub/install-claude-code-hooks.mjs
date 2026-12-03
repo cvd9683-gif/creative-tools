@@ -6,6 +6,7 @@
    The tracking hooks run in the background ("async"), so they never slow Claude Code down.
    One more, PermissionRequest, waits (up to 2 minutes) so you can Allow or Deny from the Derby Mac app. If Derby
    doesn't answer, or isn't running, Claude Code asks in Terminal as usual.
+   And a SessionStart hook that gives Claude the project's last handoff, only once you switch that on in Derby.
    The hooks run with the Node that runs this installer (the one packed inside Derby.app when the app installs them). */
 import fs from "node:fs";
 import os from "node:os";
@@ -17,6 +18,8 @@ const hookFile = path.join(path.dirname(fileURLToPath(import.meta.url)), "claude
 const command = `"${process.execPath}" "${hookFile}"`;
 const permFile = path.join(path.dirname(hookFile), "claude-code-permission.mjs");
 const permHook = { type: "command", command: `"${process.execPath}" "${permFile}"`, timeout: 120 };
+const startFile = path.join(path.dirname(hookFile), "claude-code-session-start.mjs");
+const startHook = { type: "command", command: `"${process.execPath}" "${startFile}"`, timeout: 10 };
 const file = path.join(os.homedir(), ".claude", "settings.json");
 const mode = process.argv.includes("--write") ? "write" : process.argv.includes("--remove") ? "remove" : "show";
 
@@ -24,12 +27,14 @@ let settings = {};
 try { settings = JSON.parse(fs.readFileSync(file, "utf8")); }
 catch (e) { if (e.code !== "ENOENT") { console.error(`Couldn't read ${file}: ${e.message}. Fix it first; nothing changed.`); process.exit(1); } }
 
-const isDerby = (h) => h && typeof h.command === "string" && (h.command.includes("claude-code-hook.mjs") || h.command.includes("claude-code-permission.mjs"));
+const isDerby = (h) => h && typeof h.command === "string" && (h.command.includes("claude-code-hook.mjs") || h.command.includes("claude-code-permission.mjs") || h.command.includes("claude-code-session-start.mjs"));
 const hooks = settings.hooks || {};
 for (const ev of [...EVENTS, "PermissionRequest"]) {
   // drop any earlier Derby entries, keep everything else exactly as it was
   hooks[ev] = (hooks[ev] || []).map((g) => Object.assign({}, g, { hooks: (g.hooks || []).filter((h) => !isDerby(h)) })).filter((g) => g.hooks.length);
   if (mode !== "remove") hooks[ev].push({ hooks: [ev === "PermissionRequest" ? permHook : { type: "command", command, async: true }] });
+  // the last handoff for this project, only when switched on in Derby (otherwise it prints nothing)
+  if (mode !== "remove" && ev === "SessionStart") hooks[ev].push({ hooks: [startHook] });
   if (!hooks[ev].length) delete hooks[ev];
 }
 const next = Object.assign({}, settings, { hooks });

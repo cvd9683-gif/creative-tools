@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { Session, emptyState } from "../extension/shared/session.js";
+import { createProjects } from "./projects.mjs";
 
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,7 +39,13 @@ function save() {
 // what the hub has heard from each source, for the status line on the Derby page (no chat text)
 const sources = { browser: null, claudeCode: null };
 const clients = new Set();
-const snapshot = () => JSON.stringify({ state: session.s, count: session.count, sources });
+const projects = createProjects(path.join(path.dirname(STORE), "projects.json"));
+// each lane carries its project's name and last handoff, so the lane can say "Last time: …" and offer it
+const withProject = (l) => { const p = projects.of(l.key || l.id); return p ? Object.assign({}, l, { project: { id: p.id, name: p.name, last: p.handoffs.at(-1) || null } }) : l; };
+const snapshot = () => JSON.stringify({
+  state: Object.assign({}, session.s, { lanes: session.s.lanes.map(withProject), ended: Object.fromEntries(Object.entries(session.s.ended).map(([k, l]) => [k, withProject(l)])) }),
+  count: session.count, sources, projects: projects.list(), settings: projects.settings,
+});
 function broadcast() {
   const data = "data: " + snapshot() + "\n\n";
   for (const res of clients) res.write(data);
@@ -90,6 +97,7 @@ function claudeCode(p) {
       lane = session.updateChat(key, { service: "claude", title, userMessageCount: 0, state: "idle" });
       lane.surface = "terminal";
       lane.cwd = p.cwd;
+      projects.forFolder(key, p.cwd);
     }
     return lane;
   };
@@ -293,6 +301,27 @@ const server = http.createServer(async (req, res) => {
         const decision = { allow: "allow", deny: "deny", terminal: null }[b.decision];
         if (decision === undefined || typeof b.id !== "string") return json(res, 400, { error: "need id and decision: allow, deny or terminal" });
         return json(res, settle(b.id, decision) ? 200 : 404, { ok: true });
+      }
+      if (url.pathname === "/api/projects") {
+        const laneFor = (id) => session.lane(id);
+        const keyOf = (id) => { const l = laneFor(id); return l ? l.key || l.id : null; };
+        let out = null;
+        if (b.action === "assign" && keyOf(b.laneId)) out = projects.assign(keyOf(b.laneId), { projectId: b.projectId, name: b.name });
+        else if (b.action === "note") out = projects.setNote(b.projectId, b.note);
+        else if (b.action === "rename") out = projects.rename(b.projectId, b.name);
+        else if (b.action === "saveHandoff" && laneFor(b.laneId)) {
+          const l = laneFor(b.laneId);
+          const p = b.projectId || b.name ? projects.assign(l.key || l.id, { projectId: b.projectId, name: b.name }) : projects.of(l.key || l.id);
+          if (p) out = projects.saveHandoff(p.id, { handoffId: b.handoffId, fields: b.fields, task: l.task, service: l.service, chatUrl: l.chatUrl });
+        }
+        else if (b.action === "setting") out = projects.setSetting(b.key, b.value);
+        if (!out) return json(res, 400, { error: "unknown project action, or no such chat or project" });
+        broadcast();
+        return json(res, 200, { ok: true, result: out, projects: projects.list(), settings: projects.settings });
+      }
+      if (url.pathname === "/api/claude-code-context") {
+        if (origin) return json(res, 403, { error: "hooks only" });
+        return json(res, 200, { text: projects.contextFor(typeof b.cwd === "string" ? b.cwd : "") });
       }
       if (url.pathname === "/api/handoff" || url.pathname === "/api/suggest") return claudeCall(url.pathname, b, res);
       if (url.pathname === "/api/do") {

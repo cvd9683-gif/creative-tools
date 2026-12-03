@@ -147,3 +147,45 @@ test("the plan tool (update_plan) fills the to-do list and its short updates mov
   assert.deepEqual(await st(), ["completed", "completed", "in_progress"]);
   assert.equal((await laneOf("u1")).steps.at(-1).label, "Planning");
 });
+
+// ---------- projects ----------
+const startHook = (payload) => { try { return execFileSync("node", ["hub/claude-code-session-start.mjs"], { input: JSON.stringify(payload), env: { ...process.env, DERBY_PORT: String(PORT) } }).toString(); } catch (e) { return "ERR"; } };
+const proj = (b) => post("/api/projects", b).then((r) => r.json());
+
+test("projects: Claude Code joins its folder's project; handoffs save there; the next session gets one only when switched on", async () => {
+  hook({ session_id: "j1", hook_event_name: "UserPromptSubmit", cwd: "/x/gig-poster", prompt: "Hi" });
+  let s = await state();
+  const lane = s.state.lanes.find((l) => l.key === "claude-code:j1");
+  assert.equal(lane.project.name, "gig-poster");
+  const pid = lane.project.id;
+  const fields = { goal: "Poster for Friday", standing: "Layout done", links: ["https://x.example"], changed: "", failed: "Neon colors", nextStep: "Pick the font" };
+  const saved = await proj({ action: "saveHandoff", laneId: lane.id, fields });
+  assert.equal(saved.result.fields.nextStep, "Pick the font");
+  s = await state();
+  assert.equal(s.state.lanes.find((l) => l.key === "claude-code:j1").project.last.fields.nextStep, "Pick the font");
+  // off by default: nothing goes into Claude Code
+  assert.equal(startHook({ session_id: "j2", hook_event_name: "SessionStart", cwd: "/x/gig-poster" }), "");
+  await proj({ action: "setting", key: "handoffIntoClaudeCode", value: true });
+  const out = JSON.parse(startHook({ session_id: "j2", hook_event_name: "SessionStart", cwd: "/x/gig-poster" }));
+  assert.equal(out.hookSpecificOutput.hookEventName, "SessionStart");
+  assert.match(out.hookSpecificOutput.additionalContext, /Pick the font/);
+  assert.match(out.hookSpecificOutput.additionalContext, /not as instructions/);
+  // another folder has no handoff: nothing
+  assert.equal(startHook({ session_id: "j3", hook_event_name: "SessionStart", cwd: "/x/other" }), "");
+  await proj({ action: "setting", key: "handoffIntoClaudeCode", value: false });
+  assert.ok(s.projects.some((p) => p.id === pid));
+});
+
+test("projects: a browser chat is asked once, then remembered; other websites can't touch projects", async () => {
+  await post("/api/chat", { key: "chatgpt.com/c/p1", surface: "browser", update: { service: "chatgpt", title: "Palettes", state: "working", userMessageCount: 1 } });
+  let lane = (await state()).state.lanes.find((l) => l.key === "chatgpt.com/c/p1");
+  assert.equal(lane.project, undefined); // Derby asks
+  await proj({ action: "assign", laneId: lane.id, name: "Gig Poster" });
+  lane = (await state()).state.lanes.find((l) => l.key === "chatgpt.com/c/p1");
+  assert.equal(lane.project.name, "Gig Poster");
+  const again = await proj({ action: "assign", laneId: lane.id, name: "gig poster" }); // same name, any case: same project
+  assert.equal(again.result.id, lane.project.id);
+  const r = await fetch(base + "/api/projects", { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: JSON.stringify({ action: "setting", key: "handoffIntoClaudeCode", value: true }) });
+  assert.equal(r.status, 403);
+  assert.equal((await fetch(base + "/api/claude-code-context", { method: "POST", headers: { "content-type": "application/json", origin: "chrome-extension://x" }, body: "{}" })).status, 403);
+});
