@@ -135,3 +135,15 @@ test("Claude's to-do list (TodoWrite) shows on the lane", async () => {
   const lane = await laneOf("t1");
   assert.deepEqual(lane.todos.map((t) => [t.content, t.status]), [["Read files", "completed"], ["Fix bug", "in_progress"], ["Test", "pending"]]);
 });
+
+test("the plan tool (update_plan) fills the to-do list and its short updates move it along", async () => {
+  const plan = (tool_input) => hook({ session_id: "u1", hook_event_name: "PostToolUse", cwd: "/x/b", tool_name: "mcp__ccd_turn__update_plan", tool_input });
+  plan({ items: [{ content: "Read", status: "in_progress" }, { content: "Edit", status: "pending" }, { content: "Test", status: "pending" }] });
+  const st = async () => (await laneOf("u1")).todos.map((t) => t.status);
+  assert.deepEqual(await st(), ["in_progress", "pending", "pending"]);
+  plan({ advance: true });
+  assert.deepEqual(await st(), ["completed", "in_progress", "pending"]);
+  plan({ done: [2], start: 3 });
+  assert.deepEqual(await st(), ["completed", "completed", "in_progress"]);
+  assert.equal((await laneOf("u1")).steps.at(-1).label, "Planning");
+});

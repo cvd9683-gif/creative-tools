@@ -120,6 +120,8 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 
 **6.3b Hub side of 6.3: done (cloud session, Dec 3).** As specified above: `lane.todos` from TodoWrite, `lane.permission = {id, tool, detail}`, `POST /api/permission {id, decision: "allow" | "deny" | "terminal"}` with header `x-derby-mac` from `~/.derby/mac-token` and no Origin, the `PermissionRequest` hook (`hub/claude-code-permission.mjs`, not async, timeout 120), and hooks installed with `process.execPath`. Cathy must re-run `install-claude-code-hooks.mjs --write` once. **Still to test in a real Terminal:** no answer falls back to the normal prompt, and what happens if she answers in Terminal while the hook waits. TodoWrite's real payload shape is unchecked.
 
+**6.3d (cloud session, Dec 3):** `update_plan` (any tool ending in `update_plan`) now fills `lane.todos`: full `{items}` lists replace it; `{advance}`, `{done: [n]}` and `{start: n}` update it, counting items from 1 (a guess; check on a real run). The hub page opens straight into the handoff editor (after the consent sheet) with `?handoff=<lane id>`, e.g. `/?mac=1&handoff=<id>`.
+
 **6.3c Cathy, Dec 3 (screenshot of the dropdown): the dropdown should BE the lanes.** She wants the horse tracks themselves, not a list with small horse icons, and each lane opens in place when clicked.
 - Each row is a lane: a strip of turf with the horse placed by state (gate, running, at the lit bulb), the chat name, where it lives, and the current step.
 - **Hover = a quick look, nothing opens or covers anything:** the lane brightens, the full step shows (no cut-off name), and ↗ and ✕ fade in. Hover on the horse button: a small label, "2 running · 1 your turn".

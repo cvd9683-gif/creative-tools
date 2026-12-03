@@ -151,7 +151,7 @@
     return '<div class="scrim' + (o.center ? " scrim--center" : "") + '"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-t">' +
       '<h2 id="consent-t">Send this chat to make a ' + esc(what) + '?</h2>' +
       '<ul class="sheet__list">' +
-      '<li>' + icon("arrow") + '<span>Derby sends the text of <b>' + esc(o.task) + '</b> (' + esc(SERVICE[o.service] || o.service) + ', ' + o.sent + ' messages from you, ' + o.replies + ' replies, about ' + esc(o.chars) + ' characters) to its ' + esc(what) + ' service, which uses the Claude API.</span></li>' +
+      '<li>' + icon("arrow") + '<span>Derby sends the text of <b>' + esc(o.task) + '</b> (' + esc(SERVICE[o.service] || o.service) + ', ' + o.sent + (o.sent === 1 ? ' message' : ' messages') + ' from you, ' + o.replies + (o.replies === 1 ? ' reply' : ' replies') + ', about ' + esc(o.chars) + ' characters) to its ' + esc(what) + ' service, which uses the Claude API.</span></li>' +
       '<li>' + icon("lock") + '<span>Only this chat. Nothing is sent until you press Send.</span></li>' +
       '<li>' + icon("eye") + '<span>This is what will be sent:</span></li></ul>' +
       '<div class="sheet__preview" tabindex="0" aria-label="Chat text that will be sent">' + (o.lines || []).map(function (l) { return '<div><b>' + esc(l[0]) + '</b>' + esc(l[1]) + '</div>'; }).join("") + '</div>' +

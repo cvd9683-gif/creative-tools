@@ -46,6 +46,19 @@ if (mac) {
 }
 widget = createWidget({ root: $("#widget"), overlay: $("#overlay"), toastDock: $("#toasts"), live: $("#live"), store, host });
 
+/* ?handoff=<lane id>: the Mac app's Handoff button opens this page straight into the handoff editor for that chat.
+   Waits for the hub's state to arrive, then drops the parameter so a reload doesn't reopen it. */
+const handoffFor = new URLSearchParams(location.search).get("handoff");
+if (handoffFor) {
+  (async () => {
+    for (let i = 0; i < 50 && !store.lane(handoffFor); i++) await new Promise((r) => setTimeout(r, 100));
+    const q = new URLSearchParams(location.search); q.delete("handoff");
+    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+    if (store.lane(handoffFor)) widget.handoff(handoffFor);
+    else widget.toast("Derby can't find that chat any more");
+  })();
+}
+
 const NAME = { claude: "Claude", chatgpt: "ChatGPT", grok: "Grok" };
 const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : "over an hour ago"; };
 /* Status line: what the hub has heard from each source, so a missing row can be explained. */

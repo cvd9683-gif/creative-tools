@@ -55,7 +55,30 @@ const TOOL_STEP = {
   Read: "Reading files", Grep: "Searching the code", Glob: "Looking for files", WebSearch: "Searching the web", WebFetch: "Reading a web page",
   Task: "Running a helper", Agent: "Running a helper", TodoWrite: "Planning",
 };
-const stepFor = (tool) => TOOL_STEP[tool] || (tool && tool.startsWith("mcp__") ? "Using " + tool.split("__")[1] : tool || "Working");
+const stepFor = (tool) => TOOL_STEP[tool] || (/(^|__)update_plan$/.test(tool || "") ? "Planning" : null) || (tool && tool.startsWith("mcp__") ? "Using " + tool.split("__")[1] : tool || "Working");
+
+const STATUSES = ["pending", "in_progress", "completed"];
+const cleanTodos = (list) => list.slice(0, 30).map((t) => ({ content: String(t?.content ?? "").slice(0, 200), status: STATUSES.includes(t?.status) ? t.status : "pending", activeForm: t?.activeForm ? String(t.activeForm).slice(0, 200) : undefined }));
+/** Plan updates. Item numbers count from 1 (the payloads seen say "numbers"; unchecked against docs, see TESTING.md). */
+function applyPlan(todos, input) {
+  const i = input || {};
+  if (Array.isArray(i.items)) return cleanTodos(i.items);
+  if (!Array.isArray(todos) || !todos.length) return todos;
+  const list = todos.map((t) => Object.assign({}, t));
+  const at = (n) => (Number.isInteger(n) && n >= 1 && n <= list.length ? list[n - 1] : null);
+  for (const n of Array.isArray(i.done) ? i.done : []) { const t = at(n); if (t) t.status = "completed"; }
+  if (i.advance) {
+    const cur = list.findIndex((t) => t.status === "in_progress");
+    if (cur >= 0) list[cur].status = "completed";
+    const next = list.find((t) => t.status === "pending");
+    if (next) next.status = "in_progress";
+  }
+  if (i.start != null) {
+    const t = at(i.start);
+    if (t) { list.forEach((x) => { if (x.status === "in_progress") x.status = "pending"; }); t.status = "in_progress"; }
+  }
+  return list;
+}
 
 function claudeCode(p) {
   if (!p || typeof p.session_id !== "string" || !p.hook_event_name) return { ok: false, error: "not a Claude Code hook payload" };
@@ -88,7 +111,11 @@ function claudeCode(p) {
       // Claude's to-do list. TodoWrite's input isn't in the hooks docs; this matches {todos: [{content, status, activeForm}]}
       // and ignores anything else. Check against a real payload (TESTING.md).
       const todos = p.tool_name === "TodoWrite" && Array.isArray(p.tool_input?.todos) ? p.tool_input.todos : null;
-      if (todos) lane.todos = todos.slice(0, 30).map((t) => ({ content: String(t?.content ?? "").slice(0, 200), status: ["pending", "in_progress", "completed"].includes(t?.status) ? t.status : "pending", activeForm: t?.activeForm ? String(t.activeForm).slice(0, 200) : undefined }));
+      if (todos) lane.todos = cleanTodos(todos);
+      // The plan tool Cathy's Claude Code uses (mcp__ccd_turn__update_plan, seen in her transcripts by the Mac session):
+      // a full list {items: [{content, status}]}, or short updates {start, done: [n]} / {advance: true} that change the
+      // list sent earlier. Only applied once (PostToolUse) so an update isn't counted twice.
+      if (p.hook_event_name === "PostToolUse" && /(^|__)update_plan$/.test(p.tool_name || "")) lane.todos = applyPlan(lane.todos, p.tool_input);
       if (p.hook_event_name === "PostToolUse") settleFor(key, null); // a tool ran, so any prompt was answered in Terminal
       const steps = (lane.steps || []).map((s) => s.label);
       const label = stepFor(p.tool_name);
