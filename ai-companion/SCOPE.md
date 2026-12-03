@@ -30,7 +30,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 9. **Projects and handoffs that carry over** (Cathy, Dec 3: "every feature we discussed has to be done by Tuesday"):
    - Every chat belongs to a project. Claude Code: by folder. Other chats: Derby asks once, with the last project preselected.
    - Make a handoff saves it to the project.
-   - Next time a chat starts in that project, Derby offers the last handoff: Claude Code gets it at start through the SessionStart hook (a switch, on by default only after Cathy says so); web and app chats get "Copy last handoff".
+   - Next time a chat starts in that project, Derby offers the last handoff: Claude Code gets it at start through the SessionStart hook (off until Cathy switches it on once in Settings; Cathy, Dec 3); web and app chats get "Copy last handoff".
 10. **First-run screen:** Derby opens once with "Want web chats too? Add the browser extension" and a button. Until the extension is on the Chrome Web Store (needs Cathy's OK and a $5 account), the button opens short steps for loading it.
 11. **No Node needed:** Derby.app carries its own Node inside, so classmates can run it on Sat Dec 5 without installing anything.
 
