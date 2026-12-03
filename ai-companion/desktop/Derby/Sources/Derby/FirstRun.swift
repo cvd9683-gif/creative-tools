@@ -2,21 +2,66 @@ import AppKit
 import SwiftUI
 
 /// Shown once, the first time Derby runs: Derby for Mac follows Claude Code by itself; web chats need the
-/// browser extension. No Chrome Web Store yet (Cathy decides when), so the button leads to steps for loading it.
+/// browser extension. No Chrome Web Store yet (Cathy decides when), so it walks through loading it unpacked, for the
+/// default browser only, and watches the hub until the extension says hello.
 @MainActor
 final class FirstRunModel: ObservableObject {
-    enum Step { case ask, steps }
-    @Published var step: Step = ProcessInfo.processInfo.environment["DERBY_FORCE"] == "firstrun-steps" ? .steps : .ask
+    @Published var connected = false
+    @Published var copied = false
     var onClose: (() -> Void)?
+    let browser = Browser.current
+    private var poll: Timer?
 
     static let shownKey = "extensionIntroShown"
     static var shouldShow: Bool {
         (ProcessInfo.processInfo.environment["DERBY_FORCE"] ?? "").hasPrefix("firstrun") || !UserDefaults.standard.bool(forKey: shownKey)
     }
 
+    /// Arc if it's the default browser, otherwise Chrome (the extension doesn't run in Safari).
+    struct Browser {
+        let name: String, address: String
+        static var current: Browser {
+            let id = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!)
+                .flatMap { Bundle(url: $0)?.bundleIdentifier }
+            return id == "company.thebrowser.Browser" ? Browser(name: "Arc", address: "arc://extensions")
+                : Browser(name: "Chrome", address: "chrome://extensions")
+        }
+    }
+
+    func start() {
+        check()
+        poll = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.check() }
+        }
+    }
+
     func close() {
+        poll?.invalidate(); poll = nil
         UserDefaults.standard.set(true, forKey: Self.shownKey)
         onClose?()
+    }
+
+    /// Connected = the hub heard from the extension in the last 2 minutes (`sources.browser.at`).
+    private func check() {
+        guard !connected else { return }
+        Task { [weak self] in
+            guard let (data, _) = try? await URLSession.shared.data(from: Hub.base.appendingPathComponent("api/state")),
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let at = ((json["sources"] as? [String: Any])?["browser"] as? [String: Any])?["at"] as? Double,
+                  Date().timeIntervalSince1970 * 1000 - at < 120_000 else { return }
+            await MainActor.run {
+                guard let self, !self.connected else { return }
+                self.connected = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.close() }
+            }
+        }
+    }
+
+    func copyAddress() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(browser.address, forType: .string)
+        copied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.copied = false }
     }
 
     /// Chrome's "Load unpacked" picker can't open folders inside an app, so put a copy where it can.
@@ -40,40 +85,58 @@ struct FirstRunView: View {
     let root: URL?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            switch model.step {
-            case .ask:
-                Text("Want web chats too?").font(Fonts.wordmark(24)).foregroundStyle(Palette.ink)
-                Text("Derby already follows Claude Code. Add the browser extension and it follows your ChatGPT, Claude and Grok tabs as well. It only reads those pages.")
+        let b = model.browser
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("See your web chats too").font(Fonts.wordmark(24)).foregroundStyle(Palette.ink)
+                Text("Derby follows ChatGPT and Claude in your browser through a small add-on. It only reads; it never types or sends anything. Takes a minute, once.")
                     .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Button("Add the browser extension") { model.step = .steps }.buttonStyle(Primary())
-                    Button("Not now") { model.close() }.buttonStyle(Quiet())
-                }
-            case .steps:
-                Text("Add Derby to Chrome or Arc").font(Fonts.wordmark(24)).foregroundStyle(Palette.ink)
-                VStack(alignment: .leading, spacing: 8) {
-                    step(1, "Click Show the folder. Derby puts a copy of the extension in Finder for you.")
-                    step(2, "Open the extensions page: chrome://extensions in Chrome, arc://extensions in Arc.")
-                    step(3, "Turn on Developer mode, click Load unpacked and pick the Derby Extension folder.")
-                }
-                HStack(spacing: 8) {
-                    Button("Show the folder") { model.showFolder(from: root) }.buttonStyle(Primary())
-                    Button("Done") { model.close() }.buttonStyle(Quiet())
-                }
             }
+            step(1, "Open \(b.name)'s extensions page") {
+                Button(model.copied ? "Copied" : "Copy the address") { model.copyAddress() }.buttonStyle(Primary())
+                    .accessibilityHint("Copies \(b.address)")
+                Text("Paste it into \(b.name)'s address bar and press Return.")
+            }
+            step(2, "Turn on Developer mode") {
+                Text("The switch is in the top-right corner of that page.")
+            }
+            step(3, "Click Load unpacked (top left), then choose the Derby Extension folder") {
+                Button("Show the folder") { model.showFolder(from: root) }.buttonStyle(Primary())
+                    .accessibilityHint("Opens it in Finder, so you can see what to pick")
+            }
+            HStack(spacing: 7) {
+                Image(systemName: model.connected ? "checkmark.circle.fill" : "circle.dotted")
+                    .font(.system(size: 13)).foregroundStyle(model.connected ? Palette.bulb : Palette.inkMuted)
+                Text(model.connected ? "Connected. Open a ChatGPT chat and its horse appears." : "Waiting for your browser…")
+                    .font(Fonts.label(13, model.connected ? .bold : .regular))
+                    .foregroundStyle(model.connected ? Palette.ink : Palette.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !model.connected { Button("Not now") { model.close() }.buttonStyle(Quiet()) }
+            }
+            .accessibilityElement(children: .combine)
+            Text("Why so many steps? Derby isn't in the Chrome Web Store yet. Once it is, this becomes one button.")
+                .font(Fonts.label(11)).foregroundStyle(Palette.inkMuted.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
-        .frame(width: 340, alignment: .leading)
+        .frame(width: 360, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .onAppear { model.start() }
     }
 
-    private func step(_ n: Int, _ text: String) -> some View {
+    private func step<Content: View>(_ n: Int, _ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(n)").font(Fonts.wordmark(15)).foregroundStyle(Palette.bulb).frame(width: 12, alignment: .leading)
-            Text(text).font(Fonts.label(13)).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
+            Text("\(n)").font(Fonts.wordmark(17)).foregroundStyle(Palette.bulb).frame(width: 12, alignment: .leading)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                content()
+                    .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

@@ -283,7 +283,7 @@ final class LauncherController {
     private func showLawn() { model.open = true; lawn.show(at: lawnFrame(), animate: !model.reduceMotion) }
     private func hideLawn() { model.open = false; lawn.hide(animate: !model.reduceMotion) }
 
-    /// Once, beside the button: "Want web chats too?" (FirstRun.swift).
+    /// Once, beside the button: "See your web chats too" (FirstRun.swift).
     private func showFirstRun() {
         let fr = FirstRunModel()
         let host = NSHostingView(rootView: FirstRunView(model: fr, root: model.hub.root))
@@ -307,8 +307,8 @@ final class LauncherController {
             panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
         }
         fr.onClose = { [weak self] in self?.firstRun?.orderOut(nil); self?.firstRun = nil }
-        // the steps are taller than the question: re-fit when the step changes
-        fr.$step.dropFirst().sink { _ in DispatchQueue.main.async { place() } }.store(in: &bag)
+        // "Connected…" can wrap to a different height: re-fit when the status changes
+        fr.$connected.dropFirst().sink { _ in DispatchQueue.main.async { place() } }.store(in: &bag)
         firstRun = panel
         place()
         panel.orderFrontRegardless()
