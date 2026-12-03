@@ -150,7 +150,8 @@ export function swapProps(lane, swap) {
 /* ---------- Handoff (F7) ---------- */
 
 export const HANDOFF_FIELDS = [
-  ["goal", "Goal"], ["decided", "Decided"], ["tried", "Tried"], ["stillOpen", "Still open"], ["links", "Links"], ["nextStep", "Next step"],
+  // Cathy's six-point handoff (cathy-brain handoffs/_template.md), worded for a chat
+  ["goal", "Goal"], ["standing", "Where things stand"], ["links", "Files and links"], ["changed", "What changed"], ["failed", "What didn't work (don't repeat)"], ["nextStep", "Next step"],
 ];
 
 export function handoffMarkdown(h, lane) {

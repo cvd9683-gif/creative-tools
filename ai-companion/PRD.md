@@ -95,7 +95,7 @@ These describe how it should feel, and they apply to every screen.
 | **End** | Ends one chat's row: the ticket button past each row's finish, or "End + receipt" in its card. Closing the tab ends it too, with the receipt waiting to print. |
 | **Receipt** | Printed when you end a chat (or for each chat when you end the session). Tokens (≈ Estimate), Try next time (one prompt swap), Was it useful? (You said), Make a handoff. |
 | **Prompt swap** | "You wrote" (the person's real prompts, quoted with message numbers) → "Could be" (one rewritten prompt) + an estimated token saving. Needs consent, because it sends the chat text. |
-| **Handoff** | Editable fields: Goal, Decided, Tried, Still open, Links, Next step. Copies as Markdown. |
+| **Handoff** | Editable fields, in Cathy's six-point handoff format (Dec 3): Goal, Where things stand, Files and links, What changed, What didn't work (don't repeat), Next step. Copies as Markdown. |
 | **Provenance label** | The tag on every number: `Counted`, `≈ Estimate`, `You said`, `Not available`. |
 
 ## 7. Features and requirements
@@ -237,7 +237,7 @@ Lane    { id, service: "claude"|"imported", chatUrl?, taskLabel, state: "idle"|"
           rating?: "yes"|"partly"|"no", lastSeenAt?, closedAt? }
 Receipt { laneId, createdAt, promptTokensEst, replyTokensEst, totalEst, swaps?: Swap[] }
 Swap    { cite: number[], was: string[], try: string, why: string, savedTokensEst?: number }
-Handoff { laneId, goal, decided, tried, stillOpen, links[], nextStep, createdAt }
+Handoff { laneId, goal, standing, links[], changed, failed, nextStep, createdAt }
 ```
 
 ## 10. Feasibility and risks (checked Nov 8, 2026; updated Nov 24)

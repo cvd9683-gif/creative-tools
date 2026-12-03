@@ -1,5 +1,7 @@
 # Working on Derby
 
+**Starting a session? Read the newest file in `handoffs/` first.** It says where things stand and what's next.
+
 `PRD.md` is the source of truth. Read it before changing behaviour. If something isn't covered there, ask Cathy rather than guessing.
 
 ## Rules

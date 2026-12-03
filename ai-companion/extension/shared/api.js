@@ -25,7 +25,7 @@ async function post(path, body, { timeoutMs = 90000 } = {}) {
   return j;
 }
 
-/** → {goal, decided, tried, stillOpen, links[], nextStep} */
+/** → {goal, standing, links[], changed, failed, nextStep, cites} */
 export const requestHandoff = (lane, transcript) => post("/api/handoff", { service: lane.service, task: lane.task, chatUrl: lane.chatUrl || null, transcript });
 
 /** → {swaps: [{cite: number[], try, why}]} */

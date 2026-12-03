@@ -24,7 +24,7 @@ export const POOL = [
     more: ["Give me two more like GLOW ON.", "Which of these suits a fluorescent pink ink?"],
     steps: ["Thinking", "Writing the reply"],
     swaps: [{ cite: [3, 5, 6], try: "Gig poster for The Lantern Kids, Elsewhere, Fri Dec 12, for people who go to small indie shows. I liked LANTERNS UP and GLOW ON. Give me 3 more like those: all caps, 3 words or fewer, no puns.", why: "One ask with who it’s for and the two you liked, instead of three rounds of “another set”." }],
-    handoff: { goal: "A headline for The Lantern Kids gig poster (Elsewhere, Fri Dec 12).", decided: "All caps, three words or fewer, no puns. GLOW ON set as two stacked lines.", tried: "Long options, puns, several rounds of “another set”.", stillOpen: "Whether GLOW ON still reads at small sizes.", links: ["(link to this chat)"], nextStep: "Set LANTERNS UP and GLOW ON at poster size in Figma and compare them from across the room.", cites: { goal: "#1", decided: "#3, #8", tried: "#3, #5, #6", stillOpen: "#7", nextStep: "#7" } },
+    handoff: { goal: "A headline for The Lantern Kids gig poster (Elsewhere, Fri Dec 12).", standing: "Two finalists: LANTERNS UP and GLOW ON. Not yet checked at small sizes.", links: ["(link to this chat)"], changed: "Settled on all caps, three words or fewer, no puns. GLOW ON set as two stacked lines.", failed: "Puns and long headlines read as cheesy. Asking for \u201canother set\u201d without saying what was wrong gave more of the same.", nextStep: "Set LANTERNS UP and GLOW ON at poster size in Figma and compare them from across the room.", cites: { goal: "#1", standing: "#7, #8", changed: "#3, #8", failed: "#3, #5, #6", nextStep: "#7" } },
   },
   {
     service: "chatgpt", task: "color palette ideas",
@@ -37,7 +37,7 @@ export const POOL = [
     more: ["Show me palette 1 on a black background."],
     steps: ["Thinking", "Searching the web", "Writing the reply"],
     swaps: [{ cite: [2, 3], try: "Five palettes for a night show poster: two inks max, one fluorescent pink, warm tones only. Give hex codes for each.", why: "Putting the warm tones and hex codes in the first ask saves two follow-ups." }],
-    handoff: { goal: "A two-ink palette for a night show poster, one ink fluorescent pink.", decided: "Pink + burnt orange (palette 3) as the warm option.", tried: "Five palettes, then a warmer swap for green.", stillOpen: "Which palette holds up on cheap paper.", links: [], nextStep: "Check palette 3 against the print shop's riso ink chart.", cites: { goal: "#1", decided: "#2, #3", tried: "#1, #2", stillOpen: "#4" } },
+    handoff: { goal: "A two-ink palette for a night show poster, one ink fluorescent pink.", standing: "Pink + burnt orange (palette 3) is the warm option. Paper not tested.", links: [], changed: "Swapped green out for burnt orange.", failed: "", nextStep: "Check palette 3 against the print shop's riso ink chart.", cites: { goal: "#1", standing: "#3, #4", changed: "#2, #3", failed: "", nextStep: "#4" } },
   },
   {
     service: "gemini", task: "venue research",
@@ -58,21 +58,21 @@ export const POOL = [
     more: ["What should I ask the booker first?"],
     steps: ["Searching the web", "Writing the reply"],
     swaps: [{ cite: [1, 2], try: "For Elsewhere, Baby's All Right and Union Pool: are Friday shows all-ages, and what's the load-in time? Answer as a short table.", why: "One table instead of separate questions." }],
-    handoff: { goal: "Practical details for a Friday show at Elsewhere.", decided: "11×17 in posters, up 2–3 weeks before the show.", tried: "Asking about age policies and load-in for three venues.", stillOpen: "The exact age policy and load-in time for Dec 12.", links: [], nextStep: "Email the booker: age policy, load-in time, poster spots inside.", cites: { goal: "#1", decided: "#5, #7", stillOpen: "#1, #2", nextStep: "#12" } },
+    handoff: { goal: "Practical details for a Friday show at Elsewhere.", standing: "Poster size settled (11\u00d717 in, up 2\u20133 weeks before). Age policy and load-in time for Dec 12 still unknown.", links: [], changed: "Narrowed from three venues to Elsewhere.", failed: "The AI's age-policy answers conflicted; they need confirming with the venue.", nextStep: "Email the booker: age policy, load-in time, poster spots inside.", cites: { goal: "#1", standing: "#5, #7", changed: "#3", failed: "#1, #2", nextStep: "#12" } },
   },
   {
     service: "claude", task: "set list blurb",
     turns: [["Two lines on the set list for the poster's back.", "Ten songs, one encore, and the new single live for the first time. Doors at 8, first band at 9."]],
     more: ["Make it sound less formal."], steps: ["Thinking", "Writing the reply"], swaps: [],
-    handoff: { goal: "Two lines for the back of the poster.", decided: "Mention the new single and the times.", tried: "", stillOpen: "Tone: less formal?", links: [], nextStep: "Ask for a casual version.", cites: {} },
+    handoff: { goal: "Two lines for the back of the poster.", standing: "Mentions the new single and the times. Tone still too formal.", links: [], changed: "", failed: "", nextStep: "Ask for a casual version.", cites: {} },
   },
   {
     service: "claude", task: "Instagram caption", turns: [], more: ["Caption for the poster post, no hashtags."], steps: ["Writing the reply"], swaps: [],
-    handoff: { goal: "A caption for the poster post.", decided: "No hashtags.", tried: "", stillOpen: "", links: [], nextStep: "", cites: {} },
+    handoff: { goal: "A caption for the poster post.", standing: "No hashtags.", links: [], changed: "", failed: "", nextStep: "", cites: {} },
   },
   {
     service: "claude", task: "print checklist", turns: [], more: ["What do I check before sending a poster to the printer?"], steps: ["Thinking", "Searching the web", "Writing the reply"], swaps: [],
-    handoff: { goal: "A pre-print checklist for the poster.", decided: "", tried: "", stillOpen: "", links: [], nextStep: "", cites: {} },
+    handoff: { goal: "A pre-print checklist for the poster.", standing: "", links: [], changed: "", failed: "", nextStep: "", cites: {} },
   },
 ];
 

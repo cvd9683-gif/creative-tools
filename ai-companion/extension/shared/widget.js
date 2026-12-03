@@ -204,7 +204,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
     document.addEventListener("keydown", onKey, true);
 
-    const fields = (h, busy) => HANDOFF_FIELDS.map(([k, label]) => D.EditableField({ id: "ho-" + k, label, value: Array.isArray(h[k]) ? h[k].join("\n") : h[k] || "", busy, rows: k === "goal" || k === "nextStep" ? 2 : 3, cite: (h.cites || {})[k] })).join("");
+    const fields = (h, busy) => HANDOFF_FIELDS.map(([k, label]) => D.EditableField({ id: "ho-" + k, label, value: Array.isArray(h[k]) ? h[k].join("\n") : h[k] || "", busy, rows: k === "goal" || k === "nextStep" || k === "links" ? 2 : 3, cite: (h.cites || {})[k] })).join("");
     const load = async () => {
       view('<div class="handoff__fields">' + fields({}, true) + '</div><p class="handoff__status" role="status">Reading this chat…</p>', true);
       try {
