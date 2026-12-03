@@ -9,11 +9,13 @@ import SwiftUI
 final class DropdownModel: ObservableObject {
     @Published var expanded: String?
     @Published var hovered: String?
+    /// End or Handoff: the receipt or handoff editor shows as a sheet in this same window.
+    @Published var sheet: WebSheet.Kind?
+    let web = WebSheet()
     let launcher: LauncherModel
     var onEnd: ((Lane) -> Void)?
     var onOpen: ((Lane) -> Void)?
     var onHandoff: ((Lane) -> Void)?
-    var onFull: (() -> Void)?
     var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
     init(launcher: LauncherModel) { self.launcher = launcher }
 }
@@ -29,14 +31,30 @@ enum Turf {
 struct DropdownView: View {
     @ObservedObject var model: DropdownModel
     @ObservedObject var launcher: LauncherModel
+    @ObservedObject var web: WebSheet
     static let width: CGFloat = 380
+    static let sheetWidth: CGFloat = 460
+    static func width(for m: DropdownModel) -> CGFloat { m.sheet == nil ? width : sheetWidth }
 
-    init(model: DropdownModel) { self.model = model; self.launcher = model.launcher }
+    /// heightAt builds a second copy to measure; it must not take the one web view away from the real window.
+    var measuring = false
+
+    init(model: DropdownModel, measuring: Bool = false) {
+        self.model = model; self.launcher = model.launcher; self.web = model.web; self.measuring = measuring
+    }
 
     var body: some View {
         let rows = launcher.rows
         VStack(alignment: .leading, spacing: 0) {
-            if rows.isEmpty {
+            if model.sheet != nil {
+                Button { model.sheet = nil } label: {
+                    HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold)); Text("Lanes") }
+                }
+                .buttonStyle(FirstRunView.Quiet()).padding(.horizontal, 8).padding(.top, 6)
+                .accessibilityLabel("Back to the lanes")
+                if measuring { Color.clear.frame(height: min(web.height, 620)) }
+                else { WebSheetView(sheet: web).frame(height: min(web.height, 620)) }
+            } else if rows.isEmpty {
                 Text("Send a message in a Claude, ChatGPT or Grok chat to start a lane")
                     .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -53,9 +71,9 @@ struct DropdownView: View {
                 .frame(maxHeight: 520)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            Footer(unreadable: launcher.unreadable, onFull: { model.onFull?() })
+            if model.sheet == nil && launcher.unreadable > 0 { Footer(unreadable: launcher.unreadable) }
         }
-        .frame(width: Self.width)
+        .frame(width: Self.width(for: model))
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
@@ -67,6 +85,7 @@ private struct LaneView: View {
     let reduceMotion: Bool
 
     private var open: Bool { model.expanded == lane.id }
+    private var away: Bool { model.launcher.isAway(lane) }
     private var peek: Bool { model.hovered == lane.id || open }
 
     var body: some View {
@@ -105,7 +124,7 @@ private struct LaneView: View {
                 Text(status).font(Fonts.label(12)).foregroundStyle(statusColor)
                     .lineLimit(peek ? nil : 1).fixedSize(horizontal: false, vertical: peek)
             }
-            Track(lane: lane, bright: peek, reduceMotion: reduceMotion).frame(height: 34)
+            Track(lane: lane, away: away, bright: peek, reduceMotion: reduceMotion).frame(height: 34)
         }
         .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
     }
@@ -119,6 +138,10 @@ private struct LaneView: View {
                               allow: { model.onAnswer?(lane, "allow") },
                               deny: { model.onAnswer?(lane, "deny") },
                               terminal: { model.onAnswer?(lane, "terminal"); model.onOpen?(lane) })
+            }
+            if away {
+                Text("The Claude app stops updating when its window is on another desktop. Bring it here, or open the chat in your browser so Derby can follow it.")
+                    .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
             }
             if let todos = lane.todos, !todos.isEmpty { TodoList(todos: todos) }
             if let prompt = lane.lastPrompt, !prompt.isEmpty {
@@ -143,12 +166,13 @@ private struct LaneView: View {
         lane.place == .terminal && lane.label.hasSuffix(" · Terminal") ? String(lane.label.dropLast(" · Terminal".count)) : lane.label
     }
     private var status: String {
+        if away { return "Can't see this chat right now" }
         if lane.needsPermission { return "Needs permission" }
         if lane.isYourTurn { return "Your turn" }
         if lane.isWorking { return lane.currentStep ?? "Working" }
         return "Waiting for your next prompt"
     }
-    private var statusColor: Color { lane.isYourTurn || lane.needsPermission ? Palette.bulb : Palette.inkMuted }
+    private var statusColor: Color { !away && (lane.isYourTurn || lane.needsPermission) ? Palette.bulb : Palette.inkMuted }
 }
 
 /// The turf strip: gate on the left, finish line and bulb on the right, the horse placed by state.
@@ -156,6 +180,7 @@ private struct LaneView: View {
 /// reaches the finish on its own (design/components.md, Horse).
 private struct Track: View {
     let lane: Lane
+    var away = false
     let bright: Bool
     let reduceMotion: Bool
 
@@ -165,6 +190,7 @@ private struct Track: View {
                 let w = g.size.width, horseW: CGFloat = 40, finish = w - 22
                 let gate: CGFloat = 6, arrived = finish - horseW + 4
                 let x: CGFloat = {
+                    if away { return gate }   // no state we can trust: the horse waits at the gate
                     if lane.isYourTurn || lane.needsPermission { return arrived }
                     guard lane.isWorking else { return gate }
                     let s = lane.replyStartedAt.map { max(0, tl.date.timeIntervalSince1970 - $0 / 1000) } ?? 0
@@ -179,9 +205,10 @@ private struct Track: View {
                     Rectangle().fill(Turf.riser).frame(height: 4).offset(y: g.size.height - 4)
                     // finish line and bulb
                     Rectangle().fill(Color.white.opacity(0.7)).frame(width: 2, height: g.size.height - 6).offset(x: finish, y: 2)
-                    BulbView(lit: lane.isYourTurn || lane.needsPermission).frame(width: 9, height: 9).offset(x: finish + 6, y: 5)
-                    HorseView(silk: Palette.silk(lane.service), galloping: lane.isWorking, reduceMotion: reduceMotion)
+                    BulbView(lit: !away && (lane.isYourTurn || lane.needsPermission)).frame(width: 9, height: 9).offset(x: finish + 6, y: 5)
+                    HorseView(silk: Palette.silk(lane.service), galloping: lane.isWorking && !away, reduceMotion: reduceMotion)
                         .frame(width: horseW, height: 27)
+                        .opacity(away ? 0.45 : 1)
                         .offset(x: x, y: g.size.height - 4 - 27 + 2)
                         .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
                 }
@@ -255,17 +282,11 @@ private struct IconButton: View {
 
 private struct Footer: View {
     let unreadable: Int
-    let onFull: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if unreadable > 0 {
-                Text("Can't read \(unreadable) \(unreadable == 1 ? "chat" : "chats") right now, so Derby isn't guessing")
-                    .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Button("Open full Derby", action: onFull).buttonStyle(FirstRunView.Quiet()).padding(.leading, -8)
-        }
-        .padding(.horizontal, 16).padding(.bottom, 8).padding(.top, 2)
+        Text("Can't read \(unreadable) \(unreadable == 1 ? "chat" : "chats") right now, so Derby isn't guessing")
+            .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16).padding(.bottom, 12).padding(.top, 2)
     }
 }
 

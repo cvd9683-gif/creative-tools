@@ -169,6 +169,26 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
   2. `install-claude-code-hooks.mjs --write`. It adds a hook that answers permission prompts, so Cathy installs it herself.
   Still to do with her: Allow, Deny, Open in Terminal, no answer for 2 minutes (expect the Terminal prompt after the hook gives up at about 110 s; the docs don't say), and answering in Terminal while Derby still shows it.
 
+## 2k. Claude app reader (SCOPE Must 5) and one Derby window (Dec 3)
+
+**Claude app reader** (`desktop/Derby/Sources/Derby/ClaudeAppReader.swift`, menu bar: Follow the Claude app):
+- **How it reads:** Accessibility, once a second, only while the app's window is on the current desktop and not minimized. It posts `POST /api/chat` with `surface: "app"`: the chat's name (page title without " - Claude"), working (a "Stop response" button shows) or done, and a count of your messages. Never chat text.
+- **Chat identity:** the page's address (`AXURL` of the web area). Chats are `/chat/<id>`. Claude Code sessions inside the app are `/epitaxy/session_<id>` (seen Dec 3).
+- **Your messages:** bubbles with class `bg-[var(--cds-bg-user-message)]` are counted, never read (4 on the page Dec 3). What's on the page at first sight is the baseline, so only a new message puts the chat on the lawn. A reply starting also counts as a sent message.
+- **Out of sight** (window on another desktop or minimized, or another chat was mid-reply when you switched): nothing is sent, so no stale state reaches the hub. The lane says "Can't see this chat right now", the horse stands dimmed at the gate, and the lane doesn't count as running or your turn. Open, it adds: bring the window here, or open the chat in the browser so Derby can follow it. Only the Mac app knows this; the hub has no field for it yet.
+- **Checked Dec 3**, run from Terminal (which has Accessibility) against a test hub on 47899, with a Claude Code session open in the Claude app: one lane `claude-app:/epitaxy/session_<id>`, idle, `sent 4 / base 4`, not joined (no new message yet), which is correct. With the window on another desktop, the app listed 0 windows, as in §2c.
+- **Still to check with Cathy:**
+  1. Send a message in the app: the lane should join and work, then turn to Your turn. This also shows whether Code sessions in the app use the same "Stop response" label.
+  2. Move the window to another desktop: "Can't see", then back within about 1 s.
+- **Derby.app needs Accessibility permission** (System Settings › Privacy & Security › Accessibility). Follow the Claude app asks for it. **Derby is signed ad hoc, so macOS may ask again after every rebuild.** A stable signature would fix that.
+- **Hub side (cloud session):** `/api/chat` marks the browser extension as heard from on every post. App posts must not, or the status line and first-run check think the extension is connected. Also a field for "can't see right now", so the web page and the phone can say it too.
+
+**One Derby window:** the separate full window is gone (no "Open full Derby"; the menu item is now Show Derby).
+- **End** prints the receipt, and **Handoff** opens `/?mac=1&handoff=<lane id>`, both as a sheet inside the dropdown window (WKWebView, 460 pt wide, height from the page), with ‹ Lanes to go back.
+- **A permission request** replaces an open sheet with the lanes.
+- Checked by window capture on a test hub (47898): End on a chat with one exchange showed its receipt in the sheet.
+- **The page shows its whole booth (wordmark, a small lawn) above the receipt.** A receipt-only page mode is needed (cloud session).
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

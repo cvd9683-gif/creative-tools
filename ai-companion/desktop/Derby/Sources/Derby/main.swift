@@ -6,6 +6,9 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub = Hub()
     let bell = Bell()
+    let appReader = ClaudeAppReader()
+    let followItem = NSMenuItem(title: "Follow the Claude app", action: #selector(toggleFollow), keyEquivalent: "")
+    static let followKey = "followClaudeApp"
     var launcher: LauncherController?
     var statusItem: NSStatusItem?
     let loginItem = NSMenuItem(title: "Start at login", action: #selector(toggleLogin), keyEquivalent: "")
@@ -14,6 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Fonts.register()
         hub.start()
         launcher = LauncherController(hub: hub, bell: bell)
+        appReader.onAway = { [weak self] keys in self?.hub.away = keys }
+        // DERBY_FOLLOW=1 starts the reader for a test run (no saved setting needed)
+        let follow = UserDefaults.standard.bool(forKey: Self.followKey) || ProcessInfo.processInfo.environment["DERBY_FOLLOW"] == "1"
+        if follow && ClaudeAppReader.allowed { appReader.start() }
         buildMenu()
     }
 
@@ -23,8 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "flag.checkered", accessibilityDescription: "Derby")
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Show full lawn", action: #selector(showLawn), keyEquivalent: "l"))
+        menu.addItem(NSMenuItem(title: "Show Derby", action: #selector(showLawn), keyEquivalent: "l"))
         menu.addItem(NSMenuItem(title: "Connect Claude Code…", action: #selector(connectClaudeCode), keyEquivalent: ""))
+        menu.addItem(followItem)
         menu.addItem(.separator())
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -46,6 +54,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.runModal()
     }
 
+    /// Follow the Claude app through Accessibility. Turning it on asks macOS for Accessibility permission the first
+    /// time (System Settings › Privacy & Security › Accessibility); Derby starts reading once it's allowed.
+    @objc func toggleFollow() {
+        let on = !UserDefaults.standard.bool(forKey: Self.followKey)
+        UserDefaults.standard.set(on, forKey: Self.followKey)
+        if !on { appReader.stop(); hub.away = []; return }
+        if ClaudeAppReader.allowed { appReader.start(); return }
+        ClaudeAppReader.askForPermission()
+        // start as soon as the permission is granted
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
+            MainActor.assumeIsolated {
+                guard let self, UserDefaults.standard.bool(forKey: Self.followKey) else { t.invalidate(); return }
+                if ClaudeAppReader.allowed { self.appReader.start(); t.invalidate() }
+            }
+        }
+    }
+
     @objc func toggleLogin() {
         do {
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
@@ -63,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        followItem.state = UserDefaults.standard.bool(forKey: Self.followKey) ? (ClaudeAppReader.allowed ? .on : .mixed) : .off
     }
 }
 

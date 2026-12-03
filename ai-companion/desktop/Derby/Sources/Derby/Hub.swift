@@ -12,6 +12,8 @@ final class Hub: ObservableObject {
     @Published private(set) var lanes: [Lane] = []
     @Published private(set) var muted = false
     @Published private(set) var connected = false
+    /// Claude-app chats Derby can't see right now (ClaudeAppReader): their lanes say so instead of an old state.
+    @Published var away: Set<String> = []
     /// Called once per lane that goes working → your turn.
     var onFinish: ((Lane) -> Void)?
     /// Called when the event stream (re)connects, e.g. after the hub restarts.

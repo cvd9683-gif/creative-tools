@@ -19,12 +19,15 @@ final class LauncherModel: ObservableObject {
     init(hub: Hub) { self.hub = hub }
 
     var rows: [Lane] { hub.lanes.filter(\.isRow) }
-    var working: [Lane] { rows.filter(\.isWorking) }
+    func isAway(_ l: Lane) -> Bool { l.key.map(hub.away.contains) ?? false }
+    /// Chats we can see: a Claude-app chat on another desktop doesn't count as running or waiting.
+    private var seen: [Lane] { rows.filter { !isAway($0) } }
+    var working: [Lane] { seen.filter(\.isWorking) }
     var running: Int { working.count }
-    var waiting: Int { rows.filter(\.isYourTurn).count }
+    var waiting: Int { seen.filter(\.isYourTurn).count }
     var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
     /// Horse = the AI: it wears the silks of a working chat if there is one.
-    var lead: Lane? { working.first ?? rows.first(where: \.isYourTurn) ?? rows.first }
+    var lead: Lane? { working.first ?? seen.first(where: \.isYourTurn) ?? rows.first }
     /// Bulb = you: the button is a pill while any chat waits on you.
     var wide: Bool { waiting > 0 }
 
@@ -155,7 +158,6 @@ struct PulseRing<S: Shape>: View {
 final class LauncherController {
     let model: LauncherModel
     let button: ButtonPanel
-    let lawn = LawnWindow()
     private let host: ButtonHost
     private var dragging = false
     private var firstRun: FirstRunPanel?
@@ -163,7 +165,7 @@ final class LauncherController {
     private let dropPanel: FirstRunPanel
     private let dropHost: DropdownHost
     private var bag: Set<AnyCancellable> = []
-    /// DERBY_FORCE=open | dropdown | dropdown-todos opens that at launch (screenshots, design review).
+    /// DERBY_FORCE=dropdown | dropdown-todos | dropdown-hover | dropdown-receipt opens that at launch (screenshots).
     private let forced = ProcessInfo.processInfo.environment["DERBY_FORCE"]
     private static let originKey = "buttonOrigin"
     private var side: CGFloat { LauncherButton.size + 16 }
@@ -191,33 +193,33 @@ final class LauncherController {
 
         host.onClick = { [weak self] in self?.toggle() }
         setUpDropdown(hub: hub)
-        host.onMove = { [weak self] in self?.dragging = true; self?.placeLawn(); self?.placeDropdown() }
+        host.onMove = { [weak self] in self?.dragging = true; self?.placeDropdown() }
         host.onDragEnd = { [weak self] in self?.dragging = false; self?.keepOnScreen(); self?.saveOrigin() }
-        lawn.onHeight = { [weak self] in self?.placeLawn() }
 
         hub.onFinish = { [weak self] _ in
             guard let self else { return }
             if !self.model.reduceMotion { self.model.pulse += 1 }
             if !hub.muted { bell.ring() }
         }
-        hub.onConnect = { [weak self] in self?.lawn.reload() }
+        // the hub restarted: reload an open receipt or handoff
+        hub.onConnect = { [weak self] in if let self, let k = self.dropdown.sheet { self.dropdown.web.load(k) } }
         hub.objectWillChange.sink { [weak self] in
             self?.model.objectWillChange.send()
             DispatchQueue.main.async { self?.fitWidth(); self?.placeDropdown(); self?.afterChange() }   // after the change lands
         }.store(in: &bag)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.keepOnScreen(); self?.placeLawn() }
+            MainActor.assumeIsolated { self?.keepOnScreen(); self?.placeDropdown() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.model.reduceMotion = LauncherModel.systemReduceMotion }
         }
-        if forced == "open" { showLawn() }
         if forced?.hasPrefix("dropdown") == true {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 guard let self else { return }
                 if self.forced == "dropdown-todos" { self.dropdown.expanded = self.model.rows.first(where: { !($0.todos ?? []).isEmpty })?.id }
                 if self.forced == "dropdown-hover" { self.dropdown.hovered = self.model.rows.first(where: \.isWorking)?.id }
+                if self.forced == "dropdown-receipt" { self.dropdown.sheet = .receipt }
                 self.showDropdown()
             }
         }
@@ -263,7 +265,6 @@ final class LauncherController {
         f.size.width = w
         button.setFrame(f, display: true)
         if !dragging { keepOnScreen() }
-        placeLawn()
     }
 
     private var screen: NSScreen {
@@ -279,9 +280,6 @@ final class LauncherController {
         button.setFrame(f, display: true)
     }
 
-    /// The window opens beside the button, toward the middle of the screen, and stays on screen.
-    private func lawnFrame() -> NSRect { besideButton(width: LawnWindow.width, height: lawn.contentHeight) }
-
     /// A panel of this size beside the button, toward the middle of the screen, kept on screen.
     private func besideButton(width w: CGFloat, height: CGFloat) -> NSRect {
         let v = screen.visibleFrame, b = button.frame.insetBy(dx: 8, dy: 8), gap: CGFloat = 10
@@ -294,13 +292,6 @@ final class LauncherController {
         y = min(max(y, v.minY + 8), v.maxY - h - 8)
         return NSRect(x: x, y: y, width: w, height: h)
     }
-
-    private func placeLawn() { if lawn.panel.isVisible { lawn.panel.setFrame(lawnFrame(), display: true) } }
-
-    // MARK: open / close
-
-    private func showLawn() { model.open = true; lawn.show(at: lawnFrame(), animate: !model.reduceMotion) }
-    private func hideLawn() { model.open = false; lawn.hide(animate: !model.reduceMotion) }
 
     /// Once, beside the button: "See your web chats too" (FirstRun.swift).
     private func showFirstRun() {
@@ -351,18 +342,23 @@ final class LauncherController {
         p.isReleasedWhenClosed = false
         p.contentView = dropHost
         dropdown.onOpen = { lane in hub.open(lane) }
-        // End prints the receipt; it shows in the full window
-        dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.showFull() }
-        dropdown.onFull = { [weak self] in self?.showFull() }
-        dropdown.onHandoff = { [weak self] lane in self?.showFull(handoff: lane.id) }
+        // End prints the receipt and Handoff opens the editor, both as a sheet in this same window
+        dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.dropdown.sheet = .receipt }
+        dropdown.onHandoff = { [weak self] lane in self?.dropdown.sheet = .handoff(lane.id) }
+        dropdown.$sheet.sink { [weak self] kind in
+            guard let self else { return }
+            if let kind { self.dropdown.web.load(kind) }
+            DispatchQueue.main.async { self.placeDropdown() }
+        }.store(in: &bag)
+        dropdown.web.$height.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
         dropdown.onAnswer = { lane, decision in hub.answer(lane, decision) }
         dropdown.$expanded.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
     }
 
     private func placeDropdown() {
         guard dropPanel.isVisible else { return }
-        let h = heightAt(DropdownView.width, DropdownView(model: dropdown))
-        let f = besideButton(width: DropdownView.width, height: h)
+        let w = DropdownView.width(for: dropdown)
+        let f = besideButton(width: w, height: heightAt(w, DropdownView(model: dropdown, measuring: true)))
         dropPanel.setFrame(f, display: true)
         dropHost.frame = NSRect(origin: .zero, size: f.size)
     }
@@ -374,14 +370,7 @@ final class LauncherController {
         dropPanel.orderFrontRegardless()
         placeDropdown()
     }
-    private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropPanel.orderOut(nil) }
-
-    /// The full Derby window (receipts and handoffs) replaces the dropdown.
-    private func showFull(handoff: String? = nil) {
-        hideDropdown()
-        if let id = handoff { lawn.load(handoff: id) }
-        showLawn()
-    }
+    private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropdown.sheet = nil; dropPanel.orderOut(nil) }
 
     /// After each hub update: the hover label, and a lane that newly needs permission opens by itself.
     private var askedBefore: Set<String> = []
@@ -393,7 +382,7 @@ final class LauncherController {
             askedBefore.insert(p.id)
             dropdown.expanded = lane.id
             autoOpened = lane.id
-            if lawn.isShown { hideLawn() }
+            dropdown.sheet = nil   // a permission prompt comes before a receipt or handoff
             showDropdown()
         }
         // answered (here or in Terminal): close the lane it opened, unless you've opened another one since
@@ -403,14 +392,10 @@ final class LauncherController {
         }
     }
 
-    /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again (or the full window, if
-    /// that's what's open). Nothing opens by itself.
-    private func toggle() {
-        if lawn.isShown { hideLawn() }
-        else if dropPanel.isVisible { hideDropdown() }
-        else { showDropdown() }
-    }
+    /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again. Nothing opens by itself
+    /// except a permission prompt.
+    private func toggle() { if dropPanel.isVisible { hideDropdown() } else { showDropdown() } }
 
-    /// From the menu bar: open the window.
-    func showPinned() { showFull() }
+    /// From the menu bar: open Derby.
+    func showPinned() { showDropdown() }
 }
