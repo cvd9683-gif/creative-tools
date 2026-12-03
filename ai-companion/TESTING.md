@@ -198,6 +198,15 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - **Checked Dec 3** on a test hub (47898) by window capture: a Claude Code lane in `portfolio-v2` with a saved handoff showed the line and button, and a ChatGPT lane showed "Which project?". `assign` with a new name moved the ChatGPT lane into a new project.
 - **Not checked:** clicking the menu items and the New project box (window capture can't click), and the menu bar switch.
 
+## 2l. One pill, fixed size (Cathy, Dec 3)
+
+The horse button no longer grows. It's always one pill (86 × 52 pt, panel 102 × 68) with two fixed slots:
+- **Left:** the horse gallops while any chat is working and stands when none is.
+- **Right:** the bulb is dark when nobody's waiting, and lit yellow with the count when chats are your turn. The count's width is kept even when it's hidden, and more than 9 shows as 9+.
+- **No chats:** the whole pill dims to half.
+- **Pulse:** one pulse when the bulb goes from dark to lit, not again for later chats while it stays lit. The bell still rings for each chat that finishes.
+- **Checked Dec 3** by window capture on a test hub (47898): no chats, working, your turn, and both. All four windows were 102 × 68, and nothing moved between them.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

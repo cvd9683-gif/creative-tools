@@ -2,10 +2,10 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Derby for Mac's presence on screen: a small black horse button you can drag anywhere. It says two things at once:
-/// the horse is the AI (gallops while any chat works), the bulb is you (the button grows into a pill with a lit bulb
-/// and the number of chats waiting on you). Click it to open or close the dropdown of chats beside it; End and
-/// "Open full Derby" open the full Derby window (receipts live there).
+/// Derby for Mac's presence on screen: a black pill you can drag anywhere. It never changes shape or size (Cathy,
+/// Dec 3): two fixed slots. Left, the horse is the AI: it gallops while any chat works and stands when none does.
+/// Right, the bulb is you: dark when nobody's waiting, lit yellow with the count when chats are your turn.
+/// Click it to open or close the dropdown of chats beside it.
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published var pulse = 0
@@ -28,8 +28,6 @@ final class LauncherModel: ObservableObject {
     var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
     /// Horse = the AI: it wears the silks of a working chat if there is one.
     var lead: Lane? { working.first ?? seen.first(where: \.isYourTurn) ?? rows.first }
-    /// Bulb = you: the button is a pill while any chat waits on you.
-    var wide: Bool { waiting > 0 }
 
     var spoken: String {
         var parts: [String] = []
@@ -81,8 +79,9 @@ final class ButtonHost: NSHostingView<LauncherButton> {
 struct LauncherButton: View {
     @ObservedObject var model: LauncherModel
     static let size: CGFloat = 52
-    /// How much wider the button gets while a chat is your turn (room for the bulb and its number).
+    /// The bulb slot, always there: the bulb and room for a two-digit count, so nothing shifts.
     static let extra: CGFloat = 34
+    static let width: CGFloat = size + extra
 
     var body: some View {
         let lead = model.lead
@@ -98,24 +97,25 @@ struct LauncherButton: View {
                     if model.reduceMotion && model.running > 0 { RunningTicks(lanes: model.working) }
                 }
                 .frame(width: Self.size)
-                .opacity(model.rows.isEmpty ? 0.55 : 1)
-                if model.wide {
-                    HStack(spacing: 5) {
-                        BulbView().frame(width: 10, height: 10)
-                        Text("\(model.waiting)")
-                            .font(Fonts.wordmark(17))
-                            .foregroundStyle(Palette.ink)
-                            .monospacedDigit()
-                    }
-                    .frame(width: Self.extra, alignment: .leading)
-                    .offset(x: -6)
+                HStack(spacing: 5) {
+                    BulbView(lit: model.waiting > 0).frame(width: 10, height: 10)
+                    // the count's width is kept even while it's hidden
+                    Text(model.waiting > 9 ? "9+" : "\(max(model.waiting, 1))")
+                        .font(Fonts.wordmark(17))
+                        .foregroundStyle(Palette.ink)
+                        .monospacedDigit()
+                        .frame(width: 18, alignment: .leading)
+                        .opacity(model.waiting > 0 ? 1 : 0)
                 }
+                .frame(width: Self.extra, alignment: .leading)
+                .offset(x: -6)
             }
             PulseRing(token: model.pulse, shape: Capsule())
         }
-        .frame(width: Self.size + (model.wide ? Self.extra : 0), height: Self.size)
+        .frame(width: Self.width, height: Self.size)
+        .opacity(model.rows.isEmpty ? 0.5 : 1)   // no chats: the whole pill dims
         .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
-        .frame(width: Self.size + 16 + (model.wide ? Self.extra : 0), height: Self.size + 16)
+        .frame(width: Self.width + 16, height: Self.size + 16)
         .accessibilityElement()
         .accessibilityLabel(model.spoken)
         .accessibilityAddTraits(.isButton)
@@ -169,6 +169,7 @@ final class LauncherController {
     private let forced = ProcessInfo.processInfo.environment["DERBY_FORCE"]
     private static let originKey = "buttonOrigin"
     private var side: CGFloat { LauncherButton.size + 16 }
+    private var panelSize: CGSize { CGSize(width: LauncherButton.width + 16, height: side) }
 
     init(hub: Hub, bell: Bell) {
         model = LauncherModel(hub: hub)
@@ -178,7 +179,7 @@ final class LauncherController {
         dropPanel = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         button = ButtonPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         host = ButtonHost(rootView: LauncherButton(model: model))
-        host.sizingOptions = []   // the controller sizes the panel (fitWidth), so the pill can grow to the left
+        host.sizingOptions = []   // the panel is a fixed size
         button.isFloatingPanel = true
         button.level = .floating
         button.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -188,7 +189,7 @@ final class LauncherController {
         button.hidesOnDeactivate = false
         button.isReleasedWhenClosed = false
         button.contentView = host
-        button.setFrame(NSRect(origin: savedOrigin(), size: CGSize(width: side, height: side)), display: true)
+        button.setFrame(NSRect(origin: savedOrigin(), size: panelSize), display: true)
         button.orderFrontRegardless()
 
         host.onClick = { [weak self] in self?.toggle() }
@@ -197,15 +198,14 @@ final class LauncherController {
         host.onDragEnd = { [weak self] in self?.dragging = false; self?.keepOnScreen(); self?.saveOrigin() }
 
         hub.onFinish = { [weak self] _ in
-            guard let self else { return }
-            if !self.model.reduceMotion { self.model.pulse += 1 }
+            guard self != nil else { return }
             if !hub.muted { bell.ring() }
         }
         // the hub restarted: reload an open receipt or handoff
         hub.onConnect = { [weak self] in if let self, let k = self.dropdown.sheet { self.dropdown.web.load(k) } }
         hub.objectWillChange.sink { [weak self] in
             self?.model.objectWillChange.send()
-            DispatchQueue.main.async { self?.fitWidth(); self?.placeDropdown(); self?.afterChange() }   // after the change lands
+            DispatchQueue.main.async { self?.placeDropdown(); self?.afterChange() }   // after the change lands
         }.store(in: &bag)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -243,30 +243,14 @@ final class LauncherController {
     private func savedOrigin() -> NSPoint {
         if let a = UserDefaults.standard.array(forKey: Self.originKey) as? [Double], a.count == 2 {
             let p = NSPoint(x: a[0], y: a[1])
-            if NSScreen.screens.contains(where: { $0.visibleFrame.insetBy(dx: -4, dy: -4).contains(NSRect(origin: p, size: CGSize(width: side, height: side))) }) { return p }
+            if NSScreen.screens.contains(where: { $0.visibleFrame.insetBy(dx: -4, dy: -4).contains(NSRect(origin: p, size: panelSize)) }) { return p }
         }
         let v = (NSScreen.screens.first ?? NSScreen.main!).visibleFrame
-        return NSPoint(x: v.maxX - side - 16, y: v.minY + 16)   // bottom-right corner
+        return NSPoint(x: v.maxX - panelSize.width - 16, y: v.minY + 16)   // bottom-right corner
     }
 
-    /// Saves where the round button sits, even while it's a pill.
     private func saveOrigin() {
-        let x = growsLeft && button.frame.width > side ? button.frame.maxX - side : button.frame.minX
-        UserDefaults.standard.set([Double(x), Double(button.frame.minY)], forKey: Self.originKey)
-    }
-
-    /// The pill grows toward the middle of the screen, so a button in the right half grows to the left.
-    private var growsLeft: Bool { button.frame.midX > screen.visibleFrame.midX }
-
-    /// Round when nobody's waiting, a pill while a chat is your turn.
-    private func fitWidth() {
-        let w = side + (model.wide ? LauncherButton.extra : 0)
-        guard button.frame.width != w else { return }
-        var f = button.frame
-        if growsLeft { f.origin.x = f.maxX - w }
-        f.size.width = w
-        button.setFrame(f, display: true)
-        if !dragging { keepOnScreen() }
+        UserDefaults.standard.set([Double(button.frame.minX), Double(button.frame.minY)], forKey: Self.originKey)
     }
 
     private var screen: NSScreen {
@@ -378,8 +362,13 @@ final class LauncherController {
     /// After each hub update: the hover label, and a lane that newly needs permission opens by itself.
     private var askedBefore: Set<String> = []
     private var autoOpened: String?
+    private var wasLit = false
     private func afterChange() {
         host.toolTip = model.summary
+        // one pulse when the bulb lights (dark → lit), not again while it stays lit
+        let lit = model.waiting > 0
+        if lit && !wasLit && !model.reduceMotion { model.pulse += 1 }
+        wasLit = lit
         for lane in model.rows {
             guard let p = lane.permission, !askedBefore.contains(p.id) else { continue }
             askedBefore.insert(p.id)
