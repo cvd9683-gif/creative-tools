@@ -144,6 +144,31 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - Opening the dropdown puts away the first-run note (same spot). The note shows again on the next launch until Not now or Done.
 - **Not yet checked:** real clicks (row, ↗, ✕, Allow / Deny), End → receipt on screen, Reduce Motion in the dropdown, more than six rows (it scrolls past 420 pt).
 
+## 2j. The dropdown is the lanes (Dec 3, handoff 6.3c) + hub side of Allow / Deny (6.3b)
+
+- **Lanes:** each chat is a turf strip (dark-theme `--turf`, `--turf-lip`, `--turf-riser`, stripes) with a finish line and bulb. The horse is placed by state:
+  - at the gate when idle
+  - creeping right while working (from `replyStartedAt`, 82% × (1 − e^(−s/50)), never reaching the finish on its own)
+  - at the lit bulb on your turn or needs permission
+- **Above the strip:** name and where-it-lives icon with the step. A lane needing permission gets a yellow border.
+- **Hover:** the lane brightens (white lip), the step shows in full, ↗ ✕ fade in. The horse button's hover label reads "2 running · 1 your turn" (a tooltip).
+- **Click:** opens the lane in place, one at a time. Inside: Allow / Deny / Open in Terminal on top when asking, then the checklist, "You asked" with the last prompt, and Open / Handoff / End. Open is yellow only on your turn without a pending permission (one primary per view).
+- **A new permission request opens the dropdown and that lane by itself.** Once it's answered (in Derby or Terminal) the lane closes again, unless another lane was opened since.
+- **Handoff** opens the full window at `/?mac=1&handoff=<lane id>`. **The page doesn't act on `handoff=` yet** (`hub/page/hub.js`, cloud session).
+- **Checked against a test hub (port 47899) with real hook payloads:**
+  - TodoWrite `tool_input.todos` became `lane.todos` (3 items).
+  - A real `POST /api/claude-code-permission` showed as `lane.permission` and opened the lane by itself (capture).
+  - `POST /api/permission` was refused without the token and refused with a page `Origin` ("only the Derby Mac app can answer permissions"). With the Mac token it returned ok, the waiting request got `{"decision":"allow"}`, and the lane closed (dropdown 542 → 375 pt).
+  - Captures: lanes with one asking, hover peek on a working lane.
+- **To-do payload, from Cathy's own transcripts (keys only, no content):**
+  - **No TodoWrite call in any of her 32 Claude Code transcripts**, and this Terminal Claude Code (2.1.335) session has no TodoWrite tool.
+  - The plan tool that does appear is `mcp__ccd_turn__update_plan` (271 calls, design-week and thesis sessions, newest Nov 25). It comes in three forms: `{items: [{content, status}], scope}` (167), `{start, done: [int]}` (52) and `{advance: bool}` (51). Status values: `pending`, `in_progress`, `completed`.
+  - So `lane.todos` probably stays empty for Terminal Claude Code. The hub could map `update_plan`, keeping the list between the shortcut calls (cloud session). The live session below should confirm which tool names arrive.
+- **Live Terminal tests: not run yet.** Two steps were Cathy's to do (blocked for Claude, rightly):
+  1. Restarting her running Derby and hub on the new build. Her hub still runs the code from before `fcd3bf1`.
+  2. `install-claude-code-hooks.mjs --write`. It adds a hook that answers permission prompts, so Cathy installs it herself.
+  Still to do with her: Allow, Deny, Open in Terminal, no answer for 2 minutes (expect the Terminal prompt after the hook gives up at about 110 s; the docs don't say), and answering in Terminal while Derby still shows it.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

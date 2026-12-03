@@ -1,24 +1,35 @@
 import AppKit
 import SwiftUI
 
-/// What the horse button opens on click (handoff 6.3, Agent Huddle style in Derby's look): one row per chat with its
-/// horse, name, where it lives and what it's doing, a jump-to arrow and ✕ (End). Clicking a row shows Claude's to-do
-/// list. Calm: one idea per state, no counts, no progress bar, no time, no live output.
+/// What the horse button opens on click: the lanes themselves (handoff 6.3c). Each chat is a strip of turf with its
+/// horse placed by state (gate, running, at the lit bulb), its name, where it lives and what it's doing.
+/// Hover = a quick look (the lane brightens, the full step shows, ↗ and ✕ fade in). Click = the lane opens in place
+/// (checklist, last prompt, Open / Handoff / End), one at a time. A lane that needs permission opens by itself.
 @MainActor
 final class DropdownModel: ObservableObject {
     @Published var expanded: String?
+    @Published var hovered: String?
     let launcher: LauncherModel
     var onEnd: ((Lane) -> Void)?
     var onOpen: ((Lane) -> Void)?
+    var onHandoff: ((Lane) -> Void)?
     var onFull: (() -> Void)?
-    var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny"
+    var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
     init(launcher: LauncherModel) { self.launcher = launcher }
+}
+
+/// Dark theme lawn colours from design/tokens.css.
+enum Turf {
+    static let ground = Color(hex: 0x1F4A20)
+    static let stripe = Color(hex: 0x265627)
+    static let lip = Color(hex: 0x3F8A3A)
+    static let riser = Color(hex: 0x10300F)
 }
 
 struct DropdownView: View {
     @ObservedObject var model: DropdownModel
     @ObservedObject var launcher: LauncherModel
-    static let width: CGFloat = 340
+    static let width: CGFloat = 380
 
     init(model: DropdownModel) { self.model = model; self.launcher = model.launcher }
 
@@ -29,16 +40,17 @@ struct DropdownView: View {
                 Text("Send a message in a Claude, ChatGPT or Grok chat to start a lane")
                     .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 14).padding(.vertical, 14)
+                    .padding(14)
             } else {
                 ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(rows) { lane in RowView(lane: lane, model: model, reduceMotion: launcher.reduceMotion) }
+                    VStack(spacing: 6) {
+                        ForEach(rows) { lane in LaneView(lane: lane, model: model, reduceMotion: launcher.reduceMotion) }
                     }
-                    .padding(6)
+                    .padding(8)
+                    .animation(launcher.reduceMotion ? nil : .easeOut(duration: 0.2), value: model.expanded)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 420)
+                .frame(maxHeight: 520)
                 .fixedSize(horizontal: false, vertical: true)
             }
             Footer(unreadable: launcher.unreadable, onFull: { model.onFull?() })
@@ -49,66 +61,87 @@ struct DropdownView: View {
     }
 }
 
-private struct RowView: View {
+private struct LaneView: View {
     let lane: Lane
     @ObservedObject var model: DropdownModel
     let reduceMotion: Bool
 
     private var open: Bool { model.expanded == lane.id }
-    private var todos: [Lane.Todo] { lane.todos ?? [] }
+    private var peek: Bool { model.hovered == lane.id || open }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                // the row's main button: shows the to-do list when there is one
-                Button { if !todos.isEmpty { model.expanded = open ? nil : lane.id } } label: {
-                    HStack(spacing: 10) {
-                        ZStack(alignment: .bottomTrailing) {
-                            HorseView(silk: Palette.silk(lane.service), galloping: lane.isWorking, reduceMotion: reduceMotion)
-                                .frame(width: 36, height: 24)
-                            if lane.isYourTurn || lane.needsPermission {
-                                BulbView().frame(width: 8, height: 8).offset(x: 2, y: 1)
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(name).font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
-                                .lineLimit(1).truncationMode(.tail)
-                            HStack(spacing: 5) {
-                                Image(systemName: lane.place.symbol).font(.system(size: 10)).foregroundStyle(Palette.inkMuted)
-                                Text(status).font(Fonts.label(12)).foregroundStyle(statusColor).lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            Button { model.expanded = open ? nil : lane.id } label: { head.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(Palette.serviceName(lane.service)), \(lane.label), \(lane.place.spoken): \(status)")
-                .accessibilityHint(todos.isEmpty ? "" : (open ? "Hide the to-do list" : "Show the to-do list"))
+                .accessibilityLabel("\(Palette.serviceName(lane.service)), \(name), \(lane.place.spoken): \(status)")
+                .accessibilityHint(open ? "Close this lane" : "Open this lane")
+            if open { inside.transition(reduceMotion ? .identity : .opacity) }
+        }
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(peek ? 0.07 : 0.03)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Palette.bulb, lineWidth: lane.needsPermission ? 1.5 : 0))
+        .onHover { model.hovered = $0 ? lane.id : (model.hovered == lane.id ? nil : model.hovered) }
+    }
 
-                IconButton(symbol: "arrow.up.right", name: "Go to \(lane.label)") { model.onOpen?(lane) }
-                IconButton(symbol: "xmark", name: "End \(lane.label) and print its receipt") { model.onEnd?(lane) }
+    // MARK: the strip you see at a glance
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(name).font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
+                    .lineLimit(1).truncationMode(.tail).layoutPriority(1)
+                Spacer(minLength: 4)
+                HStack(spacing: 2) {
+                    IconButton(symbol: "arrow.up.right", name: "Go to \(name)") { model.onOpen?(lane) }
+                    IconButton(symbol: "xmark", name: "End \(name) and print its receipt") { model.onEnd?(lane) }
+                }
+                .opacity(peek ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: peek)
+                .accessibilityHidden(!peek)
             }
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Image(systemName: lane.place.symbol).font(.system(size: 10)).foregroundStyle(Palette.inkMuted)
+                // hover shows the whole step; at rest it stays on one line
+                Text(status).font(Fonts.label(12)).foregroundStyle(statusColor)
+                    .lineLimit(peek ? nil : 1).fixedSize(horizontal: false, vertical: peek)
+            }
+            Track(lane: lane, bright: peek, reduceMotion: reduceMotion).frame(height: 34)
+        }
+        .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
+    }
 
+    // MARK: opened in place
+
+    private var inside: some View {
+        VStack(alignment: .leading, spacing: 12) {
             if let p = lane.permission {
                 PermissionBar(permission: p,
                               allow: { model.onAnswer?(lane, "allow") },
                               deny: { model.onAnswer?(lane, "deny") },
-                              terminal: { model.onOpen?(lane) })
+                              terminal: { model.onAnswer?(lane, "terminal"); model.onOpen?(lane) })
             }
-            if open && !todos.isEmpty { TodoList(todos: todos) }
+            if let todos = lane.todos, !todos.isEmpty { TodoList(todos: todos) }
+            if let prompt = lane.lastPrompt, !prompt.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("You asked").font(Fonts.label(11, .bold)).foregroundStyle(Palette.inkMuted)
+                    Text(prompt).font(Fonts.label(12)).foregroundStyle(Palette.ink)
+                        .lineLimit(3).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 6) {
+                if lane.isYourTurn && !lane.needsPermission { Button("Open") { model.onOpen?(lane) }.buttonStyle(FirstRunView.Primary()) }
+                else { Button("Open") { model.onOpen?(lane) }.buttonStyle(Outline()) }
+                Button("Handoff") { model.onHandoff?(lane) }.buttonStyle(Outline())
+                Button("End") { model.onEnd?(lane) }.buttonStyle(FirstRunView.Quiet())
+            }
         }
-        .padding(.horizontal, 8).padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(open ? 0.06 : 0)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(Palette.bulb, lineWidth: lane.needsPermission ? 1.5 : 0))
+        .padding(.horizontal, 10).padding(.bottom, 12)
     }
 
     /// The hub names Claude Code chats "folder · Terminal"; the icon already says Terminal.
     private var name: String {
         lane.place == .terminal && lane.label.hasSuffix(" · Terminal") ? String(lane.label.dropLast(" · Terminal".count)) : lane.label
     }
-
     private var status: String {
         if lane.needsPermission { return "Needs permission" }
         if lane.isYourTurn { return "Your turn" }
@@ -118,16 +151,57 @@ private struct RowView: View {
     private var statusColor: Color { lane.isYourTurn || lane.needsPermission ? Palette.bulb : Palette.inkMuted }
 }
 
+/// The turf strip: gate on the left, finish line and bulb on the right, the horse placed by state.
+/// Position means time, never progress: while working it creeps right the longer the reply runs and never
+/// reaches the finish on its own (design/components.md, Horse).
+private struct Track: View {
+    let lane: Lane
+    let bright: Bool
+    let reduceMotion: Bool
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            GeometryReader { g in
+                let w = g.size.width, horseW: CGFloat = 40, finish = w - 22
+                let gate: CGFloat = 6, arrived = finish - horseW + 4
+                let x: CGFloat = {
+                    if lane.isYourTurn || lane.needsPermission { return arrived }
+                    guard lane.isWorking else { return gate }
+                    let s = lane.replyStartedAt.map { max(0, tl.date.timeIntervalSince1970 - $0 / 1000) } ?? 0
+                    return gate + 0.82 * (arrived - gate) * CGFloat(1 - exp(-s / 50))
+                }()
+                ZStack(alignment: .topLeading) {
+                    // tread with faint stripes, lip on top, riser below
+                    Rectangle().fill(Turf.ground)
+                    HStack(spacing: 14) { ForEach(0..<Int(w / 28) + 1, id: \.self) { _ in Rectangle().fill(Turf.stripe).frame(width: 14) } }
+                        .frame(width: w, alignment: .leading).clipped()
+                    Rectangle().fill(bright ? Color.white.opacity(0.85) : Turf.lip).frame(height: 2)
+                    Rectangle().fill(Turf.riser).frame(height: 4).offset(y: g.size.height - 4)
+                    // finish line and bulb
+                    Rectangle().fill(Color.white.opacity(0.7)).frame(width: 2, height: g.size.height - 6).offset(x: finish, y: 2)
+                    BulbView(lit: lane.isYourTurn || lane.needsPermission).frame(width: 9, height: 9).offset(x: finish + 6, y: 5)
+                    HorseView(silk: Palette.silk(lane.service), galloping: lane.isWorking, reduceMotion: reduceMotion)
+                        .frame(width: horseW, height: 27)
+                        .offset(x: x, y: g.size.height - 4 - 27 + 2)
+                        .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// Allow / Deny / Open in Terminal for a Claude Code permission prompt. Mac only; if nobody answers here, Claude Code
 /// falls back to its own prompt in Terminal.
 private struct PermissionBar: View {
     let permission: Lane.Permission
     let allow: () -> Void, deny: () -> Void, terminal: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             if let d = permission.detail ?? permission.tool {
                 Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.ink)
-                    .lineLimit(2).truncationMode(.middle)
+                    .lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 6) {
                 Button("Allow", action: allow).buttonStyle(FirstRunView.Primary())
@@ -135,14 +209,14 @@ private struct PermissionBar: View {
                 Button("Open in Terminal", action: terminal).buttonStyle(FirstRunView.Quiet())
             }
         }
-        .padding(.leading, 46)
     }
-    struct Outline: ButtonStyle {
-        func makeBody(configuration c: Configuration) -> some View {
-            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.ink.opacity(c.isPressed ? 0.4 : 0.6), lineWidth: 1))
-        }
+}
+
+private struct Outline: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.ink.opacity(c.isPressed ? 0.4 : 0.6), lineWidth: 1))
     }
 }
 
@@ -164,7 +238,6 @@ private struct TodoList: View {
                 .accessibilityLabel("\(t.content): \(done ? "done" : now ? "doing now" : "to do")")
             }
         }
-        .padding(.leading, 46)
     }
 }
 
@@ -173,7 +246,7 @@ private struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.inkMuted)
-                .frame(width: 24, height: 24).contentShape(Rectangle())
+                .frame(width: 22, height: 22).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
@@ -192,11 +265,11 @@ private struct Footer: View {
             }
             Button("Open full Derby", action: onFull).buttonStyle(FirstRunView.Quiet()).padding(.leading, -8)
         }
-        .padding(.horizontal, 14).padding(.bottom, 8).padding(.top, 2)
+        .padding(.horizontal, 16).padding(.bottom, 8).padding(.top, 2)
     }
 }
 
-/// Clicks land on the first try even though the panel never activates Derby.
+/// Clicks land on the first try even though the panel never activates Derby; hover works without focus.
 final class DropdownHost: NSHostingView<DropdownView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

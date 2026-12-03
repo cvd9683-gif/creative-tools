@@ -16,6 +16,7 @@ struct Lane: Decodable, Identifiable, Equatable {
     let sent: Int?
     let baseSent: Int?
     let turns: [Turn]?
+    let lastPrompt: String?
     struct Turn: Decodable, Equatable {}
     /// What Claude is doing now, from the hooks ("Editing files", "Running a command"). The last one not done is current.
     let steps: [Step]?

@@ -35,6 +35,15 @@ final class LauncherModel: ObservableObject {
         if parts.isEmpty { return rows.isEmpty ? "Derby: no chats yet" : "Derby: nothing running" }
         return "Derby: " + parts.joined(separator: ", ")
     }
+
+    /// The small label on hover: "2 running · 1 your turn".
+    var summary: String {
+        var parts: [String] = []
+        if running > 0 { parts.append("\(running) running") }
+        if waiting > 0 { parts.append("\(waiting) your turn") }
+        if parts.isEmpty { return rows.isEmpty ? "No chats yet" : "Nothing running" }
+        return parts.joined(separator: " · ")
+    }
 }
 
 /// Never takes focus: clicking the button doesn't pull you out of what you're typing in.
@@ -193,7 +202,7 @@ final class LauncherController {
         hub.onConnect = { [weak self] in self?.lawn.reload() }
         hub.objectWillChange.sink { [weak self] in
             self?.model.objectWillChange.send()
-            DispatchQueue.main.async { self?.fitWidth(); self?.placeDropdown() }   // after the change lands
+            DispatchQueue.main.async { self?.fitWidth(); self?.placeDropdown(); self?.afterChange() }   // after the change lands
         }.store(in: &bag)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -207,6 +216,7 @@ final class LauncherController {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 guard let self else { return }
                 if self.forced == "dropdown-todos" { self.dropdown.expanded = self.model.rows.first(where: { !($0.todos ?? []).isEmpty })?.id }
+                if self.forced == "dropdown-hover" { self.dropdown.hovered = self.model.rows.first(where: \.isWorking)?.id }
                 self.showDropdown()
             }
         }
@@ -331,6 +341,7 @@ final class LauncherController {
         // End prints the receipt; it shows in the full window
         dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.showFull() }
         dropdown.onFull = { [weak self] in self?.showFull() }
+        dropdown.onHandoff = { [weak self] lane in self?.showFull(handoff: lane.id) }
         dropdown.onAnswer = { lane, decision in hub.answer(lane, decision) }
         dropdown.$expanded.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
     }
@@ -350,8 +361,32 @@ final class LauncherController {
     }
     private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropPanel.orderOut(nil) }
 
-    /// The full Derby window (receipts, End session) replaces the dropdown.
-    private func showFull() { hideDropdown(); showLawn() }
+    /// The full Derby window (receipts and handoffs) replaces the dropdown.
+    private func showFull(handoff: String? = nil) {
+        hideDropdown()
+        if let id = handoff { lawn.load(handoff: id) }
+        showLawn()
+    }
+
+    /// After each hub update: the hover label, and a lane that newly needs permission opens by itself.
+    private var askedBefore: Set<String> = []
+    private var autoOpened: String?
+    private func afterChange() {
+        host.toolTip = model.summary
+        for lane in model.rows {
+            guard let p = lane.permission, !askedBefore.contains(p.id) else { continue }
+            askedBefore.insert(p.id)
+            dropdown.expanded = lane.id
+            autoOpened = lane.id
+            if lawn.isShown { hideLawn() }
+            showDropdown()
+        }
+        // answered (here or in Terminal): close the lane it opened, unless you've opened another one since
+        if let id = autoOpened, model.rows.first(where: { $0.id == id })?.permission == nil {
+            if dropdown.expanded == id { dropdown.expanded = nil }
+            autoOpened = nil
+        }
+    }
 
     /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again (or the full window, if
     /// that's what's open). Nothing opens by itself.

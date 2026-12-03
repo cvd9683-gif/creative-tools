@@ -50,6 +50,14 @@ final class LawnWindow: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     func reload() { web.load(URLRequest(url: URL(string: "/?mac=1", relativeTo: Hub.base)!)) }
 
+    /// Opens the page at a chat's handoff. The page needs to act on `handoff=<lane id>` (hub/page/hub.js, cloud
+    /// session); until it does, this just shows the full window.
+    func load(handoff id: String) {
+        var c = URLComponents(string: "/?mac=1")!
+        c.queryItems = [URLQueryItem(name: "mac", value: "1"), URLQueryItem(name: "handoff", value: id)]
+        web.load(URLRequest(url: c.url(relativeTo: Hub.base)!))
+    }
+
     var isShown: Bool { panel.isVisible && panel.alphaValue > 0.01 }
 
     func show(at frame: NSRect, animate: Bool) {

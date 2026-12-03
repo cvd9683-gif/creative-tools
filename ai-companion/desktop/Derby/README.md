@@ -9,12 +9,12 @@ open ai-companion/desktop/Derby/build/Derby.app
 
 - **Hub:** on launch Derby uses a hub already listening on 127.0.0.1:47800, or starts `hub/server.mjs` itself (log in `~/.derby/hub.log`) and stops it when you quit from the menu. `build.sh` packs Node (the one on your PATH when you build) and `hub/`, `api/`, `extension/`, `node_modules/` into `Contents/Resources`, so the app runs without the repo or a Node install. **Rebuild after hub or page changes** for the app's own hub to pick them up. Without a packed copy it falls back to Node from your login shell.
 - **Button:** a non-activating floating panel (never takes focus). Horse = the AI: it gallops while any chat works. Bulb = you: while a chat is your turn the button becomes a pill with a lit bulb and the number waiting, with one pulse and the bell; the pill grows toward the middle of the screen. Reduce Motion: no gallop, three silk ticks for "running". Drag to move; the spot is remembered. Starts in the bottom-right corner.
-- **Dropdown:** click the button to open it, click again to close. One row per chat: horse, name, where it lives, current step, ↗ jump-to and ✕ End. Click a row for Claude's to-do list. Permission prompts get Allow / Deny / Open in Terminal (needs the hub side: handoff 6.3).
+- **Dropdown = the lanes:** click the button to open it, click again to close. Each chat is a turf strip with its horse placed by state; hover brightens it and shows ↗ ✕; click opens it in place (checklist, last prompt, Open / Handoff / End). A permission request opens its lane by itself with Allow / Deny / Open in Terminal.
 - **Window:** the hub page (`/?mac=1`) in a floating panel beside the button: lawn, receipts, status line, End session. Opens from ✕ End, Open full Derby, or the menu bar. Nothing opens on hover.
 - **First run:** once, "See your web chats too" beside the button, with steps for the default browser only (Arc, else Chrome): Copy the address (`arc://extensions` or `chrome://extensions`), Developer mode, Load unpacked. Show the folder copies the extension to `~/Library/Application Support/Derby/Derby Extension` and selects it in Finder (Chrome's Load unpacked can't pick a folder inside an app). The status line watches `/api/state` until `sources.browser.at` is under 2 minutes old, says Connected, and closes itself 4 s later. Not now closes it for good.
 - **Menu bar (checkered flag):** Show full lawn (the hub page in a window), Connect Claude Code (runs the hook installer with `--write`), Start at login, Quit.
 - Where the hub comes from: `DERBY_ROOT` if set, else the packed copy, else the `ai-companion` folder baked into `Info.plist` (`DerbyRoot`).
-- **Test switches:** `DERBY_PORT=47899` (with the hub's `DERBY_STATE=/some/file.json`) runs against a second hub so the real session isn't touched; `DERBY_REDUCE_MOTION=1` shows the Reduce Motion look; `DERBY_FORCE=open | dropdown | dropdown-todos | firstrun`.
+- **Test switches:** `DERBY_PORT=47899` (with the hub's `DERBY_STATE=/some/file.json`) runs against a second hub so the real session isn't touched; `DERBY_REDUCE_MOTION=1` shows the Reduce Motion look; `DERBY_FORCE=open | dropdown | dropdown-todos | dropdown-hover | firstrun`.
 - The horse is generated from the design system: `python3 desktop/Derby/gen-horse.py` from `ai-companion/` after the horse changes.
 
 | File | What |
@@ -22,7 +22,7 @@ open ai-companion/desktop/Derby/build/Derby.app
 | `Sources/Derby/main.swift` | App delegate, menu bar item |
 | `Hub.swift` | Starts/stops the hub, follows `/api/events`, End / Open / seen |
 | `Launcher.swift` | The button: drag, click, pill, pulse, placing the window and the first-run panel |
-| `Dropdown.swift` | The dropdown: rows, to-do list, Allow / Deny |
+| `Dropdown.swift` | The lanes: turf strips, hover peek, open in place, Allow / Deny |
 | `FirstRun.swift` | "See your web chats too": steps for loading the extension, live connection status |
 | `LawnPanel.swift` | The full Derby window: the hub page (`/?mac=1`) in a WKWebView |
 | `Horse.swift`, `HorseGeo.swift` | The horse and bulb, drawn natively |
