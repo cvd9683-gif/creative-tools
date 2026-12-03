@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Derby for Mac's presence on screen: a small black horse button you can drag anywhere. It says two things at once:
 /// the horse is the AI (gallops while any chat works), the bulb is you (the button grows into a pill with a lit bulb
-/// and the number of chats waiting on you). Hover it to open the full Derby window beside it; click to keep it open.
+/// and the number of chats waiting on you). Click it to open or close the full Derby window beside it.
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published var pulse = 0
@@ -13,7 +13,7 @@ final class LauncherModel: ObservableObject {
     static var systemReduceMotion: Bool {
         ProcessInfo.processInfo.environment["DERBY_REDUCE_MOTION"] == "1" || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
-    @Published var pinned = false
+    @Published var open = false
     let hub: Hub
     init(hub: Hub) { self.hub = hub }
 
@@ -41,7 +41,7 @@ final class ButtonPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Hosts the button and tells a drag (moves it) from a click (pins the window open).
+/// Hosts the button and tells a drag (moves it) from a click (opens or closes the window).
 final class ButtonHost: NSHostingView<LauncherButton> {
     var onClick: (() -> Void)?
     var onMove: (() -> Void)?
@@ -74,7 +74,7 @@ struct LauncherButton: View {
         let lead = model.lead
         ZStack {
             Capsule().fill(Color.black)
-            Capsule().strokeBorder(Color.white.opacity(model.pinned ? 0.35 : 0.14), lineWidth: 1)
+            Capsule().strokeBorder(Color.white.opacity(model.open ? 0.35 : 0.14), lineWidth: 1)
             HStack(spacing: 0) {
                 VStack(spacing: 2) {
                     HorseView(silk: lead.map { Palette.silk($0.service) } ?? Palette.inkMuted,
@@ -146,11 +146,10 @@ final class LauncherController {
     let button: ButtonPanel
     let lawn = LawnWindow()
     private let host: ButtonHost
-    private var timer: Timer?
-    private var hoverSince: Date?, leftSince: Date?
     private var dragging = false
+    private var firstRun: FirstRunPanel?
     private var bag: Set<AnyCancellable> = []
-    /// DERBY_FORCE=open shows the window pinned at launch (screenshots, design review).
+    /// DERBY_FORCE=open opens the window at launch (screenshots, design review).
     private let forced = ProcessInfo.processInfo.environment["DERBY_FORCE"]
     private static let originKey = "buttonOrigin"
     private var side: CGFloat { LauncherButton.size + 16 }
@@ -172,7 +171,7 @@ final class LauncherController {
         button.setFrame(NSRect(origin: savedOrigin(), size: CGSize(width: side, height: side)), display: true)
         button.orderFrontRegardless()
 
-        host.onClick = { [weak self] in self?.togglePinned() }
+        host.onClick = { [weak self] in self?.toggle() }
         host.onMove = { [weak self] in self?.dragging = true; self?.placeLawn() }
         host.onDragEnd = { [weak self] in self?.dragging = false; self?.keepOnScreen(); self?.saveOrigin() }
         lawn.onHeight = { [weak self] in self?.placeLawn() }
@@ -194,9 +193,9 @@ final class LauncherController {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.model.reduceMotion = LauncherModel.systemReduceMotion }
         }
-        if forced == "open" { model.pinned = true; showLawn() }
-        timer = Timer.scheduledTimer(withTimeInterval: 1 / 15, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.track() }
+        if forced == "open" { showLawn() }
+        if FirstRunModel.shouldShow {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showFirstRun() }
         }
     }
 
@@ -263,32 +262,43 @@ final class LauncherController {
 
     // MARK: open / close
 
-    private func showLawn() { lawn.show(at: lawnFrame(), animate: !model.reduceMotion) }
-    private func hideLawn() { model.pinned = false; lawn.hide(animate: !model.reduceMotion) }
+    private func showLawn() { model.open = true; lawn.show(at: lawnFrame(), animate: !model.reduceMotion) }
+    private func hideLawn() { model.open = false; lawn.hide(animate: !model.reduceMotion) }
 
-    private func togglePinned() {
-        if lawn.isShown && model.pinned { hideLawn() } else { model.pinned = true; showLawn() }
+    /// Once, beside the button: "Want web chats too?" (FirstRun.swift).
+    private func showFirstRun() {
+        let fr = FirstRunModel()
+        let host = NSHostingView(rootView: FirstRunView(model: fr, root: model.hub.root))
+        let panel = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.contentView = host
+        let place = { [weak self, weak panel, weak host] in
+            guard let self, let panel, let host else { return }
+            let size = host.fittingSize, v = self.screen.visibleFrame, b = self.button.frame.insetBy(dx: 8, dy: 8)
+            var x = b.midX > v.midX ? b.maxX - size.width : b.minX
+            var y = b.midY < v.midY ? b.maxY + 10 : b.minY - 10 - size.height
+            x = min(max(x, v.minX + 8), v.maxX - size.width - 8)
+            y = min(max(y, v.minY + 8), v.maxY - size.height - 8)
+            panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+        }
+        fr.onClose = { [weak self] in self?.firstRun?.orderOut(nil); self?.firstRun = nil }
+        // the steps are taller than the question: re-fit when the step changes
+        fr.$step.dropFirst().sink { _ in DispatchQueue.main.async { place() } }.store(in: &bag)
+        firstRun = panel
+        place()
+        panel.orderFrontRegardless()
     }
 
-    /// From the menu bar: open the window and keep it open.
-    func showPinned() { model.pinned = true; showLawn() }
+    /// Click, not hover (Cathy, Dec 3): the button opens the window and closes it again; nothing opens by itself.
+    private func toggle() { if lawn.isShown { hideLawn() } else { showLawn() } }
 
-    private func track() {
-        if dragging || forced == "open" { return }
-        let p = NSEvent.mouseLocation
-        let overButton = button.frame.insetBy(dx: 8, dy: 8).contains(p)
-        let overLawn = lawn.panel.isVisible && lawn.panel.frame.insetBy(dx: -6, dy: -6).contains(p)
-
-        if overButton {
-            if hoverSince == nil { hoverSince = Date() }
-            if !lawn.isShown, Date().timeIntervalSince(hoverSince!) > 0.15 { showLawn() }
-        } else { hoverSince = nil }
-
-        // Hover-opened windows close shortly after the pointer leaves. A pinned window, or one you've clicked into
-        // (it has keyboard focus, maybe you're typing), stays until you click the button or click elsewhere.
-        if lawn.isShown && !model.pinned && !lawn.panel.isKeyWindow && !overButton && !overLawn {
-            if leftSince == nil { leftSince = Date() }
-            if Date().timeIntervalSince(leftSince!) > 0.4 { leftSince = nil; hideLawn() }
-        } else { leftSince = nil }
-    }
+    /// From the menu bar: open the window.
+    func showPinned() { showLawn() }
 }

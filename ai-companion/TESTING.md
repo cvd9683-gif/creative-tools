@@ -121,6 +121,15 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - How it was checked: a second hub on `DERBY_PORT=47899` with `DERBY_STATE` in a scratch folder, fed made-up Claude Code hook events; the app now reads `DERBY_PORT` too. Window-only captures: 2 running + 1 your turn, 3 running (circle), 3 your turn (still horse, "3"), Reduce Motion. Cathy's real session wasn't touched.
 - **Not yet checked:** the pulse and bell on screen at the moment the pill appears, a button dragged to the left half (should grow right), dragging while it's a pill.
 
+## 2h. Click, Node packed in the app, first-run screen (Dec 3, handoff 6.2c)
+
+- **Click, not hover:** the hover timer is gone. Clicking the button opens the window, clicking again closes it. **Not checked by hand yet** (it needs a real click; no pointer was moved by script).
+- **Node packed:** `build.sh` copies Node v24.14.0 (nvm), `hub/`, `api/`, `extension/`, `node_modules/` and `package.json` into `Contents/Resources` (app is 146 MB). Checked with a copy of Derby.app outside the repo, launched with `PATH=/usr/bin:/bin` (no nvm, no Homebrew): it started its own hub with the packed Node and packed `server.mjs`; `/?mac=1`, `hub.js`, `tokens.css` and `session.js` served 200; the packed `api/_lib.js` and `handoff.js` import the Claude SDK with the bare PATH. No Claude API call was made.
+- **Still needs Node on the PATH:** the Claude Code hook. `hub/install-claude-code-hooks.mjs` writes `node "…/claude-code-hook.mjs"`; on a Mac without Node the hook won't run. Fix belongs in `hub/` (use `process.execPath`), passed to the cloud session.
+- **First run:** once, "Want web chats too?" beside the button with Add the browser extension / Not now. Add leads to three steps and Show the folder. Both screens checked by window capture; the panel re-fits when it switches. Cathy clicked through it during the test: Show the folder copied the extension to `~/Library/Application Support/Derby/Derby Extension` and opened Finder there.
+- Quitting with a signal (not the menu) leaves the app's own hub running. Menu Quit stops it (Nov 30). Unchanged.
+- **Not yet checked:** a real click on the button, the first-run panel on a Mac that has never run Derby (Cathy's copy will show it once on next launch).
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

@@ -21,12 +21,21 @@ final class Hub: ObservableObject {
     private var stream: Task<Void, Never>?
     private var lastStates: [String: String] = [:]
 
-    /// The ai-companion folder. Baked into Info.plist by build.sh; DERBY_ROOT overrides it.
+    /// Where hub/, api/ and extension/ live. DERBY_ROOT overrides; otherwise the copy packed inside Derby.app
+    /// (build.sh), so nobody needs the repo; otherwise the ai-companion folder baked into Info.plist.
     let root: URL? = {
         if let env = ProcessInfo.processInfo.environment["DERBY_ROOT"] { return URL(fileURLWithPath: env) }
+        if let packed = Hub.packedRoot { return packed }
         if let s = Bundle.main.object(forInfoDictionaryKey: "DerbyRoot") as? String { return URL(fileURLWithPath: s) }
         return nil
     }()
+
+    /// Contents/Resources/derby, if build.sh packed the hub into the app.
+    static var packedRoot: URL? {
+        guard let r = Bundle.main.resourceURL?.appendingPathComponent("derby"),
+              FileManager.default.fileExists(atPath: r.appendingPathComponent("hub/server.mjs").path) else { return nil }
+        return r
+    }
 
     func start() {
         Task {
@@ -48,9 +57,12 @@ final class Hub: ObservableObject {
         return (resp as? HTTPURLResponse)?.statusCode == 200
     }
 
-    /// The Node the user's own shell would run, else the usual install spots. Each candidate must actually run:
+    /// Node packed in the app, else the Node the user's own shell would run, else the usual install spots. Each candidate must actually run:
     /// a stale Homebrew node can exist but fail to load its libraries.
     static func nodePath() -> String? {
+        // The Node packed inside Derby.app comes first: then nobody needs Node installed.
+        if let packed = Bundle.main.resourceURL?.appendingPathComponent("node").path,
+           FileManager.default.isExecutableFile(atPath: packed), run(packed, ["--version"]) != nil { return packed }
         // Apps launched from Finder don't get the shell's PATH (nvm, fnm, asdf…), so ask a login shell first.
         let shell = run("/bin/zsh", ["-lc", "command -v node"])
         for p in [shell, "/opt/homebrew/bin/node", "/usr/local/bin/node"].compactMap({ $0 }) where !p.isEmpty {
@@ -80,7 +92,7 @@ final class Hub: ObservableObject {
         p.executableURL = URL(fileURLWithPath: node)
         p.arguments = [root.appendingPathComponent("hub/server.mjs").path]
         p.currentDirectoryURL = root
-        let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".derby/hub.log")
+        let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(Self.port == 47800 ? ".derby/hub.log" : ".derby/hub-\(Self.port).log")
         try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: log.path, contents: nil)
         if let h = try? FileHandle(forWritingTo: log) { p.standardOutput = h; p.standardError = h }
