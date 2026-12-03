@@ -110,8 +110,8 @@ test("session: 'sent this session' only counts messages sent after a chat joined
 });
 
 test("handoff markdown keeps every field, marking empty ones", () => {
-  const md = handoffMarkdown({ goal: "A poster", decided: "", tried: "", stillOpen: "", links: ["https://x.y"], nextStep: "Print" }, { task: "poster", service: "claude" });
+  const md = handoffMarkdown({ goal: "A poster", standing: "", changed: "", failed: "", links: ["https://x.y"], nextStep: "Print" }, { task: "poster", service: "claude" });
   assert.match(md, /## Goal\nA poster/);
-  assert.match(md, /## Decided\n_\(empty\)_/);
-  assert.match(md, /## Links\n- https:\/\/x\.y/);
+  assert.match(md, /## Where things stand\n_\(empty\)_/);
+  assert.match(md, /## Files and links\n- https:\/\/x\.y/);
 });

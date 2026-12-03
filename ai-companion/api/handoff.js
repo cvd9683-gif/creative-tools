@@ -1,18 +1,19 @@
-/* POST /api/handoff — one chat in, the six handoff fields out (PRD F7). The person edits them before copying. */
+/* POST /api/handoff: one chat in, the six handoff fields out (PRD F7). The person edits them before copying.
+   The six fields follow Cathy's handoff format (cathy-brain handoffs/_template.md). */
 import { cors, readChat, structured, transcriptText, sendError } from "./_lib.js";
 
 const FIELD = { type: "string" };
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["goal", "decided", "tried", "stillOpen", "links", "nextStep", "cites"],
+  required: ["goal", "standing", "links", "changed", "failed", "nextStep", "cites"],
   properties: {
-    goal: FIELD, decided: FIELD, tried: FIELD, stillOpen: FIELD, nextStep: FIELD,
+    goal: FIELD, standing: FIELD, changed: FIELD, failed: FIELD, nextStep: FIELD,
     links: { type: "array", items: { type: "string" } },
     cites: {
       type: "object", additionalProperties: false,
-      required: ["goal", "decided", "tried", "stillOpen", "links", "nextStep"],
-      properties: { goal: FIELD, decided: FIELD, tried: FIELD, stillOpen: FIELD, links: FIELD, nextStep: FIELD },
+      required: ["goal", "standing", "links", "changed", "failed", "nextStep"],
+      properties: { goal: FIELD, standing: FIELD, links: FIELD, changed: FIELD, failed: FIELD, nextStep: FIELD },
     },
   },
 };
@@ -22,10 +23,10 @@ You get one conversation: the person's prompts, numbered, and the AI's replies.
 
 Fill these fields from the conversation only:
 - goal: what the person is trying to make or decide, in one sentence.
-- decided: choices the person settled on.
-- tried: approaches already tried, including ones they moved away from.
-- stillOpen: questions or problems not yet resolved.
-- links: URLs that appear in the conversation, exactly as written. Empty list if none.
+- standing: where things stand now: what's settled and what's still open.
+- links: files, URLs and documents named in the conversation, exactly as written. Empty list if none.
+- changed: what changed during this chat (choices made, things revised).
+- failed: what didn't work and why, so the next session doesn't repeat it.
 - nextStep: the single most concrete next action, if the conversation points to one.
 - cites: for each field, the prompt numbers it's based on, written like "#2, #5". Empty string if none.
 

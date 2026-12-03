@@ -31,7 +31,7 @@ const chat = { service: "claude", task: "headline copy", transcript: [
 
 test("handoff: asks Opus 5.5 for the six fields with structured output, and drops invented links", async () => {
   const { default: handoff } = await import("../api/handoff.js");
-  nextReply = { content: [{ type: "text", text: JSON.stringify({ goal: "Headlines", decided: "Short", tried: "Long", stillOpen: "", nextStep: "Pick one", links: ["https://ex.com/ref", "https://made.up/link"], cites: { goal: "#1", decided: "#2", tried: "#1", stillOpen: "", links: "#3", nextStep: "" } }) }] };
+  nextReply = { content: [{ type: "text", text: JSON.stringify({ goal: "Headlines", standing: "Short", changed: "Shorter", failed: "Long", nextStep: "Pick one", links: ["https://ex.com/ref", "https://made.up/link"], cites: { goal: "#1", standing: "#2", changed: "#2", failed: "#1", links: "#3", nextStep: "" } }) }] };
   const r = await call(handoff, chat);
   assert.equal(r.code, 200);
   assert.deepEqual(r.json.links, ["https://ex.com/ref"]);

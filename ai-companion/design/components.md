@@ -159,7 +159,7 @@ Report container. `--paper-raised`, 1.5 px ink edge, `--radius-3`, 24 px padding
 A handoff field: label + `<textarea>`, with a citation on the right ("from #3, #5").
 
 - **States:** rest (`--line` edge) · hover/focus (ink edge + focus ring) · empty (italic placeholder "Nothing in this chat for this yet. Add your own." The API leaves a field empty rather than inventing) · busy (shimmer, `aria-busy="true"`, while loading).
-- Fields, always in this order: Goal, Decided, Tried, Still open, Links, Next step.
+- Fields, always in this order: Goal, Where things stand, Files and links, What changed, What didn't work (don't repeat), Next step. (Cathy's six-point handoff format, Dec 3.)
 - **Name/role:** native `<label for>` + `<textarea>`.
 
 ## ConsentSheet
