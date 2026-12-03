@@ -16,8 +16,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 ### Must
 1. **The island:** a black island at the notch with horses in silk colors and Derby's look. It drops down into the dropdown described in item 2. The rows follow these rules:
    - A chat gets a row only once you send a message in it.
-   - Quiet for 1 hour: it leaves and its receipt waits.
-   - Quiet for 4 hours: the next activity starts a new session.
+   - It stays until the end of the day (4 am), then leaves and its receipt waits.
 2. **Dropdown, Agent Huddle style:**
    - **Each row:** horse with a status badge, chat name, current step, jump-to arrow, and ✕ (End).
    - **Click a row:** it opens to show Claude's checklist.
@@ -77,7 +76,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 - **Dec 3: real chats, with the Claude API.** Handoffs and prompt swaps are made from real chats. The calls run from the hub on Cathy's Mac with her own key; nothing is deployed. Cathy sets a spend limit in the Console.
 
+- **Dec 3: rows stay until the end of the day (4 am),** then leave into their project. No "1 hour quiet" rule and no "new session" after 4 hours. A row's receipt and handoff wait for her. This replaces Mac must 1's row rules.
+
 ## Still to confirm with Cathy
 
-- **When rows leave:** at the end of the day (4 am) instead of after 1 hour quiet, with no "new session" after 4 hours. A row's receipt and handoff wait for her.
 - **Projects lite for Tue Dec 8:** each row belongs to a project (Claude Code by folder; other chats asked once). Handoffs are saved to the project. Next time, Derby offers the last handoff: injected into Claude Code at start (her choice), or "Copy handoff" for web chats. If this goes in, Allow / Deny moves to "should".

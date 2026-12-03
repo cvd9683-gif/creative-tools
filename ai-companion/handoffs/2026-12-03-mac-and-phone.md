@@ -68,8 +68,7 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
    - Browsers are **never** read through Accessibility.
 3. **Fewer rows:**
    - A chat gets a row only after Cathy sends a message in it during this session.
-   - No activity for 1 hour: the row leaves quietly and its receipt waits.
-   - 4 hours with nothing: the next activity starts a fresh session.
+   - **Changed Dec 3 (Cathy):** a row stays until the end of the day (4 am), then leaves quietly and its receipt waits. No 1-hour rule, no "new session" after 4 hours.
    - Rows Derby can't read never count as running. Show at most one quiet "can't read N chats" note.
 4. **Island dropdown in the style of "Agent Huddle" (@alextsoi_ai),** in Derby's look. See step 6.3.
 5. **Permissions from the island: YES, Mac only.** This is the first time Derby acts rather than only reads, and only for Claude Code.
@@ -119,7 +118,7 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 - **Inline question answers:** check first whether hooks can answer Claude's questions. Report back; don't build yet.
 - Keep everything else calm: no extra text, one idea per state.
 
-**6.4 ChatGPT reader.** Get the console snippet output from Cathy, fix `extension/content/sites/chatgpt.js`, then test the background-tab delay: does ChatGPT finishing get caught when its Arc tab has been in the background for 5+ minutes?
+**6.4 ChatGPT reader.** Selectors fixed from Cathy's snippet (cloud session, Dec 3; see TESTING.md). Reload the extension and the ChatGPT tabs in Arc, check a chat at rest and while working, then test the background-tab delay: does ChatGPT finishing get caught when its Arc tab has been in the background for 5+ minutes?
 
 **6.5 Derby for iPhone** (`phone/`, SwiftUI, after 6.2 and 6.3 work):
 - A list of tracks with the same horses and silk colors, "Your turn" highlighted, and a where-it-lives icon. View-only.
