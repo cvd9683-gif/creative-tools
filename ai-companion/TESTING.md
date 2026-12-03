@@ -84,3 +84,43 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - working: `button[aria-label="Stop"]`, and the turn has `data-talvt-turn-state="in_progress"`
 - the page draws only some turns (`data-virtualized-turn`), so a long chat may count fewer messages than were sent. Not checked yet.
 - Still to check: the same chat at rest (Stop gone, row becomes Your turn), then the background-tab delay.
+
+## 2d. Derby for Mac, Step 1: the island shell (Nov 30, Cathy's MacBook Pro with notch, macOS 26.6.2)
+
+- `bash desktop/Derby/build.sh` builds Derby.app (Swift 6.4, ad-hoc signed).
+- Island sits around the notch: horses left in silk colours (Claude Code's galloping), "1 running" right. Hover expands it to the mini lawn: one track per chat, Open / End pills, "can't read this chat" for unreadable rows, "N more on the full lawn" past five rows. Checked by screenshot.
+- Fonts: CoreText loads the design system's .woff2 files directly (Big Shoulders wordmark, Atkinson Hyperlegible labels).
+- Hub: with a hub already running, Derby used it. With none, Derby started its own (nvm Node), quitting Derby stopped it, relaunching started it again. First try failed: `/opt/homebrew/bin/node` exists on this Mac but is broken (missing ICU library), so Derby now asks the login shell first and checks each candidate runs.
+- **Not yet checked:** the bell and the your-turn pulse on a real finish, Reduce Motion, Start at login, Connect Claude Code from the menu, Open for each surface, a Mac without a notch, full-screen apps.
+
+## 2e. Island look + which chats get a row (Nov 30)
+
+- **Row rule** (Cathy): a chat gets a row only once you send a message in it this session (`joined`); unread/unused tabs stay off. Chats Derby can't read are never rows and never "running": one line under the lawn, "Can't read N chats right now, so Derby isn't guessing." A never-used chat that closes prints no receipt. Applies to the hub page, side panel, toolbar badge, bell and the island. `npm test`: 28 passing (4 new).
+- **Expanded island** is now the real lawn: the hub page in a WKWebView (`/?island=1`: dark, transparent, no footer or status line, the Mac app rings the bell). Retries until the hub is up; reloads when the hub restarts.
+- **Compact island**: the design-system horse (generated from `design/components/derby.js`), 34×23 pt, silk colours, lit bulb in front of a horse whose chat is your turn, "Your turn" in bulb yellow.
+- Screenshots (window-only capture, `DERBY_FORCE=compact|expanded`): compact 2 running, compact your turn (+ the pulse frame), expanded running, expanded your turn. Your turn was produced with made-up Claude Code hook events (session "derby-screenshot"); that test chat was then removed from `~/.derby/session.json` (backup kept next to it).
+- Cleared 7 empty receipts left over from Nov 25 (tabs that closed before the row rule; 0 messages each).
+- **Not yet checked:** clicking and hovering inside the expanded lawn (the panel never becomes key; WebKit may not send hover there), the bell's sound, Reduce Motion.
+
+## 2f. Island → horse button; receipts wait for End session (Dec 2)
+
+- Cathy moved away from the Dynamic Island (too little room): Derby for Mac is now a draggable black horse button; hovering opens the full Derby window (hub page `/?mac=1`, nothing clipped), clicking pins it.
+- Checked by window-only capture: the full window opens above/below the button and stays on screen (bottom-right and top-right positions). Button: galloping while working; your turn = still horse at a lit bulb.
+- Hover test (pointer moved onto the button by a script): opened within 1 s; closed after the pointer left in one run. In an earlier run it stayed open; most likely the window had focus (Cathy may have clicked into it), which keeps it open by design. Not fully explained.
+- Receipts: a chat that ends on its own (tab closed, Claude Code quit) prints nothing and shows no slip; its receipt prints with the others at End session. Moved 3 auto-printed/waiting receipts in Cathy's session to that list (backup `~/.derby/session.backup-2026-12-02.json`). `npm test`: 30 passing.
+- Page-structure report for unreadable chats is in the extension (needs the extension and a ChatGPT tab reloaded in Arc).
+- **Not yet checked:** typing in the window (consent sheet), hover effects inside the page, the pulse ring on screen, dragging by hand, Reduce Motion.
+
+## 2g. Horse button: running and your turn shown separately (Dec 3, handoff 6.2b)
+
+- **Horse = the AI.** It gallops while any chat works, even when another waits on you, and wears that working chat's silks. Still when nothing works, dimmed with no rows.
+- **Bulb = you.** While any chat is your turn the button becomes a pill: horse, lit bulb, number waiting (Big Shoulders). Back to a circle when nobody's waiting. The pulse ring follows the pill shape.
+- The pill grows toward the middle of the screen. First try grew to the right and hung 34 pt off screen at the right edge: the SwiftUI host was resizing the panel itself. Fixed (`sizingOptions = []`); now x 1660 → 1626 as a pill, back to 1660 as a circle.
+- **Reduce Motion:** still horse plus three short silk ticks under it, so "running" still reads. Checked with `DERBY_REDUCE_MOTION=1` (new test switch; the Mac's own setting wasn't touched).
+- VoiceOver label now reads both: "Derby: 2 running, 1 your turn".
+- How it was checked: a second hub on `DERBY_PORT=47899` with `DERBY_STATE` in a scratch folder, fed made-up Claude Code hook events; the app now reads `DERBY_PORT` too. Window-only captures: 2 running + 1 your turn, 3 running (circle), 3 your turn (still horse, "3"), Reduce Motion. Cathy's real session wasn't touched.
+- **Not yet checked:** the pulse and bell on screen at the moment the pill appears, a button dragged to the left half (should grow right), dragging while it's a pill.
+
+## 3. Class test (Dec 5)
+
+Follow PRD §14. Record what people said and did, not scores.
