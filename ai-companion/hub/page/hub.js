@@ -2,6 +2,7 @@
 import Derby from "/extension/shared/derby.mjs";
 import { createWidget } from "/extension/shared/widget.js";
 import { createDemo } from "/extension/shared/demo.js";
+import { rowsOf } from "/extension/shared/model.js";
 import { hubStore, surfaceOf } from "/extension/shared/hub.js";
 import { requestHandoff, requestSwaps } from "/extension/shared/api.js";
 import { unlockBell } from "/extension/shared/bell.js";
@@ -34,6 +35,15 @@ const host = {
   swaps: (lane, t) => (lane.demo ? demo.swaps(lane) : requestSwaps(lane, t)),
   handoff: (lane, t) => (lane.demo ? demo.handoff(lane) : requestHandoff(lane, t)),
 };
+/* Mac mode (?mac=1): the page inside Derby for Mac's window. Everything stays (receipts, status line, End session);
+   the Mac app rings the bell itself, and the page reports its height so the window can fit it. */
+const mac = new URLSearchParams(location.search).has("mac");
+if (mac) {
+  document.body.classList.add("mac");
+  host.ringHere = false;
+  const report = () => window.webkit?.messageHandlers?.derby?.postMessage({ height: Math.ceil(document.querySelector("#page").getBoundingClientRect().height) });
+  new ResizeObserver(report).observe(document.querySelector("#page"));
+}
 widget = createWidget({ root: $("#widget"), overlay: $("#overlay"), toastDock: $("#toasts"), live: $("#live"), store, host });
 
 const NAME = { claude: "Claude", chatgpt: "ChatGPT", grok: "Grok" };
@@ -54,7 +64,7 @@ setInterval(() => mode === "live" && status(), 5000);
 
 function foot() {
   if (mode === "live") status();
-  const has = mode === "live" && store.state().lanes.length;
+  const has = mode === "live" && (rowsOf(store.state()).length || (store.state().held || []).length);
   $("#foot").innerHTML = has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "";
 }
 $("#foot").addEventListener("click", async (e) => {

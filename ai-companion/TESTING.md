@@ -53,6 +53,57 @@ The page readers run on **guessed** selectors, one file per site in `extension/c
 - Extension + hub in Chromium with fake site pages: three browser chats and two Claude Code sessions on one lawn, both on the hub page and in the side panel.
 - **Still to check on your Mac:** an interactive Claude Code session (not `-p`), and how it feels with the hub page as a small window next to your work.
 
+## 2c. Derby for Mac, Step 0: can the apps be read? (Nov 25, Cathy's Mac, macOS 26.6)
+
+Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc etc.) → the extension; Accessibility only for desktop apps (Claude app, ChatGPT app). Derby must work whatever desktop or full-screen Space each app is on.
+
+**Probe** (`desktop/ax-probe.swift`). The first version's verdicts were false positives (Arc's "messages" were recent-history menu items; Claude's page was still empty). Fixed: only text inside web content counts, waits up to 8 s for Chromium to build its tree, exact app names (prefix matching caught helpers and an unrelated "Grok Bot" app). Results:
+
+| App | Verdict |
+| - | - |
+| Claude app (`com.anthropic.claudefordesktop`) | **Readable** while on the current desktop: 598 text elements, 197 message-sized. Stop button is labelled **"Stop response"**, appears while writing and goes away when done (seen ~10 times, 11:44–12:01) |
+| Arc, Safari | Window was on another desktop, so nothing seen. Not pursued: browsers go through the extension |
+| ChatGPT app, Chrome, Grok app | Not running / not installed |
+
+**(a) Observer across desktops** (`desktop/ax-watch.swift`: grab the Claude window on the current desktop, AXObserver on the app, check once a second through the grabbed handle).
+- The grabbed handle **stays alive** off-desktop (role reads fine; the app's window list drops it, as expected).
+- But the content **freezes**. Run 2: a reply was writing (Stop showing) when Cathy left Claude's desktop at 12:01:27. For the next 15 min there was not a single value change, the element count stayed at 428 and Stop stayed "visible". On return at 12:16:27 the tree updated within 1 s to done (Stop gone). On-desktop, a writing reply gives 6–20 value changes a second, so this is a frozen tree, not a quiet reply. Most likely Chromium stops updating the page of a window it considers hidden.
+- Verdict: **no.** Reading a Claude-app chat on another desktop gives stale state, and stale "working" looks exactly like real "working".
+- Not yet tested: a window on the current desktop but fully covered by other windows, or minimized. Chromium may freeze those too.
+- The desktop-switch log line never fired (NSWorkspace notification, even with NSApplication); "listed no" was used as the off-desktop signal instead.
+
+**(b) alt-tab-macos.** Not needed for this question: the problem isn't finding the window on another desktop (the handle we already hold works), it's that the app stops updating what it exposes. Listing windows on other Spaces wouldn't make the content fresh.
+
+**(c) Fallback, to build:** when the Claude window isn't on the current desktop (or is minimized), the row shows "Can't see this chat right now. It's on another desktop." and no working/done state. It updates within ~1 s of coming back.
+
+**ChatGPT in Arc, background tab** (12:00–12:16). The extension connected to the hub at 11:59:59 (Arc Profile 15) but read **every ChatGPT chat as "unreadable"**: `found: users 0, replies 0`. The guessed selectors in `content/sites/chatgpt.js` don't match the live page, so the background-tab delay couldn't be measured yet. Next: get the real markup, fix `SEL`, repeat.
+
+## 2d. Derby for Mac, Step 1: the island shell (Nov 30, Cathy's MacBook Pro with notch, macOS 26.6.2)
+
+- `bash desktop/Derby/build.sh` builds Derby.app (Swift 6.4, ad-hoc signed).
+- Island sits around the notch: horses left in silk colours (Claude Code's galloping), "1 running" right. Hover expands it to the mini lawn: one track per chat, Open / End pills, "can't read this chat" for unreadable rows, "N more on the full lawn" past five rows. Checked by screenshot.
+- Fonts: CoreText loads the design system's .woff2 files directly (Big Shoulders wordmark, Atkinson Hyperlegible labels).
+- Hub: with a hub already running, Derby used it. With none, Derby started its own (nvm Node), quitting Derby stopped it, relaunching started it again. First try failed: `/opt/homebrew/bin/node` exists on this Mac but is broken (missing ICU library), so Derby now asks the login shell first and checks each candidate runs.
+- **Not yet checked:** the bell and the your-turn pulse on a real finish, Reduce Motion, Start at login, Connect Claude Code from the menu, Open for each surface, a Mac without a notch, full-screen apps.
+
+## 2e. Island look + which chats get a row (Nov 30)
+
+- **Row rule** (Cathy): a chat gets a row only once you send a message in it this session (`joined`); unread/unused tabs stay off. Chats Derby can't read are never rows and never "running": one line under the lawn, "Can't read N chats right now, so Derby isn't guessing." A never-used chat that closes prints no receipt. Applies to the hub page, side panel, toolbar badge, bell and the island. `npm test`: 28 passing (4 new).
+- **Expanded island** is now the real lawn: the hub page in a WKWebView (`/?island=1`: dark, transparent, no footer or status line, the Mac app rings the bell). Retries until the hub is up; reloads when the hub restarts.
+- **Compact island**: the design-system horse (generated from `design/components/derby.js`), 34×23 pt, silk colours, lit bulb in front of a horse whose chat is your turn, "Your turn" in bulb yellow.
+- Screenshots (window-only capture, `DERBY_FORCE=compact|expanded`): compact 2 running, compact your turn (+ the pulse frame), expanded running, expanded your turn. Your turn was produced with made-up Claude Code hook events (session "derby-screenshot"); that test chat was then removed from `~/.derby/session.json` (backup kept next to it).
+- Cleared 7 empty receipts left over from Nov 25 (tabs that closed before the row rule; 0 messages each).
+- **Not yet checked:** clicking and hovering inside the expanded lawn (the panel never becomes key; WebKit may not send hover there), the bell's sound, Reduce Motion.
+
+## 2f. Island → horse button; receipts wait for End session (Dec 2)
+
+- Cathy moved away from the Dynamic Island (too little room): Derby for Mac is now a draggable black horse button; hovering opens the full Derby window (hub page `/?mac=1`, nothing clipped), clicking pins it.
+- Checked by window-only capture: the full window opens above/below the button and stays on screen (bottom-right and top-right positions). Button: galloping while working; your turn = still horse at a lit bulb.
+- Hover test (pointer moved onto the button by a script): opened within 1 s; closed after the pointer left in one run. In an earlier run it stayed open; most likely the window had focus (Cathy may have clicked into it), which keeps it open by design. Not fully explained.
+- Receipts: a chat that ends on its own (tab closed, Claude Code quit) prints nothing and shows no slip; its receipt prints with the others at End session. Moved 3 auto-printed/waiting receipts in Cathy's session to that list (backup `~/.derby/session.backup-2026-12-02.json`). `npm test`: 30 passing.
+- Page-structure report for unreadable chats is in the extension (needs the extension and a ChatGPT tab reloaded in Arc).
+- **Not yet checked:** typing in the window (consent sheet), hover effects inside the page, the pulse ring on screen, dragging by hand, Reduce Motion.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

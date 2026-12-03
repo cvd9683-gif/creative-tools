@@ -1,5 +1,7 @@
 # Derby for Mac: brief for Claude Code on Cathy's laptop
 
+> **Status Dec 2:** Steps 0 and 1 are done. The Dynamic Island in Step 2 was replaced by a draggable horse button that opens the full Derby window (`desktop/Derby/README.md`). Latest decisions: the box at the top of `../PRD.md`. Test results: `../TESTING.md` §2c–2f. Current handoff with next steps: `~/cathy-brain/handoffs/2026-12-02-derby.md`.
+
 Written Nov 25. Read this first, then `../CLAUDE.md`, `../PRD.md`, `../hub/README.md` and `README.md` (this folder).
 
 ## Why this exists

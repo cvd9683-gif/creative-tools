@@ -1,0 +1,157 @@
+import AppKit
+import Foundation
+
+/// Talks to the local Derby hub (hub/server.mjs on 127.0.0.1:47800): starts it if nothing is listening,
+/// follows its event stream, and can send End / mark seen (the window does this itself through the page).
+@MainActor
+final class Hub: ObservableObject {
+    static let port = 47800
+    static let base = URL(string: "http://127.0.0.1:\(port)")!
+
+    @Published private(set) var lanes: [Lane] = []
+    @Published private(set) var muted = false
+    @Published private(set) var connected = false
+    /// Called once per lane that goes working → your turn.
+    var onFinish: ((Lane) -> Void)?
+    /// Called when the event stream (re)connects, e.g. after the hub restarts.
+    var onConnect: (() -> Void)?
+
+    private var child: Process?
+    private var stream: Task<Void, Never>?
+    private var lastStates: [String: String] = [:]
+
+    /// The ai-companion folder. Baked into Info.plist by build.sh; DERBY_ROOT overrides it.
+    let root: URL? = {
+        if let env = ProcessInfo.processInfo.environment["DERBY_ROOT"] { return URL(fileURLWithPath: env) }
+        if let s = Bundle.main.object(forInfoDictionaryKey: "DerbyRoot") as? String { return URL(fileURLWithPath: s) }
+        return nil
+    }()
+
+    func start() {
+        Task {
+            if await !Self.isUp() { launchHub() }
+            follow()
+        }
+    }
+
+    /// Stops the hub only if this app started it.
+    func stop() {
+        stream?.cancel()
+        if let c = child, c.isRunning { c.terminate() }
+    }
+
+    static func isUp() async -> Bool {
+        var req = URLRequest(url: base.appendingPathComponent("api/state"))
+        req.timeoutInterval = 1
+        guard let (_, resp) = try? await URLSession.shared.data(for: req) else { return false }
+        return (resp as? HTTPURLResponse)?.statusCode == 200
+    }
+
+    /// The Node the user's own shell would run, else the usual install spots. Each candidate must actually run:
+    /// a stale Homebrew node can exist but fail to load its libraries.
+    static func nodePath() -> String? {
+        // Apps launched from Finder don't get the shell's PATH (nvm, fnm, asdf…), so ask a login shell first.
+        let shell = run("/bin/zsh", ["-lc", "command -v node"])
+        for p in [shell, "/opt/homebrew/bin/node", "/usr/local/bin/node"].compactMap({ $0 }) where !p.isEmpty {
+            if FileManager.default.isExecutableFile(atPath: p), run(p, ["--version"]) != nil { return p }
+        }
+        return nil
+    }
+
+    /// Runs a program and returns its trimmed output, or nil if it failed.
+    private static func run(_ exe: String, _ args: [String]) -> String? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: exe)
+        p.arguments = args
+        let out = Pipe(); p.standardOutput = out; p.standardError = Pipe()
+        do { try p.run() } catch { return nil }
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { return nil }
+        return String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func launchHub() {
+        guard let root, let node = Self.nodePath() else {
+            NSLog("[derby] can't start the hub: \(root == nil ? "no DerbyRoot" : "node not found")")
+            return
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: node)
+        p.arguments = [root.appendingPathComponent("hub/server.mjs").path]
+        p.currentDirectoryURL = root
+        let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".derby/hub.log")
+        try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: log.path, contents: nil)
+        if let h = try? FileHandle(forWritingTo: log) { p.standardOutput = h; p.standardError = h }
+        do { try p.run(); child = p } catch { NSLog("[derby] hub didn't start: \(error)") }
+    }
+
+    /// Follows /api/events (server-sent events; every message is a full snapshot). Reconnects forever.
+    private func follow() {
+        stream = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    let (bytes, _) = try await URLSession.shared.bytes(from: Self.base.appendingPathComponent("api/events"))
+                    for try await line in bytes.lines {
+                        guard line.hasPrefix("data: ") else { continue }
+                        let data = Data(line.dropFirst(6).utf8)
+                        if let snap = try? JSONDecoder().decode(HubState.self, from: data) { self?.apply(snap) }
+                    }
+                } catch {}
+                self?.connected = false
+                try? await Task.sleep(for: .seconds(1.5))
+            }
+        }
+    }
+
+    private func apply(_ snap: HubState) {
+        if !connected { connected = true; onConnect?() }
+        muted = snap.state.muted ?? false
+        for l in snap.state.lanes {
+            if lastStates[l.id] == "working" && l.isYourTurn && l.isRow { onFinish?(l) }
+            lastStates[l.id] = l.state
+        }
+        lanes = snap.state.lanes
+    }
+
+    func act(_ action: String, _ args: [Any]) {
+        var req = URLRequest(url: Self.base.appendingPathComponent("api/do"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["action": action, "args": args])
+        URLSession.shared.dataTask(with: req).resume()
+    }
+
+    func end(_ lane: Lane) { act("end", [lane.id]) }
+
+    /// Brings the chat's app forward. Derby never clicks or types in it; it only switches to it.
+    func open(_ lane: Lane) {
+        if lane.isYourTurn { act("seen", [lane.id]) }
+        switch lane.place {
+        case .terminal:
+            activate(["com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty"])
+        case .app:
+            activate([lane.service == "chatgpt" ? "com.openai.chat" : "com.anthropic.claudefordesktop"])
+        case .browser:
+            if let s = lane.chatUrl, let u = URL(string: s) { NSWorkspace.shared.open(u) }
+        }
+    }
+
+    private func activate(_ bundleIds: [String]) {
+        for id in bundleIds {
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first { app.activate(); return }
+        }
+    }
+
+    /// Runs hub/install-claude-code-hooks.mjs --write and returns what it printed.
+    func connectClaudeCode() -> String {
+        guard let root, let node = Self.nodePath() else { return "Couldn't find the Derby folder or Node." }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: node)
+        p.arguments = [root.appendingPathComponent("hub/install-claude-code-hooks.mjs").path, "--write"]
+        let out = Pipe(); p.standardOutput = out; p.standardError = out
+        do { try p.run() } catch { return "Couldn't run the installer: \(error.localizedDescription)" }
+        p.waitUntilExit()
+        return String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+    }
+}

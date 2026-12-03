@@ -1,6 +1,7 @@
 /* Derby service worker. Owns the session and saves it to chrome.storage.local (MV3 workers restart, so storage is the
    source of truth). Sets the toolbar badge, rings the bell when the panel is closed, and ends rows when tabs close. */
 import { Session } from "./shared/session.js";
+import { rowsOf } from "./shared/model.js";
 import { hubPost, hubUp, HUB } from "./shared/hub.js";
 
 let session = null;
@@ -22,7 +23,7 @@ async function save() {
 
 function updateBadge() {
   const s = session.s;
-  const waiting = s.lanes.filter((l) => l.state === "your_turn").length;
+  const waiting = rowsOf(s).filter((l) => l.state === "your_turn").length;
   chrome.action.setBadgeText({ text: s.badge && waiting ? String(waiting).slice(0, 4) : "" });
   chrome.action.setBadgeBackgroundColor({ color: "#f2b705" });
   chrome.action.setBadgeTextColor && chrome.action.setBadgeTextColor({ color: "#1b1a17" });
@@ -32,7 +33,7 @@ function updateBadge() {
 /* The panel rings the bell itself when it's open. When it's closed, ring from an offscreen document. */
 async function bellIfNeeded() {
   let finished = false;
-  for (const l of session.s.lanes) {
+  for (const l of rowsOf(session.s)) {
     if (prevStates.get(l.id) === "working" && l.state === "your_turn") finished = true;
     prevStates.set(l.id, l.state);
   }
@@ -67,7 +68,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       return reply({ ok: true });
     }
     if (msg.type === "hello" && sender.tab) {
-      hubPost("/api/hello", { site: msg.site, host: msg.host, onChat: msg.onChat, found: msg.found });
+      hubPost("/api/hello", { site: msg.site, host: msg.host, onChat: msg.onChat, found: msg.found, probe: msg.probe });
       return reply({ ok: true });
     }
     if (msg.type === "do") {

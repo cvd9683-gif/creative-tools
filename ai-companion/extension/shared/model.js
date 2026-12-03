@@ -166,3 +166,11 @@ export function handoffMarkdown(h, lane) {
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+/* Which chats get a row (Cathy, Nov 30): only chats you've sent a message in this session, and only ones Derby can
+   read. Lanes saved before this rule have no `joined` field: they count as joined only if they hold any messages. */
+export const isJoined = (lane) => lane.joined ?? ((lane.sent || 0) > (lane.baseSent || 0) || (lane.turns || []).length > 0);
+/** The rows on the lawn, in the order they joined the session's lane list. */
+export const rowsOf = (s) => s.lanes.filter((l) => isJoined(l) && l.state !== "unreadable");
+/** Open chats Derby can't read right now, used or not: one quiet note, never a row each, never "running". */
+export const unreadableCount = (s) => s.lanes.filter((l) => l.state === "unreadable").length;

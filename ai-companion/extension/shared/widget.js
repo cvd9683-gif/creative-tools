@@ -6,7 +6,7 @@
             getTranscript(lane) -> lane with turns, swaps(lane, transcript), handoff(lane, transcript), ringHere } */
 
 import Derby from "./derby.mjs";
-import { toRace, receiptProps, swapProps, transcriptLines, transcriptForApi, charTotals, HANDOFF_FIELDS, handoffMarkdown, SERVICE_NAME } from "./model.js";
+import { rowsOf, unreadableCount, toRace, receiptProps, swapProps, transcriptLines, transcriptForApi, charTotals, HANDOFF_FIELDS, handoffMarkdown, SERVICE_NAME } from "./model.js";
 import { ringBell, unlockBell } from "./bell.js";
 
 const D = Derby;
@@ -19,7 +19,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
   /* ---------- render ---------- */
   function lanesForRender() {
     const s = store.state();
-    const out = s.lanes.map((l) => ({ ...l }));
+    const out = rowsOf(s).map((l) => ({ ...l }));
     // rows that just ended keep their place for a moment so they can sink away
     for (const [id, g] of ui.ghosts) out.splice(Math.min(g.at, out.length), 0, { ...g.lane, leave: true, _ghost: true });
     return out;
@@ -28,14 +28,15 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
   function detectChanges() {
     const s = store.state();
     // rows that disappeared since the last render sink away (End, tab closed, End session)
-    const ids = new Set(s.lanes.map((l) => l.id));
+    const rows = rowsOf(s);
+    const ids = new Set(rows.map((l) => l.id));
     (ui.lastLanes || []).forEach((l, at) => {
       if (ids.has(l.id) || ui.ghosts.has(l.id)) return;
       ui.ghosts.set(l.id, { lane: l, at });
       setTimeout(() => { ui.ghosts.delete(l.id); render(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : LEAVE_MS);
     });
-    ui.lastLanes = s.lanes.map((l) => ({ ...l }));
-    for (const l of s.lanes) {
+    ui.lastLanes = rows.map((l) => ({ ...l }));
+    for (const l of rows) {
       const prev = ui.prevState.get(l.id);
       if (!ui.seen.has(l.id)) { ui.seen.add(l.id); if (!first) l._enter = true; }
       if (prev === "working" && l.state === "your_turn") {
@@ -81,6 +82,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     const f = snapshotFocus();
     root.innerHTML = D.RaceStack({
       count: store.count(), races, open: ui.open ?? undefined, muted: s.muted, demo: !!host.demo,
+      unreadable: unreadableCount(s),
       receipt: receiptHTML(), waiting: !s.receipt && s.waiting.length ? s.waiting.map((id) => (store.lane(id) || {}).task || "chat") : null,
     });
     if (host.hosted) {
@@ -92,7 +94,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
   }
 
   // the working horse glides between updates; re-render so it keeps creeping
-  const ticker = setInterval(() => { if (store.state().lanes.some((l) => l.state === "working") && !overlay.innerHTML) render(); }, 1600);
+  const ticker = setInterval(() => { if (rowsOf(store.state()).some((l) => l.state === "working") && !overlay.innerHTML) render(); }, 1600);
 
   /* ---------- small helpers ---------- */
   function esc(t) { return String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -128,7 +130,9 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     render();
     const lane = store.lane(id);
     const waiting = store.state().receipt?.laneId !== id;
-    toast((opts.tabClosed ? "Tab closed. " : "Ended ") + (lane?.task || "chat") + (waiting ? ": receipt is waiting in the slot" : ""), {
+    const msg = opts.tabClosed ? "Tab closed. " + (lane?.task || "chat") + ": its receipt prints when you end the session"
+      : "Ended " + (lane?.task || "chat") + (waiting ? ": receipt is waiting in the slot" : "");
+    toast(msg, {
       action: "Undo", onAction: async () => { await store.do("undo"); ui.seen.delete(id); ui.ghosts.delete(id); render(); announce((lane?.task || "chat") + " is back"); },
     });
     announce("Ended " + (lane?.task || "chat"));

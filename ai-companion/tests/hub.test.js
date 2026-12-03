@@ -40,7 +40,8 @@ test("Claude Code: prompt → working with a step → your turn → session end 
   hook({ session_id: "a", hook_event_name: "SessionEnd", reason: "prompt_input_exit" });
   s = await state();
   assert.equal(s.state.lanes.length, 0);
-  assert.equal(s.state.waiting.length, 1);
+  assert.equal(s.state.receipt, null);
+  assert.equal(s.state.held.length, 1);
 });
 
 test("Notification (permission) makes a working session your turn; tool use resumes working", async () => {

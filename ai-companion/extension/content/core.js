@@ -91,11 +91,31 @@
   let path = location.pathname;
   setInterval(() => { if (location.pathname !== path) { path = location.pathname; lastSig = ""; steps = []; send(true); hello(); } }, 1000);
 
+  /* When Derby finds no messages, describe the page's structure so the reader can be fixed without DevTools:
+     element counts, data-testid values, data-* attribute names and roles. Never any text from the page. */
+  const short = (v) => String(v).replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ":id").replace(/\d+/g, "#").slice(0, 40);
+  function probe() {
+    const all = [...document.querySelectorAll("*")];
+    const uniq = (xs, n) => [...new Set(xs)].slice(0, n);
+    return {
+      path: short(location.pathname),
+      elements: all.length,
+      testids: uniq(all.map((e) => e.getAttribute("data-testid")).filter(Boolean).map(short), 60),
+      dataAttrs: uniq(all.flatMap((e) => e.getAttributeNames().filter((a) => a.startsWith("data-"))).map(short), 60),
+      roles: uniq(all.map((e) => e.getAttribute("role")).filter(Boolean).map(short), 30),
+      tags: uniq(all.map((e) => e.localName).filter((t) => t.includes("-") || ["article", "section", "main"].includes(t)), 30),
+      shadowRoots: all.filter((e) => e.shadowRoot).length,
+      iframes: document.querySelectorAll("iframe").length,
+      tried: Object.fromEntries(Object.entries(SEL).map(([k, list]) => [k, list.map((s) => { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } })])),
+    };
+  }
+
   // Status for the Derby window: which site this is and how many messages Derby can find. Counts only, no text.
   function hello() {
     setTimeout(() => {
       const c = { users: outermost(first(SEL.user).els).length, replies: outermost(first(SEL.reply).els).length, working: first(SEL.working).els.length > 0 };
-      try { chrome.runtime.sendMessage({ type: "hello", site: SITE.service, host: location.host, onChat: isChat(), found: c }); } catch (e) { /* extension reloaded */ }
+      const p = isChat() && !c.users && !c.replies ? probe() : undefined;
+      try { chrome.runtime.sendMessage({ type: "hello", site: SITE.service, host: location.host, onChat: isChat(), found: c, probe: p }); } catch (e) { /* extension reloaded */ }
     }, 3000);
   }
   hello();
