@@ -13,9 +13,13 @@ export const emptyState = () => ({
   held: [],         // lane ids that ended on their own (tab closed, Claude Code quit): receipts print at End session
   queue: [],        // lane ids still to print after "End session"
   lastEnded: null,  // {laneId, at, tabClosed} for Undo
+  past: [],         // [{day, laneIds}] earlier days, put away at 4 am; kept 14 days for handoffs and projects
   muted: false,
   badge: true,
 });
+
+/** Derby's day runs 4 am to 4 am, local time: a late-night chat still belongs to "today". */
+export const dayOf = (t) => { const d = new Date(t - 4 * 3600e3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 export class Session {
   constructor(state, { onChange } = {}) {
@@ -144,6 +148,24 @@ export class Session {
     if (first) this.s.receipt = { laneId: first, state: "consent" };
     this.s.lastEnded = null;
     this.emit();
+  }
+
+  /** At 4 am the day is put away (Cathy, Dec 3): every row leaves quietly, nothing prints, and no old receipt is left
+      waiting. The chats stay in `past` for 14 days so their handoffs can be made later. Returns true if it rolled over. */
+  rollover(now = Date.now()) {
+    const day = dayOf(this.s.startedAt || now);
+    if (day === dayOf(now)) return false;
+    const ids = new Set([...this.s.lanes.filter(isJoined).map((l) => l.id), ...(this.s.held || []), ...this.s.waiting, ...this.s.queue, ...(this.s.receipt ? [this.s.receipt.laneId] : [])]);
+    this.s.lanes.filter(isJoined).forEach((l) => { l.endedAt ||= now; if (l.state === "working") l.state = "idle"; this.s.ended[l.id] = l; });
+    const past = [...(this.s.past || []), ...(ids.size ? [{ day, laneIds: [...ids] }] : [])];
+    const cutoff = dayOf(now - 14 * 86400e3);
+    const keep = past.filter((p) => p.day >= cutoff);
+    const kept = new Set(keep.flatMap((p) => p.laneIds));
+    const ended = Object.fromEntries(Object.entries(this.s.ended).filter(([id]) => kept.has(id)));
+    const { muted, badge } = this.s;
+    this.s = Object.assign(emptyState(), { muted, badge, ended, past: keep, startedAt: now });
+    this.emit();
+    return true;
   }
 
   toggleMute() { this.s.muted = !this.s.muted; this.emit(); }

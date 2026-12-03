@@ -172,3 +172,28 @@ test("rows: chats saved before the row rule count as used only if they hold mess
   assert.equal(isJoined({ sent: 3, baseSent: 1 }), true);
   assert.equal(isJoined({ sent: 0, baseSent: 0, turns: [{ prompt: "p", reply: "" }] }), true);
 });
+
+test("4 am rollover: rows leave quietly, old receipts don't wait, chats are kept for handoffs", async () => {
+  const { emptyState, dayOf } = await import("../extension/shared/session.js");
+  const nov25 = new Date(2026, 10, 25, 15).getTime();
+  const s = new Session(Object.assign(emptyState(), { startedAt: nov25 }));
+  s.addLane({ task: "old chat", sent: 3, joined: true });
+  s.addLane({ task: "other", sent: 1, joined: true });
+  s.end(s.state.lanes[0].id); // receipt showing
+  s.end(s.state.lanes[0].id); // second waits
+  assert.ok(s.state.receipt && s.state.waiting.length === 1);
+  // same Derby day at 2 am the next night: nothing changes
+  assert.equal(s.rollover(new Date(2026, 10, 26, 2).getTime()), false);
+  const dec3 = new Date(2026, 11, 3, 13).getTime();
+  assert.equal(s.rollover(dec3), true);
+  assert.equal(s.state.receipt, null);
+  assert.deepEqual([s.state.lanes, s.state.waiting, s.state.held, s.state.queue], [[], [], [], []]);
+  assert.equal(s.state.past.length, 1);
+  assert.equal(s.state.past[0].day, "2026-11-25");
+  assert.equal(s.state.past[0].laneIds.length, 2);
+  assert.equal(dayOf(dec3), "2026-12-03");
+  // 14 days later the old day is dropped
+  s.rollover(new Date(2026, 11, 20, 13).getTime());
+  assert.equal(s.state.past.length, 0);
+  assert.deepEqual(s.state.ended, {});
+});

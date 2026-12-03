@@ -14,9 +14,10 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 ## Derby for Mac (Tue Dec 8)
 
 ### Must
-1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). Hovering it opens the dropdown described in item 2; End and receipts open the full Derby window. The rows follow these rules:
+1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). **Clicking** it opens and closes the dropdown described in item 2 (not hover: hover was hard to use, Cathy Dec 3); End and receipts open the full Derby window. The rows follow these rules:
    - A chat gets a row only once you send a message in it.
-   - It stays until the end of the day (4 am), then leaves and its receipt waits.
+   - It stays until the end of the day (4 am), then leaves quietly into its project. Nothing prints. (Hub does this since Dec 3.)
+   - **Receipts show only when Cathy ends something:** End on a row, or End session. A chat that ends on its own (tab closed, Claude Code quit) never pops a receipt.
 2. **Dropdown, Agent Huddle style:**
    - **Each row:** horse with a status badge, chat name, current step, jump-to arrow, and ✕ (End).
    - **Click a row:** it opens to show Claude's checklist.
@@ -26,8 +27,15 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 6. **Receipt and handoff, from the real chat:** End opens a calm receipt with one bar, one sentence, one prompt to try, and Make a handoff. The handoff uses the six-point format. Both are made by Claude from the real chat, through the hub with Cathy's own key on her Mac (`hub/README.md`). No made-up chats outside the clearly labelled demo.
 7. **Bell** once when a chat becomes your turn.
 8. **Backup demo:** a recorded screen video of the real thing, plus the web demo with made-up data, in case live fails in class.
+9. **Projects and handoffs that carry over** (Cathy, Dec 3: "every feature we discussed has to be done by Tuesday"):
+   - Every chat belongs to a project. Claude Code: by folder. Other chats: Derby asks once, with the last project preselected.
+   - Make a handoff saves it to the project.
+   - Next time a chat starts in that project, Derby offers the last handoff: Claude Code gets it at start through the SessionStart hook (a switch, on by default only after Cathy says so); web and app chats get "Copy last handoff".
+10. **First-run screen:** Derby opens once with "Want web chats too? Add the browser extension" and a button. Until the extension is on the Chrome Web Store (needs Cathy's OK and a $5 account), the button opens short steps for loading it.
+11. **No Node needed:** Derby.app carries its own Node inside, so classmates can run it on Sat Dec 5 without installing anything.
 
 ### Should (only after every must works)
+- App icon and menu bar icon (horse in a silk color, yellow bulb).
 - The relaunch test for the Claude app (a setting that keeps hidden windows updating). Report the result; ship it only if it doesn't add friction.
 - Codex sessions, read from Codex's own session files.
 - Jump-to for the Claude app and browser tabs.

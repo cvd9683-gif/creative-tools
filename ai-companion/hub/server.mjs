@@ -43,6 +43,9 @@ function broadcast() {
   for (const res of clients) res.write(data);
 }
 const session = new Session(load() || emptyState(), { onChange: () => { save(); broadcast(); } });
+// 4 am: put the day away (also catches a saved session from an earlier day, e.g. old receipts from last week)
+session.rollover();
+setInterval(() => session.rollover(), 5 * 60e3).unref();
 
 // ---------- Claude Code (hooks) ----------
 // Hook input fields are documented at code.claude.com/docs/en/hooks. One lane per Claude Code session_id.

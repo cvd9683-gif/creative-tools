@@ -11,6 +11,7 @@ const prevStates = new Map();
 const ready = (async () => {
   const { derby } = await chrome.storage.local.get("derby");
   session = new Session(derby || null, { onChange: () => {} });
+  if (session.rollover()) await chrome.storage.local.set({ derby: session.s }); // a new Derby day (4 am)
   session.s.lanes.forEach((l) => prevStates.set(l.id, l.state));
   updateBadge();
 })();

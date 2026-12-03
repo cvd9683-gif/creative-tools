@@ -111,6 +111,13 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 - Reduce Motion: no gallop; show a small static "running" mark instead (three silk-colored ticks) so running still reads.
 - Keep the VoiceOver label (`model.spoken`) matching: "2 running, 1 your turn".
 
+**6.2c Cathy's Dec 3 asks (video 1:45 pm).** Everything in SCOPE.md "Must" is due Tue Dec 8, Allow / Deny and projects included.
+- **Click, not hover.** Clicking the horse button opens and closes the Derby window; nothing opens on hover. Click a row to expand it.
+- **Receipts only when Cathy ends something** (End on a row, or End session). The hub now puts each day away at 4 am (`Session.rollover`, cloud session). That also cleared the old Nov 25 receipt she saw.
+- **Bundle Node in Derby.app** (`build.sh`): copy the `node` binary she builds with, plus `hub/`, `api/`, `extension/shared/` and `node_modules/@anthropic-ai/sdk`, into `Contents/Resources`, and start the hub with that `node`. Then nobody needs Node installed. Check it runs from a copy of the app on the Desktop with nvm's Node off the PATH.
+- **First-run screen:** once, "Want web chats too? Add the browser extension" with a button. For now the button opens short steps for loading the extension (no Chrome Web Store until Cathy says so).
+- **Projects:** the cloud session builds the hub side (projects in `~/.derby`, handoffs saved to a project, SessionStart hook offering the last one). The Mac side asks "Which project?" once for non-Claude-Code chats. Wait for `hub/README.md` "Projects" before building it.
+
 **6.3 Island dropdown, Agent Huddle style:**
 - **Each row:** a horse in its silk color with a small status badge (running / your turn / needs you), the chat name, the current step from the hooks, and on the right a jump-to arrow and ✕. ✕ is End: the row slides out and its receipt waits.
 - **Click a row:** it expands to Claude's to-do list from the TodoWrite tool in the hook payload. Filled check for done, hollow circle for pending. No count on the row, no progress bar, no live terminal output.
