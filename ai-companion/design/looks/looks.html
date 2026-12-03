@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Derby looks</title>
+<link rel="stylesheet" href="../tokens.css">
+<script src="../components/derby.js"></script>
+<style>
+/* Mockups for a design review. Same three lanes and one receipt in each look. Not the app's code. */
+*{box-sizing:border-box}
+body{margin:0;background:#2b2b2e;font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif;color:#f3eee2}
+.board{display:flex;gap:28px;padding:36px 40px 40px;align-items:flex-start;width:fit-content}
+.cap{font:800 34px/1 "Big Shoulders";text-transform:uppercase;letter-spacing:.03em;margin:0 0 4px;padding:36px 40px 0}
+.sub{margin:0;padding:0 40px;color:#c9c2b2;font-size:16px;max-width:900px}
+.col{display:grid;gap:10px;width:360px}
+.col h3{margin:0;font-size:13px;font-weight:700;color:#b3ab99;text-transform:uppercase;letter-spacing:.08em}
+.pill{justify-self:end;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:#111;border:1px solid #333}
+.pill i{width:8px;height:8px;border-radius:50%;display:block}
+.horse{width:60px;height:40px;overflow:hidden;display:block}.horse svg{display:block}.horse__strip{display:block;width:240px}
+.note{padding:0 40px 32px;margin:0;font:400 13px "Atkinson Hyperlegible Next",sans-serif;color:#8f887a}
+/* shared lane bits */
+.lane{border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.lane .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.lane .state{font-size:12px;display:flex;gap:6px;align-items:center}
+.lane .ic{opacity:.6;font-size:13px;letter-spacing:6px}
+.track{position:relative;height:34px;border-radius:8px;overflow:hidden}
+.track .h{position:absolute;bottom:-3px;transform:scale(.8);transform-origin:bottom left}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.yellow{box-shadow:0 0 0 2px #f2b705,0 0 10px #f2b705aa}
+
+/* ---------- calm black ---------- */
+.calm .panel{background:#1c1c1e;border:1px solid #3a3a3c;border-radius:14px;padding:8px;display:grid;gap:6px;box-shadow:0 18px 40px #0008}
+.calm .lane{background:#2a2a2c}
+.calm .lane.turn{outline:1.5px solid #f2b705}
+.calm .track{background:#ffffff14}
+.calm .track .h{filter:grayscale(1) brightness(1.6)}
+.calm .state{color:#b3ab99}
+.calm .rc{background:#1c1c1e;border:1px solid #3a3a3c;border-radius:14px;padding:16px;display:grid;gap:12px;box-shadow:0 18px 40px #0008}
+.calm .rc h4{margin:0;font-size:15px}
+.calm .meta{font-size:12px;color:#b3ab99}
+.calm .bar{height:8px;border-radius:4px;background:#ffffff22;overflow:hidden;display:flex}
+.calm .bar b{background:#f3eee2}
+.calm .line{font-size:14px;line-height:20px}
+.calm .swap{background:#2a2a2c;border-radius:10px;padding:10px;font-size:13px;line-height:18px}
+.calm .btns{display:flex;gap:8px}
+.calm .btn{border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;background:#f3eee2;color:#1b1a17}
+.calm .btn.q{background:transparent;color:#f3eee2;border:1px solid #555}
+.calm .more{font-size:12px;color:#b3ab99}
+
+/* ---------- carnival ---------- */
+.carn .panel{background:#f6f3ec;color:#1b1a17;border:2px solid #1b1a17;border-radius:14px;overflow:hidden;box-shadow:0 4px 0 #1b1a17}
+.carn .aw{height:14px;background:repeating-linear-gradient(90deg,#e5322d 0 16px,#fffdf8 16px 32px);border-bottom:2px solid #1b1a17}
+.carn .inner{padding:8px;display:grid;gap:8px}
+.carn .lane{background:#fffdf8;border:2px solid #1b1a17;box-shadow:0 2px 0 #1b1a17}
+.carn .lane.turn{background:#fbedbd}
+.carn .top{font:800 18px/1 "Big Shoulders";text-transform:uppercase;letter-spacing:.03em}
+.carn .track{background:repeating-linear-gradient(90deg,#3d8738 0 22px,#4a9645 22px 44px);border:2px solid #1b1a17;border-top:4px solid #fffdf8}
+.carn .state{color:#5c564b}
+.carn .tag{background:#f2b705;border:2px solid #1b1a17;border-radius:6px;padding:1px 6px;font-weight:700;color:#1b1a17}
+.carn .rc{background:#fffdf8;color:#1b1a17;border:2px solid #1b1a17;padding:16px 16px 22px;display:grid;gap:12px;position:relative;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))}
+.carn .rc h4{margin:0;text-align:center;font:800 30px/.9 "Big Shoulders";text-transform:uppercase;letter-spacing:.06em}
+.carn .meta{text-align:center;font:500 12px "Atkinson Hyperlegible Mono";color:#5c564b;border-bottom:2px dashed #d9d3c5;padding-bottom:10px}
+.carn .bar{height:12px;border:2px solid #1b1a17;border-radius:6px;overflow:hidden;display:flex;background:#fffdf8}
+.carn .bar b{background:#c3341f}
+.carn .line{font-size:14px;line-height:20px}
+.carn .swap{border:2px dashed #1b1a17;border-radius:10px;padding:10px;font-size:13px;line-height:18px;background:#f6f3ec}
+.carn .btns{display:flex;gap:8px}
+.carn .btn{border:2px solid #1b1a17;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;box-shadow:0 2px 0 #1b1a17;background:#e5322d;color:#fffdf8}
+.carn .btn.q{background:#fffdf8;color:#1b1a17}
+.carn .more{font-size:12px;color:#5c564b}
+
+/* ---------- mix: calm black base, carnival only at key moments ---------- */
+.mix .panel{background:#1c1c1e;border:1px solid #3a3a3c;border-radius:14px;overflow:hidden;box-shadow:0 18px 40px #0008}
+.mix .aw{height:5px;background:repeating-linear-gradient(90deg,#ff5a4e 0 12px,#ede6d6 12px 24px)}
+.mix .inner{padding:8px;display:grid;gap:6px}
+.mix .lane{background:#2a2a2c}
+.mix .lane.turn{outline:1.5px solid #f2b705}
+.mix .track{background:repeating-linear-gradient(90deg,#1f4a20 0 22px,#265627 22px 44px)}
+.mix .state{color:#b3ab99}
+.mix .rc{background:#221f18;border:1px solid #3a352b;padding:16px 16px 24px;display:grid;gap:12px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))}
+.mix .rc h4{margin:0;font:800 24px/.9 "Big Shoulders";text-transform:uppercase;letter-spacing:.06em}
+.mix .meta{font-size:12px;color:#b3ab99}
+.mix .bar{height:8px;border-radius:4px;background:#ffffff22;overflow:hidden;display:flex}
+.mix .bar b{background:#ff7a63}
+.mix .line{font-size:14px;line-height:20px}
+.mix .swap{background:#2a2a2c;border-radius:10px;padding:10px;font-size:13px;line-height:18px}
+.mix .btns{display:flex;gap:8px}
+.mix .btn{border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;background:#f3eee2;color:#1b1a17}
+.mix .btn.q{background:transparent;color:#f3eee2;border:1px solid #555}
+.mix .more{font-size:12px;color:#b3ab99}
+.tagE{font:500 11px "Atkinson Hyperlegible Mono";border:1px dashed currentColor;border-radius:4px;padding:0 4px;opacity:.8}
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+const look = new URLSearchParams(location.search).get("look") || "calm";
+const NAME = {calm:"Calm black", carn:"Carnival", mix:"Mix"};
+const SUB = {
+  calm:"Everything looks like the Mac dropdown. Quiet, system-like. Horses stay but lose their color.",
+  carn:"Everything looks like full Derby: awning, turf, poster type, red buttons, torn paper receipt.",
+  mix:"Calm black base. Carnival only at key moments: a thin awning, turf in the tracks, the poster headline and torn edge on the receipt."
+};
+const horse = (g) => Derby.Horse({pose: g ? "gallop" : "still"});
+const lanes = [
+  {name:"creative-tools", svc:"Claude Code", silk:"#ff7a63", state:"Working · Reading files", pos:"40%", g:true},
+  {name:"cathydoss", svc:"Claude Code", silk:"#ff7a63", state:"Your turn", pos:"calc(100% - 56px)", turn:true},
+  {name:"Trip planning", svc:"ChatGPT", silk:"#9b93ff", state:"Working · Writing", pos:"62%", g:true}
+];
+const tagFor = l => look==="carn" && l.turn ? `<span class="tag">${l.state}</span>` : l.state;
+const lane = l => `<div class="lane ${l.turn?"turn":""}">
+  <div class="top"><span>${l.name}</span><span class="ic">↗ ✕</span></div>
+  <div class="state"><span class="dot ${l.turn?"yellow":""}" style="background:${l.silk}"></span>${l.svc} · ${tagFor(l)}</div>
+  <div class="track"><span class="h" style="left:${l.pos}">${horse(l.g)}</span></div></div>`;
+const pill = `<div class="pill">${lanes.map(l=>`<i class="${l.turn?"yellow":""}" style="background:${l.silk}"></i>`).join("")}</div>`;
+const aw = look==="calm" ? "" : `<div class="aw"></div>`;
+const panel = `<div class="panel">${aw}<div class="inner" style="${look==="calm"?"display:contents":""}">${lanes.map(lane).join("")}</div></div>`;
+const receipt = `<div class="rc">
+  <h4>${look==="calm"?"Receipt":"Receipt"}</h4>
+  <div class="meta">Claude · cathydoss · Thu Dec 3 · 4:00–4:05 PM</div>
+  <div class="bar"><b style="width:30%"></b></div>
+  <div class="line">Your words ≈ 350, Claude's ≈ 820 <span class="tagE">≈ Estimate</span>. Most of it was Claude's replies.</div>
+  <div class="swap"><b>Try next time</b><br>“Run this exact command: touch ~/Desktop/derby-test.txt” could have been “Make an empty derby-test.txt on my Desktop.”</div>
+  <div class="btns"><span class="btn">Make a handoff</span><span class="btn q">Done</span></div>
+  <div class="more">▸ Details</div></div>`;
+document.getElementById("root").innerHTML = `
+  <p class="cap">${NAME[look]}</p><p class="sub">${SUB[look]}</p>
+  <div class="board ${look}">
+    <div class="col"><h3>Click the pill: lanes</h3>${pill}${panel}</div>
+    <div class="col"><h3>Press ✕ on a lane: receipt</h3>${pill}${receipt}</div>
+  </div><p class="note">Mockup for design review. Lane names are real chats. The numbers and the prompt are sample values, not real usage.</p>`;
+</script></body></html>
