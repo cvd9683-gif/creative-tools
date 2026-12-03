@@ -33,6 +33,20 @@ Each Claude Code session gets a row named after its folder, e.g. "poster-site ·
 - Claude finishes, or asks for permission → Your turn (and the bell)
 - you quit Claude Code → the row sinks and its receipt waits
 
+## Handoffs and prompt swaps
+
+The hub makes these itself by calling Claude with **your own key, saved on your Mac**. Nothing is deployed, and nobody else can use the key: the hub only answers this computer and the Derby extension.
+
+1. Give the hub a way in. Either:
+   - **Sign in** (no key to copy): `ant auth login` in Terminal, with a Claude Console account.
+   - **Or save a key:** make one at platform.claude.com → API keys, copy it, then from `ai-companion/` run `pbpaste | npm run set-key`. It goes to `~/.derby/anthropic-key`, readable only by you. `npm run set-key -- --remove` deletes it.
+2. Set a monthly spend limit in the Console (Settings → Limits) before using it.
+3. Restart Derby.
+
+This is billed to the Console account, separately from a Claude subscription. Chat text goes to Claude only when you press "Send this chat" on the consent sheet, and only for that chat. Model: `claude-opus-5-5`. At most two calls run at once.
+
+If there's no key, Derby says so instead of making something up.
+
 ## Known gaps
 
 - With the hub running, the extension's toolbar badge and closed-panel bell still only count browser chats.

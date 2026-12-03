@@ -6,8 +6,11 @@
      - the desktop-app helper (later, if the Accessibility check passes) POST /api/chat
    and shows them on one lawn at http://127.0.0.1:47800/ (and in the extension's side panel).
 
+   It also makes handoffs and prompt swaps (POST /api/handoff, /api/suggest) by calling Claude with YOUR key, stored on
+   this computer (see api/_lib.js). Only then does chat text leave the computer, and only for the chat you asked about.
+
    Start it:  node hub/server.mjs        (from ai-companion/)
-   Nothing leaves your computer. State is saved to ~/.derby/session.json. */
+   State is saved to ~/.derby/session.json. */
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -123,6 +126,24 @@ function body(req) {
     req.on("end", () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); } catch (e) { reject(new Error("bad JSON")); } });
   });
 }
+// ---------- handoffs and prompt swaps (Claude API, your key) ----------
+// Loaded on first use, so the hub still starts without `npm install`. At most 2 calls at once, so nothing can run up a bill.
+let inFlight = 0;
+async function claudeCall(route, b, res) {
+  let lib, make;
+  try {
+    lib = await import("../api/_lib.js");
+    make = route === "/api/handoff" ? (await import("../api/handoff.js")).makeHandoff : (await import("../api/suggest.js")).makeSuggest;
+  } catch (e) {
+    return json(res, 503, { error: "not_configured", message: "Run npm install in ai-companion first." });
+  }
+  if (inFlight >= 2) return json(res, 429, { error: "busy", message: "Derby is already making one. Try again in a moment." });
+  inFlight++;
+  try { json(res, 200, await make(lib.parseChat(b))); }
+  catch (e) { json(res, e.status || 500, { error: e.code || "failed", message: e.message || "Something went wrong." }); }
+  finally { inFlight--; }
+}
+
 const json = (res, code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
 
 const server = http.createServer(async (req, res) => {
@@ -170,6 +191,7 @@ const server = http.createServer(async (req, res) => {
         session.s.lanes.filter((l) => keys.includes(l.key)).forEach((l) => session.end(l.id, { tabClosed: true }));
         return json(res, 200, { ok: true });
       }
+      if (url.pathname === "/api/handoff" || url.pathname === "/api/suggest") return claudeCall(url.pathname, b, res);
       if (url.pathname === "/api/do") {
         if (!SESSION_ACTIONS.has(b.action)) return json(res, 400, { error: "unknown action" });
         const out = session[b.action](...(Array.isArray(b.args) ? b.args : []));

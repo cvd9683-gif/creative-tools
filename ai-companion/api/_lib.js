@@ -1,12 +1,33 @@
-/* Shared helpers for Derby's serverless functions (Vercel). Files starting with "_" are not routes.
-   The API key lives only here, in the server's environment (ANTHROPIC_API_KEY). Nothing is stored. */
+/* Shared helpers for Derby's Claude calls. Used two ways:
+   - by the local hub on your Mac (hub/server.mjs → /api/handoff, /api/suggest). This is how Derby for Mac runs.
+   - as Vercel functions (files starting with "_" are not routes), for the hosted web version.
+   The key never leaves the machine that runs this code. Where it comes from, first match wins:
+     1. ANTHROPIC_API_KEY in the environment
+     2. ~/.derby/anthropic-key (saved by `npm run set-key`, readable only by you)
+     3. a Claude Console sign-in from `ant auth login` (the SDK finds it by itself)
+   Nothing is stored: the chat goes to Claude, the answer comes back, and that's it. */
 import Anthropic from "@anthropic-ai/sdk";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 export const MODEL = "claude-opus-5-5";
 const MAX_CHARS = 300_000; // about 75k tokens of chat; longer chats are refused with a plain message, not cut short
 
+export const KEY_FILE = process.env.DERBY_KEY_FILE || path.join(os.homedir(), ".derby", "anthropic-key");
+function savedKey() {
+  try { return fs.readFileSync(KEY_FILE, "utf8").trim() || null; } catch { return null; }
+}
 let client = null;
-const getClient = () => (client ||= new Anthropic());
+function getClient() {
+  if (client) return client;
+  const key = process.env.ANTHROPIC_API_KEY ? null : savedKey();
+  return (client = key ? new Anthropic({ apiKey: key }) : new Anthropic());
+}
+/** For tests and after `npm run set-key`: forget the client so the next call picks up a new key. */
+export function resetClient() { client = null; }
+
+const notConfigured = () => Object.assign(new Error("Derby has no Claude API key yet. See hub/README.md, \"Handoffs and prompt swaps\"."), { status: 503, code: "not_configured" });
 
 /** CORS: the hosted site (same origin) and the Chrome extension may call these functions. */
 export function cors(req, res) {
@@ -24,19 +45,25 @@ export function cors(req, res) {
   return false;
 }
 
-/** Validates {service, task, transcript:[{n, prompt, reply}]} and returns it, or sends a 400 and returns null. */
-export function readChat(req, res) {
-  const b = typeof req.body === "string" ? safeJSON(req.body) : req.body || {};
+/** Validates {service, task, transcript:[{prompt, reply}]} and returns the chat, or throws an Error with a status. */
+export function parseChat(b) {
+  b = b || {};
   const t = Array.isArray(b.transcript) ? b.transcript : null;
-  if (!t || !t.length || t.length > 500) { res.status(400).json({ error: "bad_request", message: "Send a chat with at least one message." }); return null; }
+  if (!t || !t.length || t.length > 500) throw Object.assign(new Error("Send a chat with at least one message."), { status: 400, code: "bad_request" });
   const turns = t.map((x, i) => ({ n: i + 1, prompt: String(x?.prompt ?? "").slice(0, 100_000), reply: String(x?.reply ?? "").slice(0, 100_000) }));
   const chars = turns.reduce((s, x) => s + x.prompt.length + x.reply.length, 0);
-  if (chars > MAX_CHARS) { res.status(413).json({ error: "too_long", message: "This chat is too long for Derby to read in one go." }); return null; }
+  if (chars > MAX_CHARS) throw Object.assign(new Error("This chat is too long for Derby to read in one go."), { status: 413, code: "too_long" });
   return { service: String(b.service || "AI").slice(0, 20), task: String(b.task || "").slice(0, 120), chatUrl: b.chatUrl ? String(b.chatUrl).slice(0, 500) : null, turns };
+}
+
+/** Vercel version of parseChat: sends the error itself and returns null. */
+export function readChat(req, res) {
+  try { return parseChat(typeof req.body === "string" ? safeJSON(req.body) : req.body); }
+  catch (e) { sendError(res, e); return null; }
 }
 const safeJSON = (s) => { try { return JSON.parse(s); } catch { return {}; } };
 
-const AI_NAME = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini" };
+const AI_NAME = { claude: "Claude", chatgpt: "ChatGPT", grok: "Grok", gemini: "Gemini" };
 
 /** The chat as plain text with prompt numbers. The person's prompts are numbered #1, #2…; each reply follows its prompt. */
 export function transcriptText(chat) {
@@ -58,6 +85,11 @@ export async function structured({ system, user, schema, maxTokens = 8000 }) {
       messages: [{ role: "user", content: user }],
     });
   } catch (e) {
+    // no key or sign-in at all (thrown before any request), or a key Anthropic doesn't accept
+    if (!(e instanceof Anthropic.APIError) || e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
+      console.error("claude api: not configured", e?.status || "", e?.message);
+      throw notConfigured();
+    }
     const status = e instanceof Anthropic.RateLimitError ? 429 : e instanceof Anthropic.APIConnectionError ? 503 : e instanceof Anthropic.APIError && e.status >= 500 ? 503 : 502;
     console.error("claude api error", e?.status, e?.message);
     throw Object.assign(new Error(status === 429 || status === 503 ? "The service is busy. Try again in a minute." : "Derby couldn't read this chat."), { status });
@@ -69,5 +101,5 @@ export async function structured({ system, user, schema, maxTokens = 8000 }) {
 }
 
 export function sendError(res, e) {
-  res.status(e.status || 500).json({ error: "failed", message: e.message || "Something went wrong." });
+  res.status(e.status || 500).json({ error: e.code || "failed", message: e.message || "Something went wrong." });
 }

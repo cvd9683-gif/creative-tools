@@ -23,6 +23,7 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 - **Hub** (`hub/server.mjs`, port 47800, 127.0.0.1 only): owns the session and serves the lawn page.
 - **Claude Code tracking** through hooks: works on any desktop, and was tested with a real Claude Code run.
 - **Handoffs** now use the six-point format (cloud session, commit `af045f6`).
+- **Handoffs and prompt swaps from real chats:** the hub serves `/api/handoff` and `/api/suggest` with Cathy's key on her Mac (`hub/README.md`). The island's End should open the receipt in the lawn window, which already calls these. No deploy.
 - **Island app shell** (`desktop/Derby/`, built by the previous Mac session):
   - Compact: horses in silk colors, and the Claude Code horse gallops while it works.
   - The right side shows how many chats are running, or "Your turn".

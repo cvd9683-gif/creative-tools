@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "sync-design": "bash scripts/sync-design.sh",
-    "hub": "node hub/server.mjs"
+    "hub": "node hub/server.mjs",
+    "set-key": "node hub/set-key.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0"

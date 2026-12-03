@@ -30,7 +30,7 @@
 | `hub/` | Local hub (`server.mjs`, Node, no dependencies): one session fed by the extension, Claude Code hooks (`claude-code-hook.mjs`) and later the desktop helper. Serves its own page from `hub/page/`. Binds 127.0.0.1 only |
 | `desktop/` | **Derby for Mac** (Nov 25: Derby becomes a Mac app at the top of the screen). Start with `HANDOFF.md`. `ax-probe.swift` is the Accessibility go/no-go check. Inspiration: `design/inspo/` |
 | `web/` | Hosted demo (`index.html`) and paste-in (`paste.html`). Imports from `/extension/shared/` |
-| `api/` | Vercel functions: `handoff.js`, `suggest.js`, shared `_lib.js`. Needs `ANTHROPIC_API_KEY` |
+| `api/` | Claude calls for handoffs and prompt swaps: `handoff.js`, `suggest.js`, shared `_lib.js`. The hub runs them locally with Cathy's key (`hub/README.md`); they also work as Vercel functions |
 | `tests/` | `node --test` |
 | `TESTING.md` | Adapter spike log and test notes |
 

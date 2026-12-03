@@ -24,7 +24,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 3. **Claude Code, live on any desktop:** status, current step, checklist, jump to its Terminal tab, and **Allow / Deny** permissions from the island (Mac only).
 4. **ChatGPT and Claude in Arc, live on any desktop,** through the extension. This needs the console snippet from Cathy.
 5. **Claude app:** tracked while its window is visible. On another desktop, the row says "can't see this chat right now", plus a suggestion to open the chat in the browser so Derby can follow it.
-6. **Receipt and handoff:** End opens a calm receipt with one bar, one sentence, one prompt to try, and Make a handoff. The handoff uses the six-point format.
+6. **Receipt and handoff, from the real chat:** End opens a calm receipt with one bar, one sentence, one prompt to try, and Make a handoff. The handoff uses the six-point format. Both are made by Claude from the real chat, through the hub with Cathy's own key on her Mac (`hub/README.md`). No made-up chats outside the clearly labelled demo.
 7. **Bell** once when a chat becomes your turn.
 8. **Backup demo:** a recorded screen video of the real thing, plus the web demo with made-up data, in case live fails in class.
 
@@ -64,7 +64,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 | Day | Mac session (Terminal on Cathy's Mac) | Cloud session | Cathy |
 | --- | --- | --- | --- |
-| Thu Dec 3 | Sync, then the row rules, receipt in the lawn window, Derby look | Relay, hub → relay, ntfy, calmer receipt | Run the ChatGPT snippet |
+| Thu Dec 3 | Sync, then the row rules, receipt in the lawn window, Derby look | Handoffs and swaps through the hub (done), relay, hub → relay, ntfy, calmer receipt | Run the ChatGPT snippet. Sign in or save an API key, set a spend limit |
 | Fri Dec 4 | Dropdown (Agent Huddle style), ChatGPT fix | Relay tests, help on the phone data | Make free accounts for the relay and ntfy |
 | Sat Dec 5 | Permissions (Allow / Deny), fixes | Fixes | **Quick test with 3–5 classmates** (PRD §14) |
 | Sun Dec 6 | Fixes from the test. **Mac features freeze at 6 pm** | Deploy relay (with Cathy's OK) | Record the backup demo video |
@@ -73,6 +73,11 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 | Wed Dec 9 | iPhone: relay and buzz. **Phone features freeze at 6 pm** | | **Phone slides done** |
 | Thu Dec 10 | | | **Present Derby for iPhone** |
 
-## Decisions still open
+## Decisions
 
-- **Handoffs and prompt swaps need the Claude API.** That means an API key, billed separately from Cathy's Claude subscription, and deploying the two functions. Alternative: show them with the demo data only. Cathy decides by Sat Dec 5.
+- **Dec 3: real chats, with the Claude API.** Handoffs and prompt swaps are made from real chats. The calls run from the hub on Cathy's Mac with her own key; nothing is deployed. Cathy sets a spend limit in the Console.
+
+## Still to confirm with Cathy
+
+- **When rows leave:** at the end of the day (4 am) instead of after 1 hour quiet, with no "new session" after 4 hours. A row's receipt and handoff wait for her.
+- **Projects lite for Tue Dec 8:** each row belongs to a project (Claude Code by folder; other chats asked once). Handoffs are saved to the project. Next time, Derby offers the last handoff: injected into Claude Code at start (her choice), or "Copy handoff" for web chats. If this goes in, Allow / Deny moves to "should".

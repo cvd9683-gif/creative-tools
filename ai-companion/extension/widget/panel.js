@@ -4,7 +4,7 @@ import { createWidget } from "../shared/widget.js";
 import { Session, emptyState } from "../shared/session.js";
 import { createDemo } from "../shared/demo.js";
 import { setApiBase, requestHandoff, requestSwaps } from "../shared/api.js";
-import { hubUp, hubStore, surfaceOf } from "../shared/hub.js";
+import { HUB, hubUp, hubStore, surfaceOf } from "../shared/hub.js";
 
 const $ = (s) => document.querySelector(s);
 const send = (msg) => chrome.runtime.sendMessage(msg);
@@ -12,15 +12,17 @@ const send = (msg) => chrome.runtime.sendMessage(msg);
 chrome.runtime.connect({ name: "panel" }); // tells the worker the panel is open, so it doesn't ring the bell twice
 
 const { derby, settings = {} } = await chrome.storage.local.get(["derby", "settings"]);
-setApiBase(settings.apiBase || "");
 const live = new Session(derby || emptyState());
 let mode = "live", demo = null, widget = null;
 // When the Derby hub runs on this computer, show its lawn: browser chats plus Claude Code and desktop apps.
 const hub = (await hubUp()) ? hubStore({ stream: false, onChange: () => { if (mode === "live" && widget) { widget.render(); foot(); } } }) : null;
+// Handoffs and prompt swaps: an address set in Settings wins; otherwise the hub makes them with the key on this Mac.
+const apiFor = (s) => (s && s.apiBase) || (hub ? HUB : "");
+setApiBase(apiFor(settings));
 
 chrome.storage.onChanged.addListener((ch) => {
   if (ch.derby) { live.s = ch.derby.newValue || emptyState(); if (mode === "live") widget.render(); }
-  if (ch.settings) setApiBase((ch.settings.newValue || {}).apiBase || "");
+  if (ch.settings) setApiBase(apiFor(ch.settings.newValue));
 });
 
 const liveStore = {
