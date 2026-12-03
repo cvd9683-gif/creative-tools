@@ -118,6 +118,15 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 - **First-run screen:** once, "Want web chats too? Add the browser extension" with a button. For now the button opens short steps for loading the extension (no Chrome Web Store until Cathy says so).
 - **Projects:** the cloud session builds the hub side (projects in `~/.derby`, handoffs saved to a project, SessionStart hook offering the last one). The Mac side asks "Which project?" once for non-Claude-Code chats. Wait for `hub/README.md` "Projects" before building it.
 
+**6.3b Hub side of 6.3: done (cloud session, Dec 3).** As specified above: `lane.todos` from TodoWrite, `lane.permission = {id, tool, detail}`, `POST /api/permission {id, decision: "allow" | "deny" | "terminal"}` with header `x-derby-mac` from `~/.derby/mac-token` and no Origin, the `PermissionRequest` hook (`hub/claude-code-permission.mjs`, not async, timeout 120), and hooks installed with `process.execPath`. Cathy must re-run `install-claude-code-hooks.mjs --write` once. **Still to test in a real Terminal:** no answer falls back to the normal prompt, and what happens if she answers in Terminal while the hook waits. TodoWrite's real payload shape is unchecked.
+
+**6.3c Cathy, Dec 3 (screenshot of the dropdown): the dropdown should BE the lanes.** She wants the horse tracks themselves, not a list with small horse icons, and each lane opens in place when clicked.
+- Each row is a lane: a strip of turf with the horse placed by state (gate, running, at the lit bulb), the chat name, where it lives, and the current step.
+- **Hover = a quick look, nothing opens or covers anything:** the lane brightens, the full step shows (no cut-off name), and ↗ and ✕ fade in. Hover on the horse button: a small label, "2 running · 1 your turn".
+- **Click = open it:** the lane drops open in place, and the lanes below slide down. Inside: the checklist, the last prompt, Open / Handoff / End. One lane open at a time; click it again to close.
+- **Needs permission opens by itself** (Cathy wants to test this): yellow border, horse waiting at the bulb, the command, and Allow / Deny / Open in Terminal at the top of the opened lane.
+- The full Derby window is for receipts and handoffs only.
+
 **6.3 Island dropdown, Agent Huddle style:**
 - **Each row:** a horse in its silk color with a small status badge (running / your turn / needs you), the chat name, the current step from the hooks, and on the right a jump-to arrow and ✕. ✕ is End: the row slides out and its receipt waits.
 - **Click a row:** it expands to Claude's to-do list from the TodoWrite tool in the hook payload. Filled check for done, hollow circle for pending. No count on the row, no progress bar, no live terminal output.

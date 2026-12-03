@@ -71,3 +71,67 @@ test("the hook stays silent and exits 0 when the hub isn't running", () => {
   const out = execFileSync("node", ["hub/claude-code-hook.mjs"], { input: "{}", env: { ...process.env, DERBY_PORT: "1" } });
   assert.equal(out.toString(), "");
 });
+
+// ---------- Allow / Deny ----------
+import { spawn as spawnP } from "node:child_process";
+function permHook(payload, port = PORT) {
+  const h = spawnP("node", ["hub/claude-code-permission.mjs"], { env: { ...process.env, DERBY_PORT: String(port) } });
+  let out = "";
+  h.stdout.on("data", (c) => (out += c));
+  h.stdin.end(JSON.stringify(payload));
+  return new Promise((r) => h.on("exit", (code) => r({ code, out })));
+}
+const laneOf = async (sid) => (await state()).state.lanes.find((l) => l.key === "claude-code:" + sid);
+async function waitFor(fn) { for (let i = 0; i < 50; i++) { const v = await fn(); if (v) return v; await new Promise((r) => setTimeout(r, 50)); } throw new Error("timed out"); }
+const token = () => fs.readFileSync(path.join(dir, "mac-token"), "utf8").trim();
+const answer = (id, decision, headers) => post("/api/permission", { id, decision }, headers);
+
+test("permission: the lane shows the command; only the Mac app can answer; Allow reaches Claude Code", async () => {
+  hook({ session_id: "p1", hook_event_name: "UserPromptSubmit", cwd: "/x/phone-app", prompt: "Build it" });
+  const done = permHook({ session_id: "p1", hook_event_name: "PermissionRequest", cwd: "/x/phone-app", tool_name: "Bash", tool_input: { command: "xcodebuild -scheme Derby" } });
+  const lane = await waitFor(async () => (await laneOf("p1"))?.permission && laneOf("p1"));
+  assert.equal(lane.state, "your_turn");
+  assert.deepEqual({ tool: lane.permission.tool, detail: lane.permission.detail }, { tool: "Bash", detail: "xcodebuild -scheme Derby" });
+  const id = lane.permission.id;
+  assert.equal((await answer(id, "allow")).status, 403); // no token
+  assert.equal((await answer(id, "allow", { "x-derby-mac": "0".repeat(48) })).status, 403); // wrong token
+  assert.equal((await fetch(base + "/api/permission", { method: "POST", headers: { "content-type": "application/json", origin: "chrome-extension://abc", "x-derby-mac": token() }, body: JSON.stringify({ id, decision: "allow" }) })).status, 403); // the extension can't
+  assert.equal((await answer(id, "allow", { "x-derby-mac": token() })).status, 200);
+  const r = await done;
+  assert.equal(r.code, 0);
+  assert.deepEqual(JSON.parse(r.out), { hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior: "allow" } } });
+  const after = await laneOf("p1");
+  assert.equal(after.permission, undefined);
+  assert.equal(after.state, "working");
+  assert.equal(fs.statSync(path.join(dir, "mac-token")).mode & 0o777, 0o600);
+});
+
+test("permission: Deny sends a message; Open in Terminal and answering in Terminal print nothing", async () => {
+  let done = permHook({ session_id: "p2", hook_event_name: "PermissionRequest", cwd: "/x/site", tool_name: "Write", tool_input: { file_path: "/x/site/a.js", content: "secret" } });
+  let lane = await waitFor(async () => (await laneOf("p2"))?.permission && laneOf("p2"));
+  assert.equal(lane.permission.detail, "/x/site/a.js"); // the path, never the contents
+  await answer(lane.permission.id, "deny", { "x-derby-mac": token() });
+  assert.equal(JSON.parse((await done).out).hookSpecificOutput.decision.behavior, "deny");
+
+  done = permHook({ session_id: "p2", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "ls" } });
+  lane = await waitFor(async () => (await laneOf("p2"))?.permission && laneOf("p2"));
+  await answer(lane.permission.id, "terminal", { "x-derby-mac": token() });
+  assert.equal((await done).out, "");
+
+  done = permHook({ session_id: "p2", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "pwd" } });
+  await waitFor(async () => (await laneOf("p2"))?.permission);
+  hook({ session_id: "p2", hook_event_name: "PostToolUse", tool_name: "Bash" }); // answered in Terminal
+  assert.equal((await done).out, "");
+  assert.equal((await laneOf("p2")).permission, undefined);
+});
+
+test("permission hook prints nothing when the hub isn't running", async () => {
+  const r = await permHook({ session_id: "x", tool_name: "Bash" }, 1);
+  assert.deepEqual(r, { code: 0, out: "" });
+});
+
+test("Claude's to-do list (TodoWrite) shows on the lane", async () => {
+  hook({ session_id: "t1", hook_event_name: "PreToolUse", cwd: "/x/a", tool_name: "TodoWrite", tool_input: { todos: [{ content: "Read files", status: "completed", activeForm: "Reading files" }, { content: "Fix bug", status: "in_progress" }, { content: "Test", status: "weird" }] } });
+  const lane = await laneOf("t1");
+  assert.deepEqual(lane.todos.map((t) => [t.content, t.status]), [["Read files", "completed"], ["Fix bug", "in_progress"], ["Test", "pending"]]);
+});

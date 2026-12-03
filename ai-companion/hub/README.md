@@ -33,6 +33,13 @@ Each Claude Code session gets a row named after its folder, e.g. "poster-site ·
 - Claude finishes, or asks for permission → Your turn (and the bell)
 - you quit Claude Code → the row sinks and its receipt waits
 
+## Allow / Deny from the Mac app
+
+Running the installer with `--write` also adds a `PermissionRequest` hook (`claude-code-permission.mjs`). When Claude Code needs permission, the chat's lane shows the command or file path (never file contents) with Allow / Deny / Open in Terminal.
+- Only the Derby Mac app can answer. It proves itself with a secret the hub writes to `~/.derby/mac-token` (readable only by you). The extension, web pages and the phone can't.
+- No answer within about 110 s, "Open in Terminal", or Derby not running: the hook prints nothing, and Claude Code goes on to its usual prompt. **Not yet checked in a real Terminal** (the docs don't say); see TESTING.md.
+- Claude's to-do list (TodoWrite) shows on the lane as `todos`.
+
 ## Handoffs and prompt swaps
 
 The hub makes these itself by calling Claude with **your own key, saved on your Mac**. Nothing is deployed, and nobody else can use the key: the hub only answers this computer and the Derby extension.

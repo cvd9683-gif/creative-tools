@@ -16,6 +16,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import crypto from "node:crypto";
 import { Session, emptyState } from "../extension/shared/session.js";
 
 const PORT = Number(process.env.DERBY_PORT) || 47800;
@@ -84,6 +85,11 @@ function claudeCode(p) {
     case "PreToolUse":
     case "PostToolUse": {
       ensure();
+      // Claude's to-do list. TodoWrite's input isn't in the hooks docs; this matches {todos: [{content, status, activeForm}]}
+      // and ignores anything else. Check against a real payload (TESTING.md).
+      const todos = p.tool_name === "TodoWrite" && Array.isArray(p.tool_input?.todos) ? p.tool_input.todos : null;
+      if (todos) lane.todos = todos.slice(0, 30).map((t) => ({ content: String(t?.content ?? "").slice(0, 200), status: ["pending", "in_progress", "completed"].includes(t?.status) ? t.status : "pending", activeForm: t?.activeForm ? String(t.activeForm).slice(0, 200) : undefined }));
+      if (p.hook_event_name === "PostToolUse") settleFor(key, null); // a tool ran, so any prompt was answered in Terminal
       const steps = (lane.steps || []).map((s) => s.label);
       const label = stepFor(p.tool_name);
       if (steps[steps.length - 1] !== label) steps.push(label);
@@ -98,12 +104,14 @@ function claudeCode(p) {
     case "Stop":
     case "StopFailure": {
       ensure();
+      settleFor(key, null);
       const turns = (lane.turns || []).slice();
       if (turns.length && p.last_assistant_message) turns[turns.length - 1] = { prompt: turns[turns.length - 1].prompt, reply: String(p.last_assistant_message) };
       session.updateChat(key, Object.assign({ state: "done", turns, tabFocused: false }, totals(turns)));
       break;
     }
     case "SessionEnd":
+      settleFor(key, null);
       if (lane) session.end(lane.id, { tabClosed: true });
       break;
     default:
@@ -111,6 +119,54 @@ function claudeCode(p) {
   }
   return { ok: true };
 }
+
+// ---------- Allow / Deny from the Mac app (Claude Code's PermissionRequest hook) ----------
+// hub/claude-code-permission.mjs posts the request and waits. The lane shows it (lane.permission) until the Mac app
+// answers, Cathy answers in Terminal (next PostToolUse / Stop), or the wait runs out; then the hook gets
+// {decision: "allow" | "deny" | null}. null means "no answer": the hook prints nothing and Claude Code asks in Terminal.
+// Only the Mac app can answer: it proves itself with a secret the hub writes to ~/.derby/mac-token (readable only by you).
+// Never sent to the relay or the phone.
+const PERMISSION_WAIT = Number(process.env.DERBY_PERMISSION_WAIT_MS) || 110_000; // the hook's own timeout is 120 s
+const MAC_TOKEN = crypto.randomBytes(24).toString("hex");
+const TOKEN_FILE = path.join(path.dirname(STORE), "mac-token");
+try { fs.mkdirSync(path.dirname(TOKEN_FILE), { recursive: true, mode: 0o700 }); fs.writeFileSync(TOKEN_FILE, MAC_TOKEN + "\n", { mode: 0o600 }); fs.chmodSync(TOKEN_FILE, 0o600); }
+catch (e) { console.error("[derby] couldn't write the Mac app's token; Allow / Deny won't work:", e.message); }
+const pending = new Map(); // id -> {key, res, timer}
+
+function detailOf(input) {
+  const i = input || {};
+  const d = typeof i.command === "string" ? i.command : [i.file_path, i.notebook_path, i.path, i.url, i.pattern].find((x) => typeof x === "string");
+  return d ? d.slice(0, 500) : null; // the command or the file path, never file contents
+}
+function askPermission(p, res) {
+  if (!p || typeof p.session_id !== "string") return json(res, 400, { error: "not a Claude Code hook payload" });
+  const key = "claude-code:" + p.session_id;
+  if (!session.s.lanes.find((l) => l.key === key)) claudeCode(Object.assign({}, p, { hook_event_name: "SessionStart" }));
+  const lane = session.s.lanes.find((l) => l.key === key);
+  const id = crypto.randomUUID();
+  const timer = setTimeout(() => settle(id, null), PERMISSION_WAIT);
+  pending.set(id, { key, res, timer });
+  res.on("close", () => settle(id, null)); // the hook gave up (Claude Code moved on)
+  lane.permission = { id, tool: p.tool_name ? String(p.tool_name).slice(0, 80) : null, detail: detailOf(p.tool_input) };
+  lane.state = "your_turn";
+  session.emit();
+}
+function settle(id, decision) {
+  const w = pending.get(id);
+  if (!w) return false;
+  pending.delete(id);
+  clearTimeout(w.timer);
+  const lane = session.s.lanes.find((l) => l.key === w.key);
+  if (lane && lane.permission && lane.permission.id === id) {
+    delete lane.permission;
+    if (decision) lane.state = "working"; // allowed: the tool runs; denied: Claude carries on without it
+    session.emit();
+  }
+  if (!w.res.writableEnded) json(w.res, 200, { decision });
+  return true;
+}
+const settleFor = (key, decision) => { for (const [id, w] of pending) if (w.key === key) settle(id, decision); };
+const isMac = (req) => !req.headers.origin && typeof req.headers["x-derby-mac"] === "string" && req.headers["x-derby-mac"].length === MAC_TOKEN.length && crypto.timingSafeEqual(Buffer.from(req.headers["x-derby-mac"]), Buffer.from(MAC_TOKEN));
 
 // ---------- HTTP ----------
 const SESSION_ACTIONS = new Set(["seen", "rename", "end", "undo", "print", "setReceipt", "rate", "receiptDone", "endSession", "toggleMute", "setBadge", "clear", "addLane"]);
@@ -199,6 +255,17 @@ const server = http.createServer(async (req, res) => {
         const keys = Array.isArray(b.keys) ? b.keys : [];
         session.s.lanes.filter((l) => keys.includes(l.key)).forEach((l) => session.end(l.id, { tabClosed: true }));
         return json(res, 200, { ok: true });
+      }
+      if (url.pathname === "/api/claude-code-permission") {
+        if (origin) return json(res, 403, { error: "hooks only" });
+        sources.claudeCode = { at: Date.now(), event: "PermissionRequest" };
+        return askPermission(b, res);
+      }
+      if (url.pathname === "/api/permission") {
+        if (!isMac(req)) return json(res, 403, { error: "only the Derby Mac app can answer permissions" });
+        const decision = { allow: "allow", deny: "deny", terminal: null }[b.decision];
+        if (decision === undefined || typeof b.id !== "string") return json(res, 400, { error: "need id and decision: allow, deny or terminal" });
+        return json(res, settle(b.id, decision) ? 200 : 404, { ok: true });
       }
       if (url.pathname === "/api/handoff" || url.pathname === "/api/suggest") return claudeCall(url.pathname, b, res);
       if (url.pathname === "/api/do") {

@@ -3,7 +3,10 @@
        node hub/install-claude-code-hooks.mjs            shows what it would add, changes nothing
        node hub/install-claude-code-hooks.mjs --write    adds it (keeps a backup next to the file)
        node hub/install-claude-code-hooks.mjs --remove   takes Derby's hooks out again
-   The hooks run in the background ("async"), so they never slow Claude Code down. */
+   The tracking hooks run in the background ("async"), so they never slow Claude Code down.
+   One more, PermissionRequest, waits (up to 2 minutes) so you can Allow or Deny from the Derby Mac app. If Derby
+   doesn't answer, or isn't running, Claude Code asks in Terminal as usual.
+   The hooks run with the Node that runs this installer (the one packed inside Derby.app when the app installs them). */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,7 +14,9 @@ import { fileURLToPath } from "node:url";
 
 const EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "StopFailure", "SessionEnd"];
 const hookFile = path.join(path.dirname(fileURLToPath(import.meta.url)), "claude-code-hook.mjs");
-const command = `node "${hookFile}"`;
+const command = `"${process.execPath}" "${hookFile}"`;
+const permFile = path.join(path.dirname(hookFile), "claude-code-permission.mjs");
+const permHook = { type: "command", command: `"${process.execPath}" "${permFile}"`, timeout: 120 };
 const file = path.join(os.homedir(), ".claude", "settings.json");
 const mode = process.argv.includes("--write") ? "write" : process.argv.includes("--remove") ? "remove" : "show";
 
@@ -19,12 +24,12 @@ let settings = {};
 try { settings = JSON.parse(fs.readFileSync(file, "utf8")); }
 catch (e) { if (e.code !== "ENOENT") { console.error(`Couldn't read ${file}: ${e.message}. Fix it first; nothing changed.`); process.exit(1); } }
 
-const isDerby = (h) => h && typeof h.command === "string" && h.command.includes("claude-code-hook.mjs");
+const isDerby = (h) => h && typeof h.command === "string" && (h.command.includes("claude-code-hook.mjs") || h.command.includes("claude-code-permission.mjs"));
 const hooks = settings.hooks || {};
-for (const ev of EVENTS) {
+for (const ev of [...EVENTS, "PermissionRequest"]) {
   // drop any earlier Derby entries, keep everything else exactly as it was
   hooks[ev] = (hooks[ev] || []).map((g) => Object.assign({}, g, { hooks: (g.hooks || []).filter((h) => !isDerby(h)) })).filter((g) => g.hooks.length);
-  if (mode !== "remove") hooks[ev].push({ hooks: [{ type: "command", command, async: true }] });
+  if (mode !== "remove") hooks[ev].push({ hooks: [ev === "PermissionRequest" ? permHook : { type: "command", command, async: true }] });
   if (!hooks[ev].length) delete hooks[ev];
 }
 const next = Object.assign({}, settings, { hooks });
@@ -33,6 +38,8 @@ if (!Object.keys(hooks).length) delete next.hooks;
 if (mode === "show") {
   console.log(`This would add Derby's hook for ${EVENTS.join(", ")} to ${file}:\n`);
   console.log(JSON.stringify({ type: "command", command, async: true }, null, 2));
+  console.log(`\nand, for PermissionRequest (waits so you can Allow or Deny from Derby):\n`);
+  console.log(JSON.stringify(permHook, null, 2));
   console.log("\nRun again with --write to add it.");
   process.exit(0);
 }
