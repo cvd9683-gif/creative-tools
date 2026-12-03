@@ -9,7 +9,8 @@ export const emptyState = () => ({
   lanes: [],        // live rows, in the order chats were opened (never reordered)
   ended: {},        // id -> lane, kept so receipts and handoffs still work after a row is gone
   receipt: null,    // {laneId, state: "consent"|"loading"|"done"|"error", swaps?, error?}
-  waiting: [],      // lane ids whose receipt waits in the slot (tab closed, or another receipt was showing)
+  waiting: [],      // lane ids whose receipt waits in the slot (you pressed End while another receipt was showing)
+  held: [],         // lane ids that ended on their own (tab closed, Claude Code quit): receipts print at End session
   queue: [],        // lane ids still to print after "End session"
   lastEnded: null,  // {laneId, at, tabClosed} for Undo
   muted: false,
@@ -88,7 +89,9 @@ export class Session {
     if (lane.state === "working") lane.state = "idle";
     this.s.ended[lane.id] = lane;
     this.s.lastEnded = { laneId: lane.id, at: i, tabClosed };
-    if (tabClosed || this.s.receipt) this.s.waiting.push(lane.id);
+    // Ended on its own: no slip, no print. Its receipt comes with the others at End session (Cathy, Dec 2).
+    if (tabClosed) (this.s.held ||= []).push(lane.id);
+    else if (this.s.receipt) this.s.waiting.push(lane.id);
     else this.s.receipt = { laneId: lane.id, state: "consent" };
     this.emit();
   }
@@ -100,6 +103,7 @@ export class Session {
     delete lane.endedAt;
     if (this.s.receipt && this.s.receipt.laneId === lane.id) this.s.receipt = null;
     this.s.waiting = this.s.waiting.filter((x) => x !== lane.id);
+    this.s.held = (this.s.held || []).filter((x) => x !== lane.id);
     this.s.lanes.splice(Math.min(le.at, this.s.lanes.length), 0, lane);
     this.s.lastEnded = null;
     this.emit();
@@ -126,10 +130,11 @@ export class Session {
     this.emit();
   }
 
-  /** End session: every row ends; receipts print one after another. */
+  /** End session: every row ends; receipts print one after another, starting with chats that ended on their own. */
   endSession() {
     this.s.lanes = this.s.lanes.filter(isJoined); // chats you never used just go
-    const ids = this.s.lanes.map((l) => l.id);
+    const ids = [...(this.s.held || []), ...this.s.lanes.map((l) => l.id)];
+    this.s.held = [];
     if (!ids.length) { this.emit(); return; }
     const now = Date.now();
     this.s.lanes.forEach((l) => { l.endedAt = now; if (l.state === "working") l.state = "idle"; this.s.ended[l.id] = l; });

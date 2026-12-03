@@ -130,7 +130,9 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     render();
     const lane = store.lane(id);
     const waiting = store.state().receipt?.laneId !== id;
-    toast((opts.tabClosed ? "Tab closed. " : "Ended ") + (lane?.task || "chat") + (waiting ? ": receipt is waiting in the slot" : ""), {
+    const msg = opts.tabClosed ? "Tab closed. " + (lane?.task || "chat") + ": its receipt prints when you end the session"
+      : "Ended " + (lane?.task || "chat") + (waiting ? ": receipt is waiting in the slot" : "");
+    toast(msg, {
       action: "Undo", onAction: async () => { await store.do("undo"); ui.seen.delete(id); ui.ghosts.delete(id); render(); announce((lane?.task || "chat") + " is back"); },
     });
     announce("Ended " + (lane?.task || "chat"));

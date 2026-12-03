@@ -68,13 +68,24 @@ test("session: end prints a receipt; undo puts the row back where it was", () =>
   assert.equal(s.state.receipt, null);
 });
 
-test("session: a closed tab's receipt waits in the slot instead of printing", () => {
+test("session: a chat that ends on its own prints nothing until End session", () => {
+  const s = new Session();
+  const a = s.addLane({ task: "a" }), b = s.addLane({ task: "b" });
+  s.end(a.id, { tabClosed: true });
+  assert.equal(s.state.receipt, null);
+  assert.deepEqual(s.state.waiting, []);
+  assert.deepEqual(s.state.held, [a.id]);
+  s.endSession();
+  assert.equal(s.state.receipt.laneId, a.id);
+  assert.deepEqual(s.state.queue, [b.id]);
+  assert.deepEqual(s.state.held, []);
+});
+
+test("session: End session still prints held receipts when no rows are left", () => {
   const s = new Session();
   const a = s.addLane({ task: "a" });
   s.end(a.id, { tabClosed: true });
-  assert.equal(s.state.receipt, null);
-  assert.deepEqual(s.state.waiting, [a.id]);
-  s.print();
+  s.endSession();
   assert.equal(s.state.receipt.laneId, a.id);
 });
 

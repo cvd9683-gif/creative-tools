@@ -66,7 +66,7 @@ setInterval(() => mode === "live" && !island && status(), 5000);
 function foot() {
   if (island) return;
   if (mode === "live") status();
-  const has = mode === "live" && rowsOf(store.state()).length;
+  const has = mode === "live" && (rowsOf(store.state()).length || (store.state().held || []).length);
   $("#foot").innerHTML = has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "";
 }
 $("#foot").addEventListener("click", async (e) => {

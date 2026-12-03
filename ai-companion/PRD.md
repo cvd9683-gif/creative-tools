@@ -11,6 +11,12 @@ Derby is a working name. The proposal deck called this idea the "AI usage compan
 > - The **message limit and check-in are gone.**
 > - Skills from GitHub (old F9) is cut for this version.
 
+> **Decisions since Draft 2 (Nov 30 – Dec 2).** These override the sections named.
+> - **Which chats get a row** (F1, F2): a chat gets a row only once you send a message in it during the session. Open tabs you aren't using stay off the lawn. So "3 tabs open → 3 rows" becomes "3 chats you've sent a message in → 3 rows", and the empty state reads "Send a message in a Claude, ChatGPT or Grok chat to start a lane."
+> - **Chats Derby can't read** (F1a, F2, test plan item 5): no row each and no card. One quiet line under the lawn: "Can't read N chats right now, so Derby isn't guessing." They never count as running.
+> - **Receipts** (F1, F6): pressing End on a row still prints its receipt. A chat that ends on its own (tab closed, Claude Code quit) prints nothing and shows no slip; its receipt prints with the others when you press End session.
+> - **Derby for Mac** (`desktop/`): a small draggable horse button that lives on screen; hovering it opens the full Derby window. Replaces the Dynamic Island idea. Claude Code is tracked through its hooks, browser chats through the extension, and the Claude desktop app through Accessibility only while its window is on the current desktop (otherwise its row says it can't see the chat).
+
 > **Who reads this**
 > - **Design agent:** read §1–§8 and §11. The design system already exists in `ai-companion/design/` (start with its `README.md` and `components.md`). Update it there.
 > - **Coding agent:** read the whole document. Build from §9–§10 using the design system in `ai-companion/design/`, starting from `components/derby.js` and `derby.css`. Put code in `ai-companion/`.
