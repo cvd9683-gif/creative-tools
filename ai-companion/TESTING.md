@@ -207,6 +207,24 @@ The horse button no longer grows. It's always one pill (86 × 52 pt, panel 102 �
 - **Pulse:** one pulse when the bulb goes from dark to lit, not again for later chats while it stays lit. The bell still rings for each chat that finishes.
 - **Checked Dec 3** by window capture on a test hub (47898): no chats, working, your turn, and both. All four windows were 102 × 68, and nothing moved between them.
 
+## 2m. Tiny race button, quitting, one copy (Cathy, Dec 3)
+
+**Tiny race** replaces the horse and bulb pill (§2l). It's still a fixed 86 × 52 pill, with one thin track per chat:
+- **Dots:** each chat is a dot in its silk colour. It sits at the left while idle, glides while working (same time curve as the lanes, up to 82% of the way), and sits at the right end glowing yellow for your turn or a permission prompt.
+- **More than 4 chats:** your-turn chats are shown first, then working ones, kept in lane order, and the rest becomes "+N".
+- **Checked Dec 3** by window capture on a test hub (47898):
+  - No chats: dimmed, one faint track.
+  - 4 chats (Terminal working, Terminal your turn, ChatGPT working, Grok idle), then again 20 s later: the working dots had moved about a third of the way.
+  - 5 chats: the idle Grok chat dropped out and "+1" showed.
+  - With `DERBY_REDUCE_MOTION=1`: the working dots sat in the middle.
+  - The window was 102 × 68 every time.
+
+**Quitting:**
+- Right-click or Control-click the button opens a menu: Open Derby, Settings (Connect Claude Code, Follow the Claude app, Start Claude Code with the project's last handoff, Start at login), and Quit Derby.
+- ⌘Q quits Derby only while a Derby window has the keyboard. **Not checked yet** (window capture can't click): the right-click menu and ⌘Q.
+
+**One copy:** a lock file per hub port. Checked Dec 3 with two test copies on 47898: the second one quit right away, and the first one opened its dropdown.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

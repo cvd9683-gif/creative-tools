@@ -1,7 +1,7 @@
 import AppKit
 import ServiceManagement
 
-/// Derby for Mac: a draggable horse button that opens the full Derby window, a menu bar item, and the local hub.
+/// Derby for Mac: a draggable button with the dropdown of chats, a menu bar item, and the local hub.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub = Hub()
@@ -15,6 +15,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let loginItem = NSMenuItem(title: "Start at login", action: #selector(toggleLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        // One Derby at a time: if another copy is running (for this hub port), show it and quit this one.
+        guard SingleCopy.claim() else {
+            SingleCopy.askOtherToShow()
+            NSApp.terminate(nil)
+            return
+        }
+        SingleCopy.listen { [weak self] in self?.launcher?.showPinned() }
         Fonts.register()
         hub.start()
         launcher = LauncherController(hub: hub, bell: bell)
@@ -23,6 +30,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let follow = UserDefaults.standard.bool(forKey: Self.followKey) || ProcessInfo.processInfo.environment["DERBY_FOLLOW"] == "1"
         if follow && ClaudeAppReader.allowed { appReader.start() }
         buildMenu()
+        launcher?.contextMenu = { [weak self] in self?.buttonMenu() ?? NSMenu() }
+        // ⌘Q quits Derby only while one of Derby's own windows has the keyboard. Derby never comes to the front,
+        // so without this ⌘Q goes to the app in front (it could quit Terminal).
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            let mods = e.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if mods == .command, e.charactersIgnoringModifiers?.lowercased() == "q", NSApp.keyWindow != nil {
+                NSApp.terminate(nil); return nil
+            }
+            return e
+        }
+    }
+
+    /// Right-click on the button.
+    private func buttonMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "Open Derby", action: #selector(showLawn), keyEquivalent: ""))
+        let settings = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        settingsItems().forEach(sub.addItem)
+        settings.submenu = sub
+        menu.addItem(settings)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit Derby", action: #selector(quit), keyEquivalent: ""))
+        menu.items.forEach { if $0.action != nil { $0.target = self } }
+        return menu
+    }
+
+    /// Fresh copies of the settings (a menu item can only sit in one menu), with their current state.
+    private func settingsItems() -> [NSMenuItem] {
+        let connect = NSMenuItem(title: "Connect Claude Code…", action: #selector(connectClaudeCode), keyEquivalent: "")
+        let follow = NSMenuItem(title: followItem.title, action: #selector(toggleFollow), keyEquivalent: "")
+        let handoff = NSMenuItem(title: handoffItem.title, action: #selector(toggleHandoffIntoClaudeCode), keyEquivalent: "")
+        let login = NSMenuItem(title: loginItem.title, action: #selector(toggleLogin), keyEquivalent: "")
+        menuWillOpen(NSMenu())   // refresh the shared items' states, then copy them
+        follow.state = followItem.state; handoff.state = handoffItem.state; login.state = loginItem.state
+        let items = [connect, follow, handoff, .separator(), login]
+        items.forEach { $0.target = self }
+        return items
     }
 
     func applicationWillTerminate(_ note: Notification) { hub.stop() }

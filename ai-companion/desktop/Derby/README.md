@@ -8,7 +8,9 @@ open ai-companion/desktop/Derby/build/Derby.app
 ```
 
 - **Hub:** on launch Derby uses a hub already listening on 127.0.0.1:47800, or starts `hub/server.mjs` itself (log in `~/.derby/hub.log`) and stops it when you quit from the menu. `build.sh` packs Node (the one on your PATH when you build) and `hub/`, `api/`, `extension/`, `node_modules/` into `Contents/Resources`, so the app runs without the repo or a Node install. **Rebuild after hub or page changes** for the app's own hub to pick them up. Without a packed copy it falls back to Node from your login shell.
-- **Button:** a non-activating floating panel (never takes focus). Horse = the AI: it gallops while any chat works. One pill that never changes shape or size, with two fixed slots. Left, the horse: it gallops while any chat works and stands when none does. Right, the bulb: dark when nobody's waiting, lit yellow with the count when chats are your turn (the count's width is always kept). One pulse when the bulb lights, and the bell when a chat finishes. The whole pill dims when there are no chats. Reduce Motion: no gallop, three silk ticks for "running". Drag to move; the spot is remembered. Starts in the bottom-right corner.
+- **Button ("tiny race"):** a non-activating floating panel (never takes focus), a fixed black pill with one thin track per chat (4 at most, then "+N"; your-turn and working chats are picked first). Each chat is a dot in its silk colour: at the left while idle, gliding slowly while working (by time since the reply started, never progress, never reaching the end), at the right end glowing yellow when it's your turn or needs permission. One pulse when the first chat becomes your turn. Reduce Motion: no gliding, a working dot sits in the middle. No chats: the pill dims, with one faint track. Drag to move; the spot is remembered. Starts in the bottom-right corner.
+- **Quitting:** right-click or Control-click the button for Open Derby, Settings and Quit Derby. ⌘Q quits Derby while one of its windows has the keyboard (click inside the dropdown first); otherwise ⌘Q goes to the app in front as usual.
+- **One copy:** a second Derby (for the same hub port) shows the first one's dropdown and quits. The lock is `derby-app.lock` in `~/.derby` (or `~/.derby/test-<port>`).
 - **Dropdown = the lanes:** click the button to open it, click again to close. Each chat is a turf strip with its horse placed by state; hover brightens it and shows ↗ ✕; click opens it in place (checklist, last prompt, Open / Handoff / End). A permission request opens its lane by itself with Allow / Deny / Open in Terminal.
 - **One window:** End prints the receipt and Handoff opens the handoff editor as a sheet inside the dropdown (the hub page `/?mac=1`, `&handoff=<lane id>`), with ‹ Lanes to go back. No separate full window.
 - **Projects:** an opened lane shows "Last time in <project> · Next step" with Copy last handoff, or a "Which project?" menu. The menu bar has "Start Claude Code with the project's last handoff". `DERBY_FORCE=dropdown-open-<n>` opens lane n at launch.
@@ -23,7 +25,8 @@ open ai-companion/desktop/Derby/build/Derby.app
 | --- | --- |
 | `Sources/Derby/main.swift` | App delegate, menu bar item |
 | `Hub.swift` | Starts/stops the hub, follows `/api/events`, End / Open / seen |
-| `Launcher.swift` | The button: drag, click, pill, pulse, placing the window and the first-run panel |
+| `Launcher.swift` | The button (tiny race): drag, click, right-click menu, pulse, placing the dropdown and the first-run panel |
+| `SingleCopy.swift` | Only one Derby at a time |
 | `Dropdown.swift` | The lanes: turf strips, hover peek, open in place, Allow / Deny |
 | `FirstRun.swift` | "See your web chats too": steps for loading the extension, live connection status |
 | `WebSheet.swift` | The hub page as a sheet in the dropdown: receipts and handoffs |

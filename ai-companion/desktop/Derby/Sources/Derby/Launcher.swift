@@ -2,10 +2,8 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Derby for Mac's presence on screen: a black pill you can drag anywhere. It never changes shape or size (Cathy,
-/// Dec 3): two fixed slots. Left, the horse is the AI: it gallops while any chat works and stands when none does.
-/// Right, the bulb is you: dark when nobody's waiting, lit yellow with the count when chats are your turn.
-/// Click it to open or close the dropdown of chats beside it.
+/// Derby for Mac's presence on screen: a black pill you can drag anywhere, a tiny race of the chats (LauncherButton).
+/// Click it to open or close the dropdown of chats beside it; right-click for Open Derby, Settings and Quit.
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published var pulse = 0
@@ -24,10 +22,15 @@ final class LauncherModel: ObservableObject {
     private var seen: [Lane] { rows.filter { !isAway($0) } }
     var working: [Lane] { seen.filter(\.isWorking) }
     var running: Int { working.count }
+    /// The chats the pill shows, 4 at most: those waiting on you first, then working, then the rest (in lane order).
+    var raceLanes: [Lane] {
+        let rank: (Lane) -> Int = { l in self.isAway(l) ? 3 : (l.isYourTurn || l.needsPermission) ? 0 : l.isWorking ? 1 : 2 }
+        let picked = rows.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
+            .prefix(LauncherButton.maxTracks).map(\.offset).sorted()
+        return picked.map { rows[$0] }
+    }
     var waiting: Int { seen.filter(\.isYourTurn).count }
     var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
-    /// Horse = the AI: it wears the silks of a working chat if there is one.
-    var lead: Lane? { working.first ?? seen.first(where: \.isYourTurn) ?? rows.first }
 
     var spoken: String {
         var parts: [String] = []
@@ -56,15 +59,26 @@ final class ButtonPanel: NSPanel {
 /// Hosts the button and tells a drag (moves it) from a click (opens or closes the window).
 final class ButtonHost: NSHostingView<LauncherButton> {
     var onClick: (() -> Void)?
+    /// Right-click or Control-click: Open Derby, Settings, Quit Derby (the menu bar icon can hide behind the notch).
+    var contextMenu: (() -> NSMenu)?
     var onMove: (() -> Void)?
     var onDragEnd: (() -> Void)?
     private var start: NSPoint = .zero, origin: NSPoint = .zero, dragged = false
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func rightMouseDown(with e: NSEvent) { showMenu(e) }
+    private var menuClick = false
+    private func showMenu(_ e: NSEvent) {
+        guard let m = contextMenu?() else { return }
+        NSMenu.popUpContextMenu(m, with: e, for: self)
+    }
     override func mouseDown(with e: NSEvent) {
+        menuClick = e.modifierFlags.contains(.control)
+        if menuClick { showMenu(e); return }
         start = NSEvent.mouseLocation; origin = window?.frame.origin ?? .zero; dragged = false
     }
     override func mouseDragged(with e: NSEvent) {
+        if menuClick { return }
         let p = NSEvent.mouseLocation
         if !dragged && hypot(p.x - start.x, p.y - start.y) < 3 { return }
         dragged = true
@@ -72,48 +86,41 @@ final class ButtonHost: NSHostingView<LauncherButton> {
         onMove?()
     }
     override func mouseUp(with e: NSEvent) {
+        if menuClick { menuClick = false; return }
         if dragged { onDragEnd?() } else { onClick?() }
     }
 }
 
+/// "Tiny race" (Cathy, Dec 3): a fixed black pill with one thin track per chat (4 at most, then "+N"). Each chat is
+/// a dot in its silk colour: at the left while idle, gliding slowly while working (by time, never progress), and at
+/// the right end glowing bulb-yellow when it's your turn. The pill never changes; only the dots move.
 struct LauncherButton: View {
     @ObservedObject var model: LauncherModel
     static let size: CGFloat = 52
-    /// The bulb slot, always there: the bulb and room for a two-digit count, so nothing shifts.
-    static let extra: CGFloat = 34
-    static let width: CGFloat = size + extra
+    static let width: CGFloat = 86
+    static let maxTracks = 4
 
     var body: some View {
-        let lead = model.lead
+        let shown = model.raceLanes
         ZStack {
             Capsule().fill(Color.black)
             Capsule().strokeBorder(Color.white.opacity(model.open ? 0.35 : 0.14), lineWidth: 1)
-            HStack(spacing: 0) {
-                VStack(spacing: 2) {
-                    HorseView(silk: lead.map { Palette.silk($0.service) } ?? Palette.inkMuted,
-                              galloping: model.running > 0, reduceMotion: model.reduceMotion)
-                        .frame(width: 38, height: 26)
-                    // Reduce Motion: the horse can't gallop, so three silk ticks say "running".
-                    if model.reduceMotion && model.running > 0 { RunningTicks(lanes: model.working) }
-                }
-                .frame(width: Self.size)
-                HStack(spacing: 5) {
-                    BulbView(lit: model.waiting > 0).frame(width: 10, height: 10)
-                    // the count's width is kept even while it's hidden
-                    Text(model.waiting > 9 ? "9+" : "\(max(model.waiting, 1))")
-                        .font(Fonts.wordmark(17))
-                        .foregroundStyle(Palette.ink)
-                        .monospacedDigit()
-                        .frame(width: 18, alignment: .leading)
-                        .opacity(model.waiting > 0 ? 1 : 0)
-                }
-                .frame(width: Self.extra, alignment: .leading)
-                .offset(x: -6)
+            // Redraw smoothly while something works; otherwise nothing moves.
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: model.reduceMotion || model.running == 0)) { ctx in
+                Race(lanes: shown, isAway: model.isAway, now: ctx.date, reduceMotion: model.reduceMotion)
+            }
+            .padding(.horizontal, 16)
+            if model.rows.count > shown.count {
+                Text("+\(model.rows.count - shown.count)")
+                    .font(Fonts.label(9).weight(.bold))
+                    .foregroundStyle(Palette.inkMuted)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, 3)
             }
             PulseRing(token: model.pulse, shape: Capsule())
         }
         .frame(width: Self.width, height: Self.size)
-        .opacity(model.rows.isEmpty ? 0.5 : 1)   // no chats: the whole pill dims
+        .opacity(model.rows.isEmpty ? 0.5 : 1)   // no chats: the whole pill dims, with one faint track
         .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
         .frame(width: Self.width + 16, height: Self.size + 16)
         .accessibilityElement()
@@ -122,17 +129,48 @@ struct LauncherButton: View {
     }
 }
 
-/// Three short ticks in the silks of the working chats: "running" without motion.
-struct RunningTicks: View {
+/// The tracks and dots inside the pill.
+private struct Race: View {
     let lanes: [Lane]
+    let isAway: (Lane) -> Bool
+    let now: Date
+    let reduceMotion: Bool
+    static let dot: CGFloat = 6
+
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { i in
-                Capsule().fill(lanes.isEmpty ? Palette.inkMuted : Palette.silk(lanes[i % lanes.count].service))
-                    .frame(width: 6, height: 2)
+        GeometryReader { geo in
+            let n = max(lanes.count, 1), gap: CGFloat = 9
+            let top = (geo.size.height - CGFloat(n - 1) * gap) / 2
+            let start = Self.dot / 2, end = geo.size.width - Self.dot / 2
+            ZStack(alignment: .topLeading) {
+                ForEach(0..<n, id: \.self) { i in
+                    Rectangle().fill(Color.white.opacity(0.2))
+                        .frame(width: geo.size.width, height: 1)
+                        .position(x: geo.size.width / 2, y: top + CGFloat(i) * gap)
+                }
+                ForEach(Array(lanes.enumerated()), id: \.element.id) { i, lane in
+                    let away = isAway(lane)
+                    let turn = (lane.isYourTurn || lane.needsPermission) && !away
+                    Circle()
+                        .fill(turn ? Palette.bulb : Palette.silk(lane.service))
+                        .frame(width: Self.dot, height: Self.dot)
+                        .shadow(color: turn ? Palette.bulb.opacity(0.9) : .clear, radius: 3)
+                        .opacity(away ? 0.45 : 1)
+                        .position(x: start + (end - start) * fraction(lane, turn: turn, away: away), y: top + CGFloat(i) * gap)
+                }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// 0 = the left end, 1 = the right end. Working glides by time since the reply started and never reaches the
+    /// end (the lanes' curve: up to 82% of the way, slowing down). Reduce Motion: it jumps to the middle instead.
+    private func fraction(_ l: Lane, turn: Bool, away: Bool) -> CGFloat {
+        if turn { return 1 }
+        guard l.isWorking, !away else { return 0 }
+        if reduceMotion { return 0.5 }
+        let s = l.replyStartedAt.map { max(0, now.timeIntervalSince1970 - $0 / 1000) } ?? 0
+        return 0.82 * CGFloat(1 - exp(-s / 50))
     }
 }
 
@@ -387,6 +425,11 @@ final class LauncherController {
     /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again. Nothing opens by itself
     /// except a permission prompt.
     private func toggle() { if dropPanel.isVisible { hideDropdown() } else { showDropdown() } }
+
+    var contextMenu: (() -> NSMenu)? {
+        get { host.contextMenu }
+        set { host.contextMenu = newValue }
+    }
 
     /// From the menu bar: open Derby.
     func showPinned() { showDropdown() }
