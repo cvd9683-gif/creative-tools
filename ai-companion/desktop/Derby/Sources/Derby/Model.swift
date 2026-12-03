@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// One chat on the lawn, as the hub reports it (`/api/state`, `/api/events`). Fields the island doesn't use are ignored.
+/// One chat on the lawn, as the hub reports it (`/api/state`, `/api/events`). Fields Derby for Mac doesn't use are ignored.
 struct Lane: Decodable, Identifiable, Equatable {
     let id: String
     let service: String
@@ -12,14 +12,18 @@ struct Lane: Decodable, Identifiable, Equatable {
     let replyStartedAt: Double? // ms since 1970
     let chatUrl: String?
     let cwd: String?
-    let joined: Bool?          // false until you send a message in it this session (nil = older lane, counts as joined)
+    let joined: Bool?          // false until you send a message in it this session (nil = saved before that rule)
+    let sent: Int?
+    let baseSent: Int?
+    let turns: [Turn]?
+    struct Turn: Decodable, Equatable {}
 
     var label: String { (task?.isEmpty == false ? task! : "Chat") }
     var isWorking: Bool { state == "working" }
     var isYourTurn: Bool { state == "your_turn" }
     var isUnreadable: Bool { state == "unreadable" }
-    /// Gets a place on the island: you've used it this session and Derby can read it (same rule as model.js rowsOf).
-    var isRow: Bool { joined != false && !isUnreadable }
+    /// Counts on the button: you've used it this session and Derby can read it (same rule as model.js rowsOf).
+    var isRow: Bool { (joined ?? ((sent ?? 0) > (baseSent ?? 0) || !(turns ?? []).isEmpty)) && !isUnreadable }
     var place: Place {
         switch surface {
         case "terminal": return .terminal
@@ -54,7 +58,7 @@ struct HubState: Decodable {
     let state: Inner
 }
 
-/// Colours from design/tokens.css, dark theme (the island is always black).
+/// Colours from design/tokens.css, dark theme (the button is always black).
 enum Palette {
     static let bulb = Color(hex: 0xF2B705)
     static let ink = Color(hex: 0xF3EEE2)

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 /// Talks to the local Derby hub (hub/server.mjs on 127.0.0.1:47800): starts it if nothing is listening,
-/// follows its event stream, and sends the two actions the island has (End, mark seen).
+/// follows its event stream, and can send End / mark seen (the window does this itself through the page).
 @MainActor
 final class Hub: ObservableObject {
     static let port = 47800

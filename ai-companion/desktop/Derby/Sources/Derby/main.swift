@@ -1,21 +1,19 @@
 import AppKit
 import ServiceManagement
-import WebKit
 
-/// Derby for Mac: the island at the top of the screen, a menu bar item, and the local hub it starts.
+/// Derby for Mac: a draggable horse button that opens the full Derby window, a menu bar item, and the local hub.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub = Hub()
     let bell = Bell()
-    var island: IslandController?
+    var launcher: LauncherController?
     var statusItem: NSStatusItem?
-    var lawnWindow: NSWindow?
     let loginItem = NSMenuItem(title: "Start at login", action: #selector(toggleLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ note: Notification) {
         Fonts.register()
         hub.start()
-        island = IslandController(hub: hub, bell: bell)
+        launcher = LauncherController(hub: hub, bell: bell)
         buildMenu()
     }
 
@@ -37,19 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
-    @objc func showLawn() {
-        if lawnWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 680), styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-            w.title = "Derby"
-            w.isReleasedWhenClosed = false
-            w.contentView = WKWebView(frame: w.contentLayoutRect)
-            w.center()
-            lawnWindow = w
-        }
-        (lawnWindow?.contentView as? WKWebView)?.load(URLRequest(url: Hub.base))
-        NSApp.activate()
-        lawnWindow?.makeKeyAndOrderFront(nil)
-    }
+    @objc func showLawn() { launcher?.showPinned() }
 
     @objc func connectClaudeCode() {
         let out = hub.connectClaudeCode()

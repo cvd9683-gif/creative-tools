@@ -95,6 +95,15 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - Cleared 7 empty receipts left over from Nov 25 (tabs that closed before the row rule; 0 messages each).
 - **Not yet checked:** clicking and hovering inside the expanded lawn (the panel never becomes key; WebKit may not send hover there), the bell's sound, Reduce Motion.
 
+## 2f. Island → horse button; receipts wait for End session (Dec 2)
+
+- Cathy moved away from the Dynamic Island (too little room): Derby for Mac is now a draggable black horse button; hovering opens the full Derby window (hub page `/?mac=1`, nothing clipped), clicking pins it.
+- Checked by window-only capture: the full window opens above/below the button and stays on screen (bottom-right and top-right positions). Button: galloping while working; your turn = still horse at a lit bulb.
+- Hover test (pointer moved onto the button by a script): opened within 1 s; closed after the pointer left in one run. In an earlier run it stayed open; most likely the window had focus (Cathy may have clicked into it), which keeps it open by design. Not fully explained.
+- Receipts: a chat that ends on its own (tab closed, Claude Code quit) prints nothing and shows no slip; its receipt prints with the others at End session. Moved 3 auto-printed/waiting receipts in Cathy's session to that list (backup `~/.derby/session.backup-2026-12-02.json`). `npm test`: 30 passing.
+- Page-structure report for unreadable chats is in the extension (needs the extension and a ChatGPT tab reloaded in Arc).
+- **Not yet checked:** typing in the window (consent sheet), hover effects inside the page, the pulse ring on screen, dragging by hand, Reduce Motion.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
