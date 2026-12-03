@@ -2,27 +2,36 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Derby for Mac's presence on screen: a small black horse button you can drag anywhere. Its horse gallops while a
-/// chat works and stands at a lit bulb when one is your turn. Hover it to open the full Derby window beside it;
-/// click it to keep the window open.
+/// Derby for Mac's presence on screen: a small black horse button you can drag anywhere. It says two things at once:
+/// the horse is the AI (gallops while any chat works), the bulb is you (the button grows into a pill with a lit bulb
+/// and the number of chats waiting on you). Hover it to open the full Derby window beside it; click to keep it open.
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published var pulse = 0
-    @Published var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    @Published var reduceMotion = LauncherModel.systemReduceMotion
+    /// DERBY_REDUCE_MOTION=1 checks the Reduce Motion look without changing the Mac's Accessibility setting.
+    static var systemReduceMotion: Bool {
+        ProcessInfo.processInfo.environment["DERBY_REDUCE_MOTION"] == "1" || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
     @Published var pinned = false
     let hub: Hub
     init(hub: Hub) { self.hub = hub }
 
     var rows: [Lane] { hub.lanes.filter(\.isRow) }
-    var yourTurn: Lane? { rows.first(where: \.isYourTurn) }
-    var running: Int { rows.filter(\.isWorking).count }
-    /// The horse wears the silks of the chat that matters most right now.
-    var lead: Lane? { yourTurn ?? rows.first(where: \.isWorking) ?? rows.first }
+    var working: [Lane] { rows.filter(\.isWorking) }
+    var running: Int { working.count }
+    var waiting: Int { rows.filter(\.isYourTurn).count }
+    /// Horse = the AI: it wears the silks of a working chat if there is one.
+    var lead: Lane? { working.first ?? rows.first(where: \.isYourTurn) ?? rows.first }
+    /// Bulb = you: the button is a pill while any chat waits on you.
+    var wide: Bool { waiting > 0 }
 
     var spoken: String {
-        if let t = yourTurn { return "Derby: your turn, \(t.label)" }
-        if running > 0 { return "Derby: \(running) running" }
-        return rows.isEmpty ? "Derby: no chats yet" : "Derby: nothing running"
+        var parts: [String] = []
+        if running > 0 { parts.append("\(running) running") }
+        if waiting > 0 { parts.append("\(waiting) your turn") }
+        if parts.isEmpty { return rows.isEmpty ? "Derby: no chats yet" : "Derby: nothing running" }
+        return "Derby: " + parts.joined(separator: ", ")
     }
 }
 
@@ -58,29 +67,58 @@ final class ButtonHost: NSHostingView<LauncherButton> {
 struct LauncherButton: View {
     @ObservedObject var model: LauncherModel
     static let size: CGFloat = 52
+    /// How much wider the button gets while a chat is your turn (room for the bulb and its number).
+    static let extra: CGFloat = 34
 
     var body: some View {
         let lead = model.lead
         ZStack {
-            Circle().fill(Color.black)
-            Circle().strokeBorder(Color.white.opacity(model.pinned ? 0.35 : 0.14), lineWidth: 1)
-            HorseView(silk: lead.map { Palette.silk($0.service) } ?? Palette.inkMuted,
-                      // a chat waiting on you has arrived: its horse stands at the bulb
-                      galloping: model.yourTurn == nil && model.running > 0, reduceMotion: model.reduceMotion)
-                .frame(width: 38, height: 26)
-                .offset(x: model.yourTurn != nil ? -4 : 0, y: 1)
+            Capsule().fill(Color.black)
+            Capsule().strokeBorder(Color.white.opacity(model.pinned ? 0.35 : 0.14), lineWidth: 1)
+            HStack(spacing: 0) {
+                VStack(spacing: 2) {
+                    HorseView(silk: lead.map { Palette.silk($0.service) } ?? Palette.inkMuted,
+                              galloping: model.running > 0, reduceMotion: model.reduceMotion)
+                        .frame(width: 38, height: 26)
+                    // Reduce Motion: the horse can't gallop, so three silk ticks say "running".
+                    if model.reduceMotion && model.running > 0 { RunningTicks(lanes: model.working) }
+                }
+                .frame(width: Self.size)
                 .opacity(model.rows.isEmpty ? 0.55 : 1)
-            if model.yourTurn != nil {
-                BulbView().frame(width: 9, height: 9).offset(x: 17, y: 4)
+                if model.wide {
+                    HStack(spacing: 5) {
+                        BulbView().frame(width: 10, height: 10)
+                        Text("\(model.waiting)")
+                            .font(Fonts.wordmark(17))
+                            .foregroundStyle(Palette.ink)
+                            .monospacedDigit()
+                    }
+                    .frame(width: Self.extra, alignment: .leading)
+                    .offset(x: -6)
+                }
             }
-            PulseRing(token: model.pulse, shape: Circle())
+            PulseRing(token: model.pulse, shape: Capsule())
         }
-        .frame(width: Self.size, height: Self.size)
+        .frame(width: Self.size + (model.wide ? Self.extra : 0), height: Self.size)
         .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
-        .frame(width: Self.size + 16, height: Self.size + 16)
+        .frame(width: Self.size + 16 + (model.wide ? Self.extra : 0), height: Self.size + 16)
         .accessibilityElement()
         .accessibilityLabel(model.spoken)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Three short ticks in the silks of the working chats: "running" without motion.
+struct RunningTicks: View {
+    let lanes: [Lane]
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<3, id: \.self) { i in
+                Capsule().fill(lanes.isEmpty ? Palette.inkMuted : Palette.silk(lanes[i % lanes.count].service))
+                    .frame(width: 6, height: 2)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -121,6 +159,7 @@ final class LauncherController {
         model = LauncherModel(hub: hub)
         button = ButtonPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         host = ButtonHost(rootView: LauncherButton(model: model))
+        host.sizingOptions = []   // the controller sizes the panel (fitWidth), so the pill can grow to the left
         button.isFloatingPanel = true
         button.level = .floating
         button.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
@@ -144,13 +183,16 @@ final class LauncherController {
             if !hub.muted { bell.ring() }
         }
         hub.onConnect = { [weak self] in self?.lawn.reload() }
-        hub.objectWillChange.sink { [weak self] in self?.model.objectWillChange.send() }.store(in: &bag)
+        hub.objectWillChange.sink { [weak self] in
+            self?.model.objectWillChange.send()
+            DispatchQueue.main.async { self?.fitWidth() }   // after the change lands
+        }.store(in: &bag)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.keepOnScreen(); self?.placeLawn() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+            MainActor.assumeIsolated { self?.model.reduceMotion = LauncherModel.systemReduceMotion }
         }
         if forced == "open" { model.pinned = true; showLawn() }
         timer = Timer.scheduledTimer(withTimeInterval: 1 / 15, repeats: true) { [weak self] _ in
@@ -169,8 +211,25 @@ final class LauncherController {
         return NSPoint(x: v.maxX - side - 16, y: v.minY + 16)   // bottom-right corner
     }
 
+    /// Saves where the round button sits, even while it's a pill.
     private func saveOrigin() {
-        UserDefaults.standard.set([Double(button.frame.minX), Double(button.frame.minY)], forKey: Self.originKey)
+        let x = growsLeft && button.frame.width > side ? button.frame.maxX - side : button.frame.minX
+        UserDefaults.standard.set([Double(x), Double(button.frame.minY)], forKey: Self.originKey)
+    }
+
+    /// The pill grows toward the middle of the screen, so a button in the right half grows to the left.
+    private var growsLeft: Bool { button.frame.midX > screen.visibleFrame.midX }
+
+    /// Round when nobody's waiting, a pill while a chat is your turn.
+    private func fitWidth() {
+        let w = side + (model.wide ? LauncherButton.extra : 0)
+        guard button.frame.width != w else { return }
+        var f = button.frame
+        if growsLeft { f.origin.x = f.maxX - w }
+        f.size.width = w
+        button.setFrame(f, display: true)
+        if !dragging { keepOnScreen() }
+        placeLawn()
     }
 
     private var screen: NSScreen {

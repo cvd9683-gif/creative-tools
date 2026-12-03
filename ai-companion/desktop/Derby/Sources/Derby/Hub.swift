@@ -5,7 +5,8 @@ import Foundation
 /// follows its event stream, and can send End / mark seen (the window does this itself through the page).
 @MainActor
 final class Hub: ObservableObject {
-    static let port = 47800
+    /// DERBY_PORT runs against a second hub (tests and screenshots without touching the real session).
+    static let port = Int(ProcessInfo.processInfo.environment["DERBY_PORT"] ?? "") ?? 47800
     static let base = URL(string: "http://127.0.0.1:\(port)")!
 
     @Published private(set) var lanes: [Lane] = []
