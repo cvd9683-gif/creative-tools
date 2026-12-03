@@ -14,7 +14,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 ## Derby for Mac (Tue Dec 8)
 
 ### Must
-1. **The island:** a black island at the notch with horses in silk colors and Derby's look. It drops down into the dropdown described in item 2. The rows follow these rules:
+1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). Hovering it opens the dropdown described in item 2; End and receipts open the full Derby window. The rows follow these rules:
    - A chat gets a row only once you send a message in it.
    - It stays until the end of the day (4 am), then leaves and its receipt waits.
 2. **Dropdown, Agent Huddle style:**
