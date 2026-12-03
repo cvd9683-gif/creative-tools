@@ -14,7 +14,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 ## Derby for Mac (Tue Dec 8)
 
 ### Must
-1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). **Clicking** it opens and closes the dropdown described in item 2 (not hover: hover was hard to use, Cathy Dec 3); End and receipts open the full Derby window. The rows follow these rules:
+1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). **Clicking** it opens and closes the dropdown described in item 2 (not hover: hover was hard to use, Cathy Dec 3); End and Handoff open as sheets inside the dropdown (one window, Dec 3). The rows follow these rules:
    - A chat gets a row only once you send a message in it.
    - It stays until the end of the day (4 am), then leaves quietly into its project. Nothing prints. (Hub does this since Dec 3.)
    - **Receipts show only when Cathy ends something:** End on a row, or End session. A chat that ends on its own (tab closed, Claude Code quit) never pops a receipt.
@@ -88,4 +88,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 ## Still to confirm with Cathy
 
-- **Projects lite for Tue Dec 8:** each row belongs to a project (Claude Code by folder; other chats asked once). Handoffs are saved to the project. Next time, Derby offers the last handoff: injected into Claude Code at start (her choice), or "Copy handoff" for web chats. If this goes in, Allow / Deny moves to "should".
+- **One look for every screen:** carnival, calm black, or mix (mockups in `design/looks/`).
+- **Your-turn dot:** fully yellow, or its silk color with a yellow glow.
+
+Projects and Allow / Deny are both musts for Tue Dec 8 (Cathy, Dec 3).
