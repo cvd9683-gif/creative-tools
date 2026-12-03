@@ -105,6 +105,12 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 2. End on any row shows its receipt in the full lawn window (WKWebView of the hub page).
 3. Give the island Derby's look: the horse drawing from `design/`, silk colors, the yellow finish bulb, and Big Shoulders and Atkinson Hyperlegible fonts, all inside the black island.
 
+**6.2b Horse button says two things at once (Cathy, Dec 3 video).** Today `LauncherButton` stops the horse whenever any chat is your turn, so with 1 waiting and 2 running it shows a still horse and a tiny dot. Cathy read that as "nothing is running". Split the two signals:
+- **Horse = the AI.** Gallops while any chat is working, even if another one is waiting on you. Stands only when nothing is working. Dimmed when there are no rows.
+- **Bulb = you.** When any chat is your turn, the button grows into a short pill: horse on the left, a lit yellow bulb with the number waiting on the right (e.g. "1"). One pulse when it lights, the bell once. Back to the circle when nobody's waiting.
+- Reduce Motion: no gallop; show a small static "running" mark instead (three silk-colored ticks) so running still reads.
+- Keep the VoiceOver label (`model.spoken`) matching: "2 running, 1 your turn".
+
 **6.3 Island dropdown, Agent Huddle style:**
 - **Each row:** a horse in its silk color with a small status badge (running / your turn / needs you), the chat name, the current step from the hooks, and on the right a jump-to arrow and ✕. ✕ is End: the row slides out and its receipt waits.
 - **Click a row:** it expands to Claude's to-do list from the TodoWrite tool in the hook payload. Filled check for done, hollow circle for pending. No count on the row, no progress bar, no live terminal output.
