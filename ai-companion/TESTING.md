@@ -130,6 +130,20 @@ Sensors decided with Cathy: Claude Code → hooks; browser chats (ChatGPT in Arc
 - Quitting with a signal (not the menu) leaves the app's own hub running. Menu Quit stops it (Nov 30). Unchanged.
 - **Not yet checked:** a real click on the button, the first-run panel on a Mac that has never run Derby (Cathy's copy will show it once on next launch).
 
+## 2i. Dropdown, Agent Huddle style (Dec 3, handoff 6.3, Mac side)
+
+- Click the horse button → a black dropdown beside it. One row per chat:
+  - horse in its silks (gallops while working), with a bulb badge on your turn or needs permission
+  - name, with " · Terminal" dropped because the icon says it
+  - where-it-lives icon and status: current step from the hooks, "Your turn", "Needs permission", or "Waiting for your next prompt"
+  - ↗ jump-to and ✕ End
+- Footer: the "Can't read N chats" line when there are any, and Open full Derby.
+- ✕ ends the chat and opens the full window, where its receipt prints.
+- Clicking a row opens Claude's to-do list (filled check = done, hollow = not yet, current item bold); the panel re-fits. A permission row gets a yellow border with the command and Allow / Deny / Open in Terminal.
+- Checked by window capture against a test hub (`DERBY_PORT=47899`): a working row ("Editing files", 4 to-dos open), a your-turn row, a needs-permission row. `todos` and `permission` were written into the test session file by hand; **the hub doesn't produce them yet** (spec in the handoff, 6.3 status).
+- Opening the dropdown puts away the first-run note (same spot). The note shows again on the next launch until Not now or Done.
+- **Not yet checked:** real clicks (row, ↗, ✕, Allow / Deny), End → receipt on screen, Reduce Motion in the dropdown, more than six rows (it scrolls past 420 pt).
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

@@ -137,6 +137,24 @@ final class Hub: ObservableObject {
 
     func end(_ lane: Lane) { act("end", [lane.id]) }
 
+    /// Answers a Claude Code permission prompt from the dropdown. Hub side not built yet (handoff 6.3 hub spec):
+    /// until it is, lanes never carry `permission`, so this is never called.
+    func answer(_ lane: Lane, _ decision: String) {
+        guard let p = lane.permission else { return }
+        var req = URLRequest(url: Self.base.appendingPathComponent("api/permission"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        if let token = Self.macToken { req.setValue(token, forHTTPHeaderField: "x-derby-mac") }
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": p.id, "decision": decision])
+        URLSession.shared.dataTask(with: req).resume()
+    }
+
+    /// Only the Mac app may answer permissions: it reads a secret the hub writes to ~/.derby/mac-token (mode 600).
+    static var macToken: String? {
+        let f = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".derby/mac-token")
+        return (try? String(contentsOf: f, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Brings the chat's app forward. Derby never clicks or types in it; it only switches to it.
     func open(_ lane: Lane) {
         if lane.isYourTurn { act("seen", [lane.id]) }

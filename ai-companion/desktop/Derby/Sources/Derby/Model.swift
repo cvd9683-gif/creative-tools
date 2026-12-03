@@ -17,6 +17,18 @@ struct Lane: Decodable, Identifiable, Equatable {
     let baseSent: Int?
     let turns: [Turn]?
     struct Turn: Decodable, Equatable {}
+    /// What Claude is doing now, from the hooks ("Editing files", "Running a command"). The last one not done is current.
+    let steps: [Step]?
+    struct Step: Decodable, Equatable { let label: String; let done: Bool? }
+    /// Claude's to-do list (TodoWrite in the hook payload). Hub side not built yet: see handoff 6.3 hub spec.
+    let todos: [Todo]?
+    struct Todo: Decodable, Equatable, Hashable { let content: String; let status: String; let activeForm: String? }
+    /// A Claude Code permission prompt waiting for Allow / Deny. Hub side not built yet: see handoff 6.3 hub spec.
+    let permission: Permission?
+    struct Permission: Decodable, Equatable { let id: String; let tool: String?; let detail: String? }
+
+    var currentStep: String? { (steps?.last(where: { $0.done != true }) ?? steps?.last)?.label }
+    var needsPermission: Bool { permission != nil }
 
     var label: String { (task?.isEmpty == false ? task! : "Chat") }
     var isWorking: Bool { state == "working" }

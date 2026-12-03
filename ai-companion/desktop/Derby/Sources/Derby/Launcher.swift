@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Derby for Mac's presence on screen: a small black horse button you can drag anywhere. It says two things at once:
 /// the horse is the AI (gallops while any chat works), the bulb is you (the button grows into a pill with a lit bulb
-/// and the number of chats waiting on you). Click it to open or close the full Derby window beside it.
+/// and the number of chats waiting on you). Click it to open or close the dropdown of chats beside it; End and
+/// "Open full Derby" open the full Derby window (receipts live there).
 @MainActor
 final class LauncherModel: ObservableObject {
     @Published var pulse = 0
@@ -21,6 +22,7 @@ final class LauncherModel: ObservableObject {
     var working: [Lane] { rows.filter(\.isWorking) }
     var running: Int { working.count }
     var waiting: Int { rows.filter(\.isYourTurn).count }
+    var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
     /// Horse = the AI: it wears the silks of a working chat if there is one.
     var lead: Lane? { working.first ?? rows.first(where: \.isYourTurn) ?? rows.first }
     /// Bulb = you: the button is a pill while any chat waits on you.
@@ -148,14 +150,20 @@ final class LauncherController {
     private let host: ButtonHost
     private var dragging = false
     private var firstRun: FirstRunPanel?
+    private let dropdown: DropdownModel
+    private let dropPanel: FirstRunPanel
+    private let dropHost: DropdownHost
     private var bag: Set<AnyCancellable> = []
-    /// DERBY_FORCE=open opens the window at launch (screenshots, design review).
+    /// DERBY_FORCE=open | dropdown | dropdown-todos opens that at launch (screenshots, design review).
     private let forced = ProcessInfo.processInfo.environment["DERBY_FORCE"]
     private static let originKey = "buttonOrigin"
     private var side: CGFloat { LauncherButton.size + 16 }
 
     init(hub: Hub, bell: Bell) {
         model = LauncherModel(hub: hub)
+        dropdown = DropdownModel(launcher: model)
+        dropHost = DropdownHost(rootView: DropdownView(model: dropdown))
+        dropPanel = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         button = ButtonPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         host = ButtonHost(rootView: LauncherButton(model: model))
         host.sizingOptions = []   // the controller sizes the panel (fitWidth), so the pill can grow to the left
@@ -172,7 +180,8 @@ final class LauncherController {
         button.orderFrontRegardless()
 
         host.onClick = { [weak self] in self?.toggle() }
-        host.onMove = { [weak self] in self?.dragging = true; self?.placeLawn() }
+        setUpDropdown(hub: hub)
+        host.onMove = { [weak self] in self?.dragging = true; self?.placeLawn(); self?.placeDropdown() }
         host.onDragEnd = { [weak self] in self?.dragging = false; self?.keepOnScreen(); self?.saveOrigin() }
         lawn.onHeight = { [weak self] in self?.placeLawn() }
 
@@ -184,7 +193,7 @@ final class LauncherController {
         hub.onConnect = { [weak self] in self?.lawn.reload() }
         hub.objectWillChange.sink { [weak self] in
             self?.model.objectWillChange.send()
-            DispatchQueue.main.async { self?.fitWidth() }   // after the change lands
+            DispatchQueue.main.async { self?.fitWidth(); self?.placeDropdown() }   // after the change lands
         }.store(in: &bag)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -194,6 +203,13 @@ final class LauncherController {
             MainActor.assumeIsolated { self?.model.reduceMotion = LauncherModel.systemReduceMotion }
         }
         if forced == "open" { showLawn() }
+        if forced?.hasPrefix("dropdown") == true {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self else { return }
+                if self.forced == "dropdown-todos" { self.dropdown.expanded = self.model.rows.first(where: { !($0.todos ?? []).isEmpty })?.id }
+                self.showDropdown()
+            }
+        }
         if FirstRunModel.shouldShow {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showFirstRun() }
         }
@@ -245,12 +261,14 @@ final class LauncherController {
     }
 
     /// The window opens beside the button, toward the middle of the screen, and stays on screen.
-    private func lawnFrame() -> NSRect {
+    private func lawnFrame() -> NSRect { besideButton(width: LawnWindow.width, height: lawn.contentHeight) }
+
+    /// A panel of this size beside the button, toward the middle of the screen, kept on screen.
+    private func besideButton(width w: CGFloat, height: CGFloat) -> NSRect {
         let v = screen.visibleFrame, b = button.frame.insetBy(dx: 8, dy: 8), gap: CGFloat = 10
-        let w = LawnWindow.width
         let roomAbove = v.maxY - b.maxY - gap, roomBelow = b.minY - v.minY - gap
         let above = b.midY < v.midY
-        let h = min(lawn.contentHeight, max(above ? roomAbove : roomBelow, 240))
+        let h = min(height, max(above ? roomAbove : roomBelow, 240))
         var x = b.midX > v.midX ? b.maxX - w : b.minX
         var y = above ? b.maxY + gap : b.minY - gap - h
         x = min(max(x, v.minX + 8), v.maxX - w - 8)
@@ -296,9 +314,53 @@ final class LauncherController {
         panel.orderFrontRegardless()
     }
 
-    /// Click, not hover (Cathy, Dec 3): the button opens the window and closes it again; nothing opens by itself.
-    private func toggle() { if lawn.isShown { hideLawn() } else { showLawn() } }
+    // MARK: dropdown
+
+    private func setUpDropdown(hub: Hub) {
+        let p = dropPanel
+        p.isFloatingPanel = true
+        p.level = .floating
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.backgroundColor = .clear
+        p.isOpaque = false
+        p.hasShadow = true
+        p.hidesOnDeactivate = false
+        p.isReleasedWhenClosed = false
+        p.contentView = dropHost
+        dropdown.onOpen = { lane in hub.open(lane) }
+        // End prints the receipt; it shows in the full window
+        dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.showFull() }
+        dropdown.onFull = { [weak self] in self?.showFull() }
+        dropdown.onAnswer = { lane, decision in hub.answer(lane, decision) }
+        dropdown.$expanded.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
+    }
+
+    private func placeDropdown() {
+        guard dropPanel.isVisible else { return }
+        let size = dropHost.fittingSize
+        dropPanel.setFrame(besideButton(width: DropdownView.width, height: size.height), display: true)
+    }
+
+    private func showDropdown() {
+        firstRun?.orderOut(nil); firstRun = nil   // the first-run note sits in the same spot; it'll show next launch
+        model.open = true
+        dropPanel.alphaValue = 1
+        dropPanel.orderFrontRegardless()
+        placeDropdown()
+    }
+    private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropPanel.orderOut(nil) }
+
+    /// The full Derby window (receipts, End session) replaces the dropdown.
+    private func showFull() { hideDropdown(); showLawn() }
+
+    /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again (or the full window, if
+    /// that's what's open). Nothing opens by itself.
+    private func toggle() {
+        if lawn.isShown { hideLawn() }
+        else if dropPanel.isVisible { hideDropdown() }
+        else { showDropdown() }
+    }
 
     /// From the menu bar: open the window.
-    func showPinned() { showLawn() }
+    func showPinned() { showFull() }
 }

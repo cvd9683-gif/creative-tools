@@ -105,13 +105,13 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 2. End on any row shows its receipt in the full lawn window (WKWebView of the hub page).
 3. Give the island Derby's look: the horse drawing from `design/`, silk colors, the yellow finish bulb, and Big Shoulders and Atkinson Hyperlegible fonts, all inside the black island.
 
-**6.2b Horse button says two things at once (Cathy, Dec 3 video).** Today `LauncherButton` stops the horse whenever any chat is your turn, so with 1 waiting and 2 running it shows a still horse and a tiny dot. Cathy read that as "nothing is running". Split the two signals:
+**6.2b Horse button says two things at once (Cathy, Dec 3 video).** **Done Dec 3 (Mac session, `999410a`, TESTING §2g).** Today `LauncherButton` stops the horse whenever any chat is your turn, so with 1 waiting and 2 running it shows a still horse and a tiny dot. Cathy read that as "nothing is running". Split the two signals:
 - **Horse = the AI.** Gallops while any chat is working, even if another one is waiting on you. Stands only when nothing is working. Dimmed when there are no rows.
 - **Bulb = you.** When any chat is your turn, the button grows into a short pill: horse on the left, a lit yellow bulb with the number waiting on the right (e.g. "1"). One pulse when it lights, the bell once. Back to the circle when nobody's waiting.
 - Reduce Motion: no gallop; show a small static "running" mark instead (three silk-colored ticks) so running still reads.
 - Keep the VoiceOver label (`model.spoken`) matching: "2 running, 1 your turn".
 
-**6.2c Cathy's Dec 3 asks (video 1:45 pm).** Everything in SCOPE.md "Must" is due Tue Dec 8, Allow / Deny and projects included.
+**6.2c Cathy's Dec 3 asks (video 1:45 pm).** **Done Dec 3 except Projects (Mac session, `402a2dc`, TESTING §2h).** Everything in SCOPE.md "Must" is due Tue Dec 8, Allow / Deny and projects included.
 - **Click, not hover.** Clicking the horse button opens and closes the Derby window; nothing opens on hover. Click a row to expand it.
 - **Receipts only when Cathy ends something** (End on a row, or End session). The hub now puts each day away at 4 am (`Session.rollover`, cloud session). That also cleared the old Nov 25 receipt she saw.
 - **Bundle Node in Derby.app** (`build.sh`): copy the `node` binary she builds with, plus `hub/`, `api/`, `extension/shared/` and `node_modules/@anthropic-ai/sdk`, into `Contents/Resources`, and start the hub with that `node`. Then nobody needs Node installed. Check it runs from a copy of the app on the Desktop with nvm's Node off the PATH.
@@ -130,6 +130,18 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
   - The hub endpoint that answers permissions must accept requests from the Mac app only.
 - **Inline question answers:** check first whether hooks can answer Claude's questions. Report back; don't build yet.
 - Keep everything else calm: no extra text, one idea per state.
+
+**6.3 status (Mac session, Dec 3):** the dropdown is built in `desktop/Derby/Sources/Derby/Dropdown.swift` (TESTING §2i). Click the button → dropdown; End or "Open full Derby" → the full window with the receipt. It already draws `lane.todos` and `lane.permission` when the hub sends them. **The hub side is the cloud session's (`hub/`)** and is specified here, checked against the Claude Code hooks docs (code.claude.com/docs/en/hooks):
+
+- **To-do list → `lane.todos`:** `[{ content, status: "pending" | "in_progress" | "completed", activeForm? }]`, replaced whole on each update. The docs don't give TodoWrite's `tool_input` shape, and newer Claude Code may use TaskCreate / TaskUpdate instead. **Log one real PreToolUse payload for each first**, then map it.
+- **Permission hook:** add a `PermissionRequest` entry to `install-claude-code-hooks.mjs`, **without `async`** (an async hook can't decide), with a `timeout` of about 120 s. The hook POSTs the payload to the hub and waits for the answer, then prints:
+  `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`, or `"behavior":"deny"` with a `message` such as "Denied from Derby".
+  With no answer it prints nothing and exits 0. The docs don't say what Claude Code does then. **Test that it falls back to the normal Terminal prompt before shipping**, and test what happens when Cathy answers in Terminal while the hook is still waiting (also undocumented).
+- **While the hook waits:** the hub sets `lane.permission = { id, tool, detail }`, where `detail` is the Bash command or the file path, never file contents. It clears it on answer, on timeout, or on the next PostToolUse or Stop for that session (answered in Terminal).
+- **`POST /api/permission {id, decision}`, from the Mac app only:** at start, the hub writes a random token to `~/.derby/mac-token` (mode 600). The route requires header `x-derby-mac: <token>` and refuses any `Origin` (extension, page). It is never forwarded to the relay or the phone. `Hub.answer` in the Mac app already sends this.
+- **Hook command without Node installed:** the installer writes `node "…/claude-code-hook.mjs"`. Use `process.execPath` so the hook runs with the Node that ran the installer (the packed one when it comes from Derby.app).
+- **Jump to the Terminal tab:** the hook can record its TTY (`ps -o tty= -p <parent pid>`) as `lane.tty`. The Mac app would then use AppleScript to select that Terminal tab. **That triggers macOS's Automation permission prompt (a Mac privacy setting), so ask Cathy first.** For now, ↗ only brings Terminal forward.
+- **Answering Claude's questions (check only, not in this version):** possible. A synchronous PreToolUse hook on `AskUserQuestion` returns `permissionDecision: "allow"` plus `updatedInput` holding the questions and `answers: { "<question>": "<option label>" }`.
 
 **6.4 ChatGPT reader.** Selectors fixed from Cathy's snippet (cloud session, Dec 3; see TESTING.md). Reload the extension and the ChatGPT tabs in Arc, check a chat at rest and while working, then test the background-tab delay: does ChatGPT finishing get caught when its Arc tab has been in the background for 5+ minutes?
 
