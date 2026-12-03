@@ -4,7 +4,7 @@ For the Claude Code session on Cathy's Mac. Format: Cathy's six-point handoff.
 
 **Start here:** read this file, then `../CLAUDE.md`, `../desktop/HANDOFF.md` (the original Mac brief), `../hub/README.md` and `../TESTING.md`. Check the current files before changing anything, then continue from **6. Next steps**.
 
-Deadlines: class test **Dec 5**. Web Tools final (Derby for Mac) **Dec 8**. Mobile final (Derby for iPhone) **next week**. Keep the web demo and the browser extension working the whole time as the fallback.
+Deadlines and the agreed must / should / not-now lists: **`../SCOPE.md`**. Mac final Tue Dec 8, iPhone final Thu Dec 10. Keep the web demo and the browser extension working the whole time as the fallback.
 
 ---
 
