@@ -221,7 +221,18 @@ The horse button no longer grows. It's always one pill (86 × 52 pt, panel 102 �
 
 **Quitting:**
 - Right-click or Control-click the button opens a menu: Open Derby, Settings (Connect Claude Code, Follow the Claude app, Start Claude Code with the project's last handoff, Start at login), and Quit Derby.
-- ⌘Q quits Derby only while a Derby window has the keyboard. **Not checked yet** (window capture can't click): the right-click menu and ⌘Q.
+- ⌘Q quits Derby only while a Derby window has the keyboard. Cathy found it never did: clicking the pill didn't give Derby the keyboard. **Fixed:** a pill click or Open Derby makes the dropdown key, a click inside it does too, and Esc closes it. A permission prompt opening by itself doesn't.
+- **Checked Dec 3** on a test copy (47898). Keys were sent only to Derby's process (`CGEvent.postToPid`), so nothing could reach Terminal. The pill click was simulated with `DERBY_FORCE=click`, which runs the same code.
+  - No click, then ⌘Q: Derby keeps running (no key window).
+  - Click, then ⌘Q: Derby quits.
+  - Click, then Esc: the dropdown closes and Derby keeps running. A ⌘Q after that doesn't quit it (keyboard released).
+  - A permission request opened its lane by itself: the front app stayed the same (the Claude app), and ⌘Q to Derby didn't quit it.
+  - Terminal kept running throughout.
+- **Still for Cathy:**
+  - Click the real pill and press ⌘Q.
+  - Type in Terminal while a permission prompt opens.
+  - Check that typing goes back to Terminal after Esc.
+  - Try the right-click menu.
 
 **One copy:** a lock file per hub port. Checked Dec 3 with two test copies on 47898: the second one quit right away, and the first one opened its dropdown.
 

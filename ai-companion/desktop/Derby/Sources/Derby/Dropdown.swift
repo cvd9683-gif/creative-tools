@@ -355,4 +355,10 @@ private struct Footer: View {
 /// Clicks land on the first try even though the panel never activates Derby; hover works without focus.
 final class DropdownHost: NSHostingView<DropdownView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    /// A click inside the dropdown gives Derby the keyboard (for ⌘Q and Esc). The panel is non-activating,
+    /// so the app you were in stays in front and gets the keyboard back when the dropdown closes.
+    override func mouseDown(with e: NSEvent) {
+        if window?.isKeyWindow == false { window?.makeKey() }
+        super.mouseDown(with: e)
+    }
 }

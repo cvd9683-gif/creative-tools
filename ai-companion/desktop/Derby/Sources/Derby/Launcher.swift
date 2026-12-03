@@ -232,6 +232,11 @@ final class LauncherController {
 
         host.onClick = { [weak self] in self?.toggle() }
         setUpDropdown(hub: hub)
+        // Esc closes the dropdown while it has the keyboard
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self, e.keyCode == 53, self.dropPanel.isKeyWindow else { return e }
+            self.hideDropdown(); return nil
+        }
         host.onMove = { [weak self] in self?.dragging = true; self?.placeDropdown() }
         host.onDragEnd = { [weak self] in self?.dragging = false; self?.keepOnScreen(); self?.saveOrigin() }
 
@@ -252,6 +257,8 @@ final class LauncherController {
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.model.reduceMotion = LauncherModel.systemReduceMotion }
         }
+        // DERBY_FORCE=click: the same as clicking the pill once, 3 s after launch (keyboard tests)
+        if forced == "click" { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.toggle() } }
         if forced?.hasPrefix("dropdown") == true {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 guard let self else { return }
@@ -388,11 +395,14 @@ final class LauncherController {
         dropHost.frame = NSRect(origin: .zero, size: f.size)
     }
 
-    private func showDropdown() {
+    /// `takeKeyboard`: only when you opened it yourself (pill click, menu), so ⌘Q and Esc reach Derby. Never for a
+    /// permission prompt opening by itself: that must not take your typing.
+    private func showDropdown(takeKeyboard: Bool = false) {
         firstRun?.orderOut(nil); firstRun = nil   // the first-run note sits in the same spot; it'll show next launch
         model.open = true
         dropPanel.alphaValue = 1
         dropPanel.orderFrontRegardless()
+        if takeKeyboard { dropPanel.makeKey() }
         placeDropdown()
     }
     private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropdown.sheet = nil; dropPanel.orderOut(nil) }
@@ -424,7 +434,7 @@ final class LauncherController {
 
     /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again. Nothing opens by itself
     /// except a permission prompt.
-    private func toggle() { if dropPanel.isVisible { hideDropdown() } else { showDropdown() } }
+    private func toggle() { if dropPanel.isVisible { hideDropdown() } else { showDropdown(takeKeyboard: true) } }
 
     var contextMenu: (() -> NSMenu)? {
         get { host.contextMenu }
@@ -432,5 +442,5 @@ final class LauncherController {
     }
 
     /// From the menu bar: open Derby.
-    func showPinned() { showDropdown() }
+    func showPinned() { showDropdown(takeKeyboard: true) }
 }
