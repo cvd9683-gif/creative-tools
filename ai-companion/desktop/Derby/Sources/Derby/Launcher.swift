@@ -97,7 +97,7 @@ final class ButtonHost: NSHostingView<LauncherButton> {
 struct LauncherButton: View {
     @ObservedObject var model: LauncherModel
     static let size: CGFloat = 52
-    static let width: CGFloat = 86
+    static let width: CGFloat = 124
     static let maxTracks = 4
 
     var body: some View {
@@ -107,20 +107,23 @@ struct LauncherButton: View {
             Capsule().strokeBorder(Color.white.opacity(model.open ? 0.35 : 0.14), lineWidth: 1)
             // Redraw smoothly while something works; otherwise nothing moves.
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: model.reduceMotion || model.running == 0)) { ctx in
-                Race(lanes: shown, isAway: model.isAway, now: ctx.date, reduceMotion: model.reduceMotion)
+                RimRace(lanes: shown, isAway: model.isAway, now: ctx.date, reduceMotion: model.reduceMotion)
             }
-            .padding(.horizontal, 16)
+            // Derby's horse in the middle, Claude-red silks: gallops while any chat works (design/pill option E)
+            HorseView(silk: Color(hex: 0xE2412D), galloping: model.running > 0, reduceMotion: model.reduceMotion)
+                .frame(width: 37, height: 25)
+                .offset(y: -2)
             if model.rows.count > shown.count {
                 Text("+\(model.rows.count - shown.count)")
                     .font(Fonts.label(9).weight(.bold))
-                    .foregroundStyle(Palette.inkMuted)
+                    .foregroundStyle(Color.white.opacity(0.6))
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 3)
+                    .padding(.trailing, 13)
             }
             PulseRing(token: model.pulse, shape: Capsule())
         }
         .frame(width: Self.width, height: Self.size)
-        .opacity(model.rows.isEmpty ? 0.5 : 1)   // no chats: the whole pill dims, with one faint track
+        .opacity(model.rows.isEmpty ? 0.5 : 1)   // no chats: the whole pill dims, with the faint rim and a still horse
         .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
         .frame(width: Self.width + 16, height: Self.size + 16)
         .accessibilityElement()
@@ -129,44 +132,72 @@ struct LauncherButton: View {
     }
 }
 
-/// The tracks and dots inside the pill.
-private struct Race: View {
+/// "The rim is the track" (Cathy chose option E, Dec 4; design/pill/pill-options.html). A rounded-rect path 3 px
+/// inside the pill's edge; each chat is a short streak in its silk running clockwise, finishing at the top right
+/// where the top straight ends. Drawn in the mockup's 124 × 52 units.
+private struct RimRace: View {
     let lanes: [Lane]
     let isAway: (Lane) -> Bool
     let now: Date
     let reduceMotion: Bool
-    static let dot: CGFloat = 6
+
+    /// M26 3 H98 A23 23 0 0 1 98 49 H26 A23 23 0 0 1 26 3 Z
+    static let rim: Path = {
+        var p = Path()
+        p.move(to: CGPoint(x: 26, y: 3))
+        p.addLine(to: CGPoint(x: 98, y: 3))
+        p.addArc(center: CGPoint(x: 98, y: 26), radius: 23, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+        p.addLine(to: CGPoint(x: 26, y: 49))
+        p.addArc(center: CGPoint(x: 26, y: 26), radius: 23, startAngle: .degrees(90), endAngle: .degrees(270), clockwise: false)
+        p.closeSubpath()
+        return p
+    }()
+    static let length: CGFloat = 2 * 72 + .pi * 46
+    static let finish: CGFloat = 72          // distance along the rim where the top straight ends
+    static let bulb = Color(hex: 0xF5C400)
 
     var body: some View {
-        GeometryReader { geo in
-            let n = max(lanes.count, 1), gap: CGFloat = 9
-            let top = (geo.size.height - CGFloat(n - 1) * gap) / 2
-            let start = Self.dot / 2, end = geo.size.width - Self.dot / 2
-            ZStack(alignment: .topLeading) {
-                ForEach(0..<n, id: \.self) { i in
-                    Rectangle().fill(Color.white.opacity(0.2))
-                        .frame(width: geo.size.width, height: 1)
-                        .position(x: geo.size.width / 2, y: top + CGFloat(i) * gap)
+        Canvas { ctx, size in
+            ctx.scaleBy(x: size.width / LauncherButton.width, y: size.height / LauncherButton.size)
+            ctx.stroke(Self.rim, with: .color(.white.opacity(0.14)), lineWidth: 1.2)
+            var turnIndex = 0
+            for lane in lanes {
+                let away = isAway(lane)
+                let turn = (lane.isYourTurn || lane.needsPermission) && !away
+                if turn {
+                    // several at the finish: lined up backwards along the top straight, 10 px each with 3 px gaps
+                    let end = Self.finish - CGFloat(turnIndex) * 13
+                    turnIndex += 1
+                    let seg = Self.segment(end: end, len: 10)
+                    ctx.drawLayer { g in
+                        g.addFilter(.shadow(color: Self.bulb.opacity(0.9), radius: 3))
+                        g.stroke(seg, with: .color(Self.bulb), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    }
+                    continue
                 }
-                ForEach(Array(lanes.enumerated()), id: \.element.id) { i, lane in
-                    let away = isAway(lane)
-                    let turn = (lane.isYourTurn || lane.needsPermission) && !away
-                    Circle()
-                        .fill(turn ? Palette.bulb : Palette.silk(lane.service))
-                        .frame(width: Self.dot, height: Self.dot)
-                        .shadow(color: turn ? Palette.bulb.opacity(0.9) : .clear, radius: 3)
-                        .opacity(away ? 0.45 : 1)
-                        .position(x: start + (end - start) * fraction(lane, turn: turn, away: away), y: top + CGFloat(i) * gap)
-                }
+                let f = fraction(lane, away: away)
+                let seg = Self.segment(end: Self.finish + f * Self.length, len: 14)
+                let alpha = away ? 0.45 : lane.isWorking ? 1 : 0.35   // idle chats wait at the start, dimmed
+                ctx.stroke(seg, with: .color(Palette.silk(lane.service).opacity(alpha)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
             }
         }
         .accessibilityHidden(true)
     }
 
-    /// 0 = the left end, 1 = the right end. Working glides by time since the reply started and never reaches the
-    /// end (the lanes' curve: up to 82% of the way, slowing down). Reduce Motion: it jumps to the middle instead.
-    private func fraction(_ l: Lane, turn: Bool, away: Bool) -> CGFloat {
-        if turn { return 1 }
+    /// The piece of rim of length `len` ending at distance `end` (wraps past the path's start).
+    static func segment(end: CGFloat, len: CGFloat) -> Path {
+        let L = length
+        var e = end.truncatingRemainder(dividingBy: L); if e <= 0 { e += L }
+        let s = e - len
+        if s >= 0 { return rim.trimmedPath(from: s / L, to: e / L) }
+        var p = rim.trimmedPath(from: (s + L) / L, to: 1)
+        p.addPath(rim.trimmedPath(from: 0, to: e / L))
+        return p
+    }
+
+    /// How far round the rim: by time since the reply started, never progress, and never all the way
+    /// (0.82 · (1 − e^(−s/50))). Idle and can't-see chats stay at the start. Reduce Motion: halfway, still.
+    private func fraction(_ l: Lane, away: Bool) -> CGFloat {
         guard l.isWorking, !away else { return 0 }
         if reduceMotion { return 0.5 }
         let s = l.replyStartedAt.map { max(0, now.timeIntervalSince1970 - $0 / 1000) } ?? 0

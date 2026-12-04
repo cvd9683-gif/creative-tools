@@ -96,9 +96,10 @@ enum Palette {
     static let track = Color.white.opacity(0.14)
     static func silk(_ service: String) -> Color {
         switch service {
-        case "claude": return Color(hex: 0xFF7A63)
-        case "chatgpt": return Color(hex: 0x9B93FF)
-        case "gemini": return Color(hex: 0xF2B705)
+        // the pill's silks on black (design/pill/pill-options.html, option E)
+        case "claude": return Color(hex: 0xE2412D)
+        case "chatgpt": return Color(hex: 0x3346B8)
+        case "gemini": return Color(hex: 0xF5C400)
         case "grok": return Color(hex: 0xF3EEE2)
         default: return Color(hex: 0xFF6FB5)
         }

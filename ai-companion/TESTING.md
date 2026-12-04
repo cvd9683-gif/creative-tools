@@ -323,6 +323,26 @@ Cathy: "This tool would be dumb if everything had to exist on one desktop." The 
   - **Nearly as frozen as without flags (0).** Caveat: no bot's state is known to have changed while it was away, so "a label changed off-desktop" hasn't been tested directly. So far the flags don't look like enough for Grok Bot.
 - **Earlier note:** relaunched at 20:55 with the three flags. They reached the main process, and a renderer shows `--disable-background-timer-throttling`. The same watch is waiting for its window.
 
+## 2s. Pill option E, "the rim is the track" (Cathy chose it Dec 4)
+
+Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`LauncherButton` + `RimRace`), replacing the dots-on-lines race.
+- **The pill:**
+  - 124 × 52, with the same border and shadow as before.
+  - The horse (`HorseView`, 37 × 25, Claude-red E2412D silks, no cast shadow) sits in the centre. It gallops while any chat works and stays still otherwise, and always still with Reduce Motion.
+- **The track:**
+  - The rim is the mockup's path, M26 3 H98 A23 23 0 0 1 98 49 H26 A23 23 0 0 1 26 3 Z, in white at 14%, 1.2 px.
+  - Streaks are 2.4 px with round caps, 14 px long, and run clockwise. The finish is at distance 72, where the top straight ends.
+  - Each streak's position is 0.82 · (1 − e^(−s/50)) of a lap past the finish.
+  - Idle streaks wait at the finish at 35%. A chat Derby can't see right now waits there at 45% and doesn't move.
+  - Your turn: a 10 px, 3 px wide streak in bulb F5C400 with a soft glow. Several line up backwards along the top straight, 13 px apart. PulseRing is unchanged.
+  - Up to 4 chats, then +N. No chats: the pill is at 50%.
+- **Silks on black** (`Palette.silk`, used only by the pill) now match the mockup: Claude E2412D, ChatGPT 3346B8, Grok F3EEE2, Gemini F5C400.
+- **Screenshots (Dec 4):** `design/pill/pill-e-built.png` puts the mockup row on top and the built pill below, at the same 2× scale.
+  - The three states (1 working, 2 working + 1 your turn, nothing running) come from a test copy on test hub 47898 with made-up chats, which was removed afterwards.
+  - Matches the mockup.
+  - **Caveat:** the "1 working" frame comes from the first pass, before the silks changed, so its streak is the older salmon. The other two use the final colours.
+- **Not checked:** Reduce Motion, +N past 4 chats, and a can't-see chat, all on screen.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
