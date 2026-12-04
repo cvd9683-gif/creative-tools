@@ -316,7 +316,11 @@ Cathy: "This tool would be dumb if everything had to exist on one desktop." The 
   - Reads only sidebar button labels and posts `grok-app:<bot>` (service grok, surface app, title = the bot's name).
   - A bot gets a row only after its first Working. Working → working. Working gone → done, sent with `tabFocused` = no Unread activity: your turn if there's something new, otherwise idle, since you're looking at it. Unread activity gone → idle.
   - **Checked Dec 4, 21:25,** on a test hub (47898), run from Terminal (which has Accessibility), with Grok Bot on this desktop. A bot that started working on its own got one row, working and joined (sent 1, base 0). No idle bots were added. It was still working 4 min later.
-  - **Not checked yet:** working → your turn with one bell, opening the bot clearing your turn, and off-desktop with flags (run 2).
+  - **Not checked yet:** working → your turn with one bell, and opening the bot clearing your turn.
+- **With flags, run 2** (grabbed 21:15:46, 20 min, Grok Bot running with all three flags):
+  - **On this desktop:** 1,955 notifications in 184 samples.
+  - **Off-desktop** (five stretches, from about 30 s to 3 min): **2 notifications in 57 samples**, both TitleChanged, and the node count didn't move (344, then 364).
+  - **Nearly as frozen as without flags (0).** Caveat: no bot's state is known to have changed while it was away, so "a label changed off-desktop" hasn't been tested directly. So far the flags don't look like enough for Grok Bot.
 - **Earlier note:** relaunched at 20:55 with the three flags. They reached the main process, and a renderer shows `--disable-background-timer-throttling`. The same watch is waiting for its window.
 
 ## 3. Class test (Dec 5)
