@@ -87,5 +87,13 @@ ditto "$APP" /Applications/Derby.app
 # drop the build copy, so Spotlight and the Dock only know the one in /Applications
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" >/dev/null 2>&1 || true
 rm -rf "$APP"
-open /Applications/Derby.app
-echo "Installed /Applications/Derby.app and opened it"
+# Dec 4: one open, right after the old copy quit, came back fine but nothing started. Check, and try once more.
+running() { pgrep -qf "Applications/Derby.app/Contents/MacOS/Derby"; }
+for attempt in 1 2; do
+  open /Applications/Derby.app
+  for _ in $(seq 1 40); do running && break; sleep 0.25; done
+  running && break
+  sleep 1
+done
+if running; then echo "Installed /Applications/Derby.app and opened it"
+else echo "Installed /Applications/Derby.app, but it didn't open. Open it from Applications."; exit 1; fi
