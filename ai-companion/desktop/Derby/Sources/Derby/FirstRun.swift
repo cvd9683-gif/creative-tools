@@ -173,7 +173,7 @@ struct FirstRunView: View {
         .overlay(alignment: .top) { Awning() }
         .background(Carn.paper)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
         .onAppear { model.start() }
     }
 
@@ -216,7 +216,7 @@ struct FirstRunView: View {
             }
             HStack(spacing: 7) {
                 Image(systemName: model.connected ? "checkmark.circle.fill" : "circle.dotted")
-                    .font(.system(size: 13)).foregroundStyle(model.connected ? Carn.red : Carn.muted)
+                    .font(.system(size: 13)).foregroundStyle(model.connected ? Carn.redInk : Carn.muted)
                 Text(model.connected ? "Connected. Open a ChatGPT chat and its horse appears." : "Waiting for your browser…")
                     .font(Fonts.label(13, model.connected ? .bold : .regular))
                     .foregroundStyle(model.connected ? Carn.ink : Carn.muted)
@@ -233,7 +233,7 @@ struct FirstRunView: View {
 
     private func step<Content: View>(_ n: Int, _ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(n)").font(Fonts.wordmark(17)).foregroundStyle(Carn.red).frame(width: 12, alignment: .leading)
+            Text("\(n)").font(Fonts.wordmark(17)).foregroundStyle(Carn.redInk).frame(width: 12, alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -257,7 +257,7 @@ struct FirstRunView: View {
     }
     struct Link: ButtonStyle {
         func makeBody(configuration c: Configuration) -> some View {
-            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.red.opacity(c.isPressed ? 0.7 : 1))
+            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.redInk.opacity(c.isPressed ? 0.7 : 1))
                 .underline().padding(.vertical, 7)
         }
     }

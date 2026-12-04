@@ -117,7 +117,7 @@ struct SetupView: View {
         .overlay(alignment: .top) { Awning() }
         .background(Carn.paper)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
     }
 
     private func row(_ title: String, _ detail: String, on: Bool, busy: Bool = false, set: @escaping (Bool) -> Void) -> some View {
@@ -145,8 +145,8 @@ struct CarnSwitch: ToggleStyle {
         Button { c.isOn.toggle() } label: {
             ZStack(alignment: c.isOn ? .trailing : .leading) {
                 Capsule().fill(c.isOn ? Carn.turf : Carn.sunk)
-                    .overlay(Capsule().strokeBorder(Carn.ink, lineWidth: 2))
-                Circle().fill(Carn.raised).overlay(Circle().strokeBorder(Carn.ink, lineWidth: 2))
+                    .overlay(Capsule().strokeBorder(Carn.line, lineWidth: 2))
+                Circle().fill(Carn.raised).overlay(Circle().strokeBorder(Carn.line, lineWidth: 2))
                     .frame(width: 20, height: 20).padding(2)
             }
             .frame(width: 42, height: 24)

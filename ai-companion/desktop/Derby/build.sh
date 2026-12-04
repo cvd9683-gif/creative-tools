@@ -27,7 +27,9 @@ cp "$ICON_TMP/Derby.icns" "$APP/Contents/Resources/Derby.icns"
 cp "$(swift build -c release --show-bin-path)/Derby" "$APP/Contents/MacOS/Derby"
 # the lane riders: <service>-working.png and <service>-your-turn.png (design/riders/)
 mkdir -p "$APP/Contents/Resources/riders"
-for s in claude chatgpt grok gemini other; do cp "$ROOT/design/riders/$s-working.png" "$ROOT/design/riders/$s-your-turn.png" "$APP/Contents/Resources/riders/"; done
+for s in claude chatgpt grok gemini other; do
+  cp "$ROOT/design/riders/$s-your-turn.png" "$ROOT/design/riders/$s-gallop-"[1-4].png "$APP/Contents/Resources/riders/"
+done
 cp "$ROOT"/design/fonts/BigShoulders-Variable.woff2 "$ROOT"/design/fonts/AtkinsonHyperlegibleNext-Variable.woff2 "$APP/Contents/Resources/fonts/"
 
 # Pack Node and the hub into the app, so it runs without the repo or a Node install (handoff 6.2c).

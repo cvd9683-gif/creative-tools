@@ -80,6 +80,7 @@ struct HubState: Decodable {
     struct Inner: Decodable {
         let lanes: [Lane]
         let muted: Bool?
+        let held: [String]?   // chats that ended on their own (tab closed, Claude Code quit): receipts wait for End session
     }
     let state: Inner
     let projects: [ProjectRef]?

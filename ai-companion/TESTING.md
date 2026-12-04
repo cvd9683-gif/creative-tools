@@ -358,6 +358,23 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2x. Gallop frames, dark dropdown, closed-chats note, ticket badge, green icon (Dec 4, one build)
+
+- **Gallop:** while working, `RiderView` cycles `<service>-gallop-1…4.png`, 130 ms each (0.52 s a stride), using the full 450 × 300 canvas in the old horse frame.
+  - Each lane is offset by (number × 137 ms) mod 520. The glide by time is unchanged. Reduce Motion: frame 1 only.
+  - Speed streaks follow the web: M-6 30h-34, M-2 44h-46, M-8 56h-28 in horse units, white 55%, dashed 18 8, moving with the stride.
+  - `build.sh` packs 25 PNGs into `Resources/riders/`: 20 gallop frames and 5 standing.
+- **Always-dark dropdown:** `Carn` takes the `[data-theme="dark"]` values from tokens.css. That's paper 14170F, raised 1E2217, ink F3EBD8, turf 1F4A20, stripe 265627, riser 10300F, sky 121A1C, hill 1F3B24, awning FF5A4E / EDE6D6.
+  - Outlines use `--line` 7F846A and hard shadows are black.
+  - Text on yellow uses on-bulb 1B1A17. The main button is red-ink FF8A7F with 1B1A17 text.
+  - The setup and first-run panels share `Carn`, so they're dark too.
+- **Closed chats:** the hub's `state.held` (chats that ended on their own) shows a note at the top of the dropdown: "1 chat closed. Its receipt is ready when you end the session", with **End session**.
+  - End session sends `endSession`, then opens the receipt sheet, where the receipts print one after another.
+  - The pill shows a small ticket inside its left bend, and the spoken label adds "N receipts waiting".
+- **Icon:** rebuilt from the green `derby-icon-1024.png` (107d6e0). Checked in /Applications/Derby.app at 23:20.
+- **Screenshots:** `design/riders/mac-dark-dropdown.png` and `design/pill/pill-ticket.png`, from a test copy with made-up lanes and one closed Claude Code chat.
+- Installed at 23:20. The grant carried over again ("trusted: yes").
+
 ## 2w. Rider sprites in the Mac lanes (Dec 4)
 
 - **What changed:** `RiderView` (Rider.swift) draws `design/riders/<service>-working.png` while a lane works, and `-your-turn.png` on your turn or idle. Services are claude, chatgpt, grok and gemini; anything else uses `other-`.

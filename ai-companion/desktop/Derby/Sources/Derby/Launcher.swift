@@ -33,12 +33,14 @@ final class LauncherModel: ObservableObject {
         return picked.map { rows[$0] }
     }
     var waiting: Int { seen.filter(\.isYourTurn).count }
+    var held: Int { hub.held }
     var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
 
     var spoken: String {
         var parts: [String] = []
         if running > 0 { parts.append("\(running) running") }
         if waiting > 0 { parts.append("\(waiting) your turn") }
+        if held > 0 { parts.append("\(held) \(held == 1 ? "receipt" : "receipts") waiting") }
         if parts.isEmpty { return rows.isEmpty ? "Derby: no chats yet" : "Derby: nothing running" }
         return "Derby: " + parts.joined(separator: ", ")
     }
@@ -122,6 +124,15 @@ struct LauncherButton: View {
                     .foregroundStyle(Color.white.opacity(0.6))
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.trailing, 13)
+            }
+            // closed chats' receipts are waiting for End session: a small ticket inside the left bend
+            if model.held > 0 {
+                Image(systemName: "ticket.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Carn.white)
+                    .rotationEffect(.degrees(-12))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 13)
             }
             PulseRing(token: model.pulse, shape: Capsule())
         }
@@ -493,6 +504,8 @@ final class LauncherController {
         // End prints the receipt and Handoff opens the editor, both as a sheet in this same window
         dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.dropdown.sheet = .receipt }
         dropdown.onHandoff = { [weak self] lane in self?.dropdown.sheet = .handoff(lane.id) }
+        // End session: every closed chat's receipt prints, one after another, in the same sheet
+        dropdown.onEndSession = { [weak self] in hub.act("endSession", []); self?.dropdown.sheet = .receipt }
         dropdown.$sheet.sink { [weak self] kind in
             guard let self else { return }
             if let kind { self.dropdown.web.load(kind) }
@@ -582,8 +595,8 @@ struct PillHint: View {
                 .lineLimit(1).fixedSize()
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.raised))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.ink).offset(y: 2))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.shadow).offset(y: 2))
             if pointsRight { arrow }
         }
         .frame(width: Self.width, height: 44, alignment: pointsRight ? .trailing : .leading)

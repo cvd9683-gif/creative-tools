@@ -11,6 +11,8 @@ final class Hub: ObservableObject {
 
     @Published private(set) var lanes: [Lane] = []
     @Published private(set) var muted = false
+    /// Chats that closed on their own; their receipts print when you press End session.
+    @Published private(set) var held = 0
     @Published private(set) var projects: [HubState.ProjectRef] = []
     @Published private(set) var handoffIntoClaudeCode = false
     @Published private(set) var connected = false
@@ -131,6 +133,7 @@ final class Hub: ObservableObject {
     private func apply(_ snap: HubState) {
         if !connected { connected = true; onConnect?() }
         muted = snap.state.muted ?? false
+        held = snap.state.held?.count ?? 0
         projects = snap.projects ?? []
         handoffIntoClaudeCode = snap.settings?.handoffIntoClaudeCode ?? false
         for l in snap.state.lanes {

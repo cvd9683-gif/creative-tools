@@ -16,24 +16,29 @@ final class DropdownModel: ObservableObject {
     var onEnd: ((Lane) -> Void)?
     var onOpen: ((Lane) -> Void)?
     var onHandoff: ((Lane) -> Void)?
+    var onEndSession: (() -> Void)?
     var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
     var onAssign: ((Lane, String?, String?) -> Void)?   // project id, or a new project's name
     init(launcher: LauncherModel) { self.launcher = launcher }
 }
 
 /// Carnival look (Cathy, Dec 4): light tokens from design/tokens.css. Paper, ink, awning red, turf.
+/// Always dark, to match the hub window ([data-theme="dark"] in design/tokens.css, Cathy Dec 4).
 enum Carn {
-    static let paper = Color(hex: 0xF6F3EC), raised = Color(hex: 0xFFFDF8), sunk = Color(hex: 0xEBE5D6)
-    static let ink = Color(hex: 0x1B1A17), muted = Color(hex: 0x5C564B)
-    static let red = Color(hex: 0xE5322D), white = Color(hex: 0xFFFDF8)
-    static let bulb = Color(hex: 0xF5C400), bulbTint = Color(hex: 0xFBEDBD)
-    static let turf = Color(hex: 0x3D8738), stripe = Color(hex: 0x4A9645), rail = Color(hex: 0x2A6527)
-    static let lip = Color(hex: 0x7CC96B), riser = Color(hex: 0x2C6F29)
-    static let sky = Color(hex: 0xE4ECE3), hill = Color(hex: 0xB6D39C)
-    /// Silks on paper (light surfaces): design/IDENTITY.md. Grok is ink here; on black it's light (Palette.silk).
-    static func silk(_ service: String) -> Color { Palette.identitySilk(service) ?? Color(hex: 0x24201A) }
-    /// Text on a silk: ink on the light ones (yellow, pink), white otherwise.
-    static func onSilk(_ service: String) -> Color { ["claude", "chatgpt", "grok"].contains(service) ? white : ink }
+    static let paper = Color(hex: 0x14170F), raised = Color(hex: 0x1E2217), sunk = Color(hex: 0x0C0E08)
+    static let ink = Color(hex: 0xF3EBD8), muted = Color(hex: 0xB9B199)
+    static let line = Color(hex: 0x7F846A)        // outlines (--line)
+    static let shadow = Color.black               // hard press shadows (--shadow-press)
+    static let red = Color(hex: 0xFF5A4E), white = Color(hex: 0xEDE6D6)    // the awning
+    static let redInk = Color(hex: 0xFF8A7F), onRed = Color(hex: 0x1B1A17) // main buttons
+    static let bulb = Color(hex: 0xF5C400), onBulb = Color(hex: 0x1B1A17), bulbTint = Color(hex: 0x3B300C)
+    static let turf = Color(hex: 0x1F4A20), stripe = Color(hex: 0x265627), rail = Color(hex: 0x123012)
+    static let lip = Color(hex: 0x3F8A3A), riser = Color(hex: 0x10300F)
+    static let sky = Color(hex: 0x121A1C), hill = Color(hex: 0x1F3B24)
+    /// Silks on dark surfaces: design/IDENTITY.md, with Grok light (Palette.silk).
+    static func silk(_ service: String) -> Color { Palette.silk(service) }
+    /// Text on a silk (--on-silk-*): light on Claude and ChatGPT, ink on the light ones.
+    static func onSilk(_ service: String) -> Color { ["claude", "chatgpt"].contains(service) ? Color(hex: 0xFBF6EA) : Color(hex: 0x24201A) }
 }
 
 /// The red and white awning across the top of every carnival panel.
@@ -45,7 +50,7 @@ struct Awning: View {
                 ctx.fill(Path(CGRect(x: x, y: 0, width: 16, height: size.height)), with: .color(i % 2 == 0 ? Carn.red : Carn.white))
                 x += 16; i += 1
             }
-            ctx.fill(Path(CGRect(x: 0, y: size.height - 2, width: size.width, height: 2)), with: .color(Carn.ink))
+            ctx.fill(Path(CGRect(x: 0, y: size.height - 2, width: size.width, height: 2)), with: .color(Carn.shadow))
         }
         .frame(height: 14)
         .accessibilityHidden(true)
@@ -71,7 +76,10 @@ struct DropdownView: View {
         let rows = launcher.rows
         VStack(alignment: .leading, spacing: 0) {
             Awning()
-            if model.sheet == nil { RelaunchBar(relaunch: launcher.relaunch) }
+            if model.sheet == nil {
+                RelaunchBar(relaunch: launcher.relaunch)
+                if launcher.held > 0 { ClosedNote(count: launcher.held) { model.onEndSession?() } }
+            }
             if model.sheet != nil {
                 Button { model.sheet = nil } label: {
                     HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold)); Text("Lanes") }
@@ -100,7 +108,7 @@ struct DropdownView: View {
         .frame(width: Self.width(for: model))
         .background(Carn.paper)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
     }
 }
 
@@ -233,17 +241,18 @@ private struct LawnRow: View {
                         ctx.stroke(Path { $0.move(to: CGPoint(x: finishX, y: 3)); $0.addLine(to: CGPoint(x: finishX, y: tread)) }, with: .color(Carn.white), lineWidth: 2)
                         let pw = 5 * geo.s, ph = 18 * geo.s
                         let post = CGRect(x: finishX + 5, y: tread - ph, width: pw, height: ph)
-                        ctx.fill(Path(post), with: .color(Carn.red)); ctx.stroke(Path(post), with: .color(Carn.ink), lineWidth: 0.8)
+                        ctx.fill(Path(post), with: .color(Carn.red)); ctx.stroke(Path(post), with: .color(Carn.shadow), lineWidth: 0.8)
                         let r = 4.4 * geo.s, bulb = CGRect(x: finishX + 5 + pw / 2 - r, y: tread - ph - 2 * r + 1, width: 2 * r, height: 2 * r)
                         if turn { ctx.fill(Path(ellipseIn: bulb.insetBy(dx: -3, dy: -3)), with: .color(Carn.bulb.opacity(0.35))) }
                         ctx.fill(Path(ellipseIn: bulb), with: .color(turn ? Carn.bulb : Carn.sunk))
-                        ctx.stroke(Path(ellipseIn: bulb), with: .color(Carn.ink), lineWidth: 1.1)
+                        ctx.stroke(Path(ellipseIn: bulb), with: .color(Carn.shadow), lineWidth: 1.1)
                     }
                     if away {
                         Text("can't see this chat right now").font(Fonts.label(11)).foregroundStyle(Carn.white)
                             .position(x: (startX + finishX) / 2 + 20, y: tread / 2 + 2)
                     } else if !lane.isUnreadable {
-                        RiderView(service: lane.service, working: lane.isWorking)
+                        RiderView(service: lane.service, working: lane.isWorking,
+                                  phase: Double((number * 137) % 520) / 1000, reduceMotion: reduceMotion)
                             .frame(width: geo.horseW, height: geo.horseH)
                             .offset(x: x, y: tread - geo.horseH + 3)
                             .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
@@ -257,7 +266,7 @@ private struct LawnRow: View {
                             IconButton(symbol: "xmark", name: "End \(name) and print its receipt") { model.onEnd?(lane) }
                         }
                         .background(Capsule().fill(Carn.raised))
-                        .overlay(Capsule().strokeBorder(Carn.ink, lineWidth: 1.5))
+                        .overlay(Capsule().strokeBorder(Carn.line, lineWidth: 1.5))
                         .offset(x: x1 - 52, y: -12)
                     }
                 }
@@ -300,11 +309,11 @@ private struct Placard: View {
         let k = max(scale, 0.8)
         HStack(spacing: 5 * k) {
             ZStack {
-                Circle().fill(Carn.silk(service)).overlay(Circle().strokeBorder(Carn.ink, lineWidth: 1))
+                Circle().fill(Carn.silk(service)).overlay(Circle().strokeBorder(Carn.line, lineWidth: 1))
                 Text("\(number)").font(Fonts.wordmark(12 * k)).foregroundStyle(Carn.onSilk(service))
             }
             .frame(width: 15 * k, height: 15 * k)
-            Text(text).font(Fonts.label(12.5 * k, idle ? .regular : .bold)).foregroundStyle(Carn.ink)
+            Text(text).font(Fonts.label(12.5 * k, idle ? .regular : .bold)).foregroundStyle(turn ? Carn.onBulb : Carn.ink)
                 .lineLimit(1).truncationMode(.tail)
         }
         .padding(.leading, 3).padding(.trailing, 7)
@@ -312,7 +321,7 @@ private struct Placard: View {
         .frame(maxWidth: wide ? maxW : 118, alignment: .leading)
         .fixedSize(horizontal: wide, vertical: false)
         .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(turn ? Carn.bulb : Carn.raised))
-        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Carn.ink, lineWidth: 1.2))
+        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Carn.line, lineWidth: 1.2))
         .frame(maxWidth: wide ? maxW : 118, alignment: .leading)
     }
 }
@@ -334,10 +343,10 @@ private struct LaneCard: View {
                     Image(systemName: lane.place.symbol).font(.system(size: 10)).foregroundStyle(Carn.muted)
                     Text(Palette.serviceName(lane.service) + " ·").font(Fonts.label(12)).foregroundStyle(Carn.muted)
                     if turn {
-                        Text(laneStatus(lane, away: away).uppercased()).font(Fonts.label(11, .bold)).foregroundStyle(Carn.ink)
+                        Text(laneStatus(lane, away: away).uppercased()).font(Fonts.label(11, .bold)).foregroundStyle(Carn.onBulb)
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(RoundedRectangle(cornerRadius: 5).fill(Carn.bulb))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Carn.ink, lineWidth: 1.5))
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Carn.line, lineWidth: 1.5))
                     } else {
                         Text(laneStatus(lane, away: away)).font(Fonts.label(12)).foregroundStyle(Carn.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -375,8 +384,8 @@ private struct LaneCard: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(turn ? Carn.bulbTint : Carn.raised))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Carn.ink).offset(y: 2))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Carn.shadow).offset(y: 2))
     }
 }
 
@@ -462,11 +471,11 @@ private struct PermissionBar: View {
 /// Carnival buttons (looks.html, carn): red with an ink edge and a hard shadow; paper for the rest.
 struct CarnPrimary: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.white)
+        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.onRed)
             .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.red))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.ink).offset(y: c.isPressed ? 0 : 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.redInk))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.shadow).offset(y: c.isPressed ? 0 : 2))
             .offset(y: c.isPressed ? 2 : 0)
     }
 }
@@ -475,8 +484,8 @@ struct Outline: ButtonStyle {
         c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
             .padding(.horizontal, 12).padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.raised))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.ink).offset(y: c.isPressed ? 0 : 2))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.shadow).offset(y: c.isPressed ? 0 : 2))
             .offset(y: c.isPressed ? 2 : 0)
     }
 }
@@ -517,6 +526,23 @@ private struct IconButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
+    }
+}
+
+/// Chats that closed on their own wait here: their receipts print only when you press End session (PRD F1, F6).
+private struct ClosedNote: View {
+    let count: Int
+    let endSession: () -> Void
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(count == 1 ? "1 chat closed. Its receipt is ready when you end the session"
+                            : "\(count) chats closed. Their receipts are ready when you end the session")
+                .font(Fonts.label(12)).foregroundStyle(Carn.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("End session", action: endSession).buttonStyle(Outline())
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
     }
 }
 
