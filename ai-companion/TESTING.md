@@ -283,6 +283,25 @@ The setup screen shows once after the first run. It has switches for Claude Code
 - A simulated pill click (`DERBY_FORCE=click`) hid the hint and saved `pillHintShown`.
 - The next launch showed no hint.
 
+## 2r. Desktop apps on another desktop: launch flags (Cathy, Dec 4: must, top priority)
+
+Cathy: "This tool would be dumb if everything had to exist on one desktop." The test: relaunch the app with `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling`, then check whether its accessibility tree keeps changing off-desktop. In run 2 (§2c, no flags) it froze for 15 min.
+
+**Grok Bot** (`com.anysphere.sand`) is Electron: it has `Electron Framework.framework`, so the same Chromium flags apply.
+
+**Claude app, run 3, Dec 4, with the flags** (`ax-watch.swift 900 Claude`):
+- **Setup:** relaunched with `open -a Claude --args …`. The main process got all three flags, and the renderers show `--disable-background-timer-throttling`. The other two act in the main process.
+- **Caveat:** the window showed a **Claude Code session** (`/epitaxy/session_…`), not a chat. Derby doesn't read those (§2k), and they behave differently (see below).
+- **On this desktop:** that page fires a steady ValueChanged ×10–20 and TitleChanged ×5–10 every second, even with no reply running (probably a status animation). A reply added "Stop" buttons and LiveRegion events.
+- **Off-desktop for 82 s mid-reply (20:09:51 → 20:11:13):** not frozen like run 2.
+  - TitleChanged and LiveRegion events kept arriving (48 in all), and the node count moved (758 → 774 → 716).
+  - But **ValueChanged went to zero**, and **Stop stayed visible the whole time**.
+  - Back on the desktop, Stop went away within 5 s.
+  - So it's unclear whether the reply ended while away (and the tree didn't show it), or after return.
+- **Verdict so far: partly.** The flags keep some updates flowing where run 2 had none, but this run can't show that "done" is seen off-desktop.
+- **Next run:** a regular chat with a short reply (about 20 s). Leave the desktop as soon as it starts, stay away 2 min, and watch whether Stop goes away while still off-desktop.
+- **Grok Bot without flags, then with flags:** not run yet. Its window wasn't on the current desktop when the watch started.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
