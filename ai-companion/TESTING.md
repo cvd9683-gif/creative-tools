@@ -306,7 +306,13 @@ Cathy: "This tool would be dumb if everything had to exist on one desktop." The 
 - **On this desktop** (67 s): 884 notifications, with activity in 43 of those seconds. The node count grew 356 → 436.
 - **On another desktop** (79 samples over about 12 min, 20:41:57 → 20:54:16): **zero notifications**, and the node count stayed at 400. **Frozen, like the Claude app in run 2.**
 - No button with "stop" in its label showed on this desktop. Either no reply ran while it was here, or Grok labels it differently (to find with `grokwatch.swift`).
-- **Next:** relaunched at 20:55 with the three flags. They reached the main process, and a renderer shows `--disable-background-timer-throttling`. The same watch is waiting for its window.
+- **With flags, run 1** (grabbed 20:55:06, 20 min): on this desktop, 1,756 notifications. Off-desktop only 6 samples, all quiet and with no reply running, so **not settled yet**.
+- **What Grok Bot exposes** (`grokwatch.swift`, labels under 40 characters only, Dec 4). Bot names are left out here.
+  - It's a multi-bot app. The page is a local file (`…/app.asar/dist/renderer/index.html`), so there is no chat URL.
+  - The sidebar has one button per bot, and **its label carries the state**: `<bot>, Working` while it replies, `<bot>, Unread activity` when there's something new, both at once, or just `<bot>` at rest.
+  - There's **no Stop button**. The composer shows "Send message".
+  - **So the Grok reader reads the sidebar,** not the open chat. It follows every bot at once: Working → working, Working gone → done (your turn), Unread activity → your turn until you open it. The key is `grok-app:<bot name>`. That replaces the placeholder profile (`stopLabels`, `isChat`).
+- **Earlier note:** relaunched at 20:55 with the three flags. They reached the main process, and a renderer shows `--disable-background-timer-throttling`. The same watch is waiting for its window.
 
 ## 3. Class test (Dec 5)
 
