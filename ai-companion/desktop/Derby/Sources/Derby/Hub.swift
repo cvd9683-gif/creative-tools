@@ -54,6 +54,20 @@ final class Hub: ObservableObject {
         if let c = child, c.isRunning { c.terminate() }
     }
 
+    /// After a new API key is saved: the hub keeps its Claude client, so restart it if Derby started it.
+    /// Returns false if someone else runs the hub (then it needs a restart by hand).
+    @discardableResult
+    func restartIfOurs() -> Bool {
+        guard let c = child, c.isRunning else { return false }
+        c.terminate()
+        Task {
+            c.waitUntilExit()
+            try? await Task.sleep(for: .milliseconds(300))
+            launchHub()   // the event stream reconnects by itself
+        }
+        return true
+    }
+
     static func isUp() async -> Bool {
         var req = URLRequest(url: base.appendingPathComponent("api/state"))
         req.timeoutInterval = 1
@@ -63,7 +77,7 @@ final class Hub: ObservableObject {
 
     /// Node packed in the app, else the Node the user's own shell would run, else the usual install spots. Each candidate must actually run:
     /// a stale Homebrew node can exist but fail to load its libraries.
-    static func nodePath() -> String? {
+    nonisolated static func nodePath() -> String? {
         // The Node packed inside Derby.app comes first: then nobody needs Node installed.
         if let packed = Bundle.main.resourceURL?.appendingPathComponent("node").path,
            FileManager.default.isExecutableFile(atPath: packed), run(packed, ["--version"]) != nil { return packed }
@@ -76,7 +90,7 @@ final class Hub: ObservableObject {
     }
 
     /// Runs a program and returns its trimmed output, or nil if it failed.
-    private static func run(_ exe: String, _ args: [String]) -> String? {
+    nonisolated private static func run(_ exe: String, _ args: [String]) -> String? {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = args
@@ -214,11 +228,14 @@ final class Hub: ObservableObject {
     }
 
     /// Runs hub/install-claude-code-hooks.mjs --write and returns what it printed.
-    func connectClaudeCode() -> String {
+    func connectClaudeCode() -> String { Self.runInstaller(root: root, "--write") }
+
+    /// The installer with --write (add Derby's hooks) or --remove. Safe off the main thread.
+    nonisolated static func runInstaller(root: URL?, _ flag: String) -> String {
         guard let root, let node = Self.nodePath() else { return "Couldn't find the Derby folder or Node." }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: node)
-        p.arguments = [root.appendingPathComponent("hub/install-claude-code-hooks.mjs").path, "--write"]
+        p.arguments = [root.appendingPathComponent("hub/install-claude-code-hooks.mjs").path, flag]
         let out = Pipe(); p.standardOutput = out; p.standardError = out
         do { try p.run() } catch { return "Couldn't run the installer: \(error.localizedDescription)" }
         p.waitUntilExit()
