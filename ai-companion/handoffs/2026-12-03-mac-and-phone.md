@@ -170,3 +170,17 @@ The Chrome extension stays as an **invisible sensor** for browser chats. Nobody 
 - Install with Cathy's free Apple account through Xcode.
 
 **6.6 Before Dec 5:** write a short "what to try" list for the class test in TESTING.md (PRD §14).
+
+**Mac status, Dec 4 (Mac session).** Done and pushed:
+- Set up Derby screen (TESTING §2n): Claude Code, Claude app and Grok app switches, plus the API key field.
+- AppReader with a profile per app.
+- Carnival look with the stepped lawn (§2o).
+- `build/Derby.zip` for a second account (§2p).
+
+**Still open:**
+- **The Grok app reader's profile is a placeholder.** The only Grok app on this Mac is "Grok Bot" (`com.anysphere.sand`, Electron, URL schemes `grokbot` and `sand`). Cathy needs to confirm it's her Grok app, then open it with a reply running while `grokwatch.swift` (Mac session scratchpad) or `desktop/ax-probe.swift` runs, to get the bundle id, the Stop label and the chat paths.
+- **Hub (cloud session):**
+  - Re-read `~/.derby/anthropic-key` when there's no key yet.
+  - `/api/chat` with surface "app" shouldn't mark the browser extension as connected.
+  - A receipt-only page mode.
+
