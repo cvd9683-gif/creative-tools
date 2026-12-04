@@ -364,7 +364,14 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
   - The full 450 × 300 canvas goes in the old horse frame: 66 × 44 pt in the front row, with the same perspective scale behind. The 4-frame gallop is gone from the lanes.
   - The glide by time and the yellow bulb are unchanged. The pill's horse (option E) is unchanged too.
 - **Packaging:** `build.sh` copies the 10 PNGs into `Contents/Resources/riders/`. A debug build reads them from the repo.
-- **Speed streaks:** the Mac lanes never had them (the old horse only had its gallop frames), so none were added.
+- **Stride and streaks (Cathy, Dec 4)**, until real gallop frames exist. A working rider follows `@keyframes stride` from `design/components/derby.css` exactly:
+  - Keyframes, in the horse's 120 × 80 units (so it scales with each row like the web): 20% (1.2, −3.2, −3°), 45% (1.8, −4, −0.5°), 70% (0.6, −0.8, +2.4°), 85% (0, 0.4, +1°).
+  - Linear between keyframes, rotating around 46% across and 92% down.
+  - One cycle every 0.52 s, each lane offset by (number × 137 ms) mod 520.
+  - The bounce is about 2.2 pt in the front row (4 units × 66/120), less behind.
+  - Streaks are the web's paths behind a working rider: M-6 30h-34, M-2 44h-46, M-8 56h-28, white 50%, 3 units wide, dashed 18 8, moving 26 units every 0.6 s.
+  - Reduce Motion: no stride and no streak motion, but the streaks are still drawn, as on the web.
+  - **Screenshot:** `design/riders/mac-stride.png` shows two frames 0.17 s apart, from a test copy with three working lanes. The riders are at different points in their stride.
 - **Screenshot:** `design/riders/mac-lanes.png` shows `lane-preview.png` beside the built dropdown, from a test copy on test hub 47898 with four made-up lanes: Claude your turn, ChatGPT idle, Grok working, Claude Code working.
   - Same scale and placement as the preview. Standing riders sit at the post on your turn.
 

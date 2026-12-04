@@ -243,7 +243,8 @@ private struct LawnRow: View {
                         Text("can't see this chat right now").font(Fonts.label(11)).foregroundStyle(Carn.white)
                             .position(x: (startX + finishX) / 2 + 20, y: tread / 2 + 2)
                     } else if !lane.isUnreadable {
-                        RiderView(service: lane.service, working: lane.isWorking)
+                        RiderView(service: lane.service, working: lane.isWorking,
+                                  phase: Double((number * 137) % 520) / 1000, reduceMotion: reduceMotion)
                             .frame(width: geo.horseW, height: geo.horseH)
                             .offset(x: x, y: tread - geo.horseH + 3)
                             .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
