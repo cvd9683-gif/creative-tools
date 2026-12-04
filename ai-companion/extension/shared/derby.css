@@ -345,17 +345,17 @@
 .l-hatch { fill: var(--paper-sunk); opacity: .55; }
 .lrow--unreadable .l-tread { fill: var(--turf-riser); }
 .lq { font: 500 12px/1 var(--font-hand); fill: var(--awning-white); }
-.lplac__bg { fill: var(--paper-raised); stroke: #1b1a17; stroke-width: 1.2; }
+.lplac__bg { fill: var(--paper-raised); }
 .lrow--your_turn .lplac__bg { fill: var(--bulb); }
 .lrow--your_turn .lplac__t { fill: #1b1a17; }
-.lplac__num { fill: var(--silk); stroke: #1b1a17; stroke-width: 1; }
+.lplac__num { fill: var(--silk); }
 .lplac__n { font: 800 11px/1 var(--font-display); fill: var(--on-silk); }
 .lplac__t { font: 700 12.5px/1 var(--font-sans); fill: var(--ink); }
 .lrow--idle .lplac__t { font-weight: 400; }
 .lpen__stick { stroke: #1b1a17; stroke-width: 1.4; }
-.lpen__flag { fill: var(--bulb); stroke: #1b1a17; stroke-width: 1.3; }
+.lpen__flag { fill: var(--bulb); }
 .lpen__t { font: 700 12.5px/1 var(--font-sans); fill: #1b1a17; }
-.streaks path { fill: none; stroke: var(--turf-lip); stroke-width: 3; stroke-linecap: round; opacity: .9; stroke-dasharray: 18 8; animation: streak 600ms linear infinite; }
+.streaks path { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 3; stroke-linecap: round; opacity: .9; stroke-dasharray: 18 8; animation: streak 600ms linear infinite; }
 @keyframes streak { to { stroke-dashoffset: 26; } }
 .gf { opacity: 0; } .gf1 { opacity: 1; }
 .gf { animation: gf var(--dur-gallop) linear infinite; }
@@ -436,3 +436,13 @@
 /* Ask the chat itself: the request Derby copies when it has no Claude to call */
 .ask { display: grid; gap: 12px; }
 .ask__text { margin: 0; padding: 12px 14px; background: var(--paper-sunk); border: 2px dashed var(--ink); border-radius: var(--radius-2, 10px); font: 500 13px/19px var(--font-mono); white-space: pre-wrap; max-height: 260px; overflow: auto; color: var(--ink); }
+
+/* Silk patterns (poster style, Dec 4): each service shows its own pattern on the jockey, so lanes differ by more than colour. */
+.hp { display: none; }
+[data-service="claude"] .hp-star, [data-service="chatgpt"] .hp-hoops, [data-service="grok"] .hp-diamonds,
+[data-service="gemini"] .hp-dots, [data-service="imported"] .hp-sash { display: inline; }
+
+/* Print grain (poster style): a still noise layer over the lawn, like screen-printed paper. Never animated. */
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.lawn::after, .grain::after { content: ""; position: absolute; inset: 0; background: var(--grain); mix-blend-mode: multiply; opacity: .16; pointer-events: none; border-radius: inherit; }
+.grain { position: relative; }

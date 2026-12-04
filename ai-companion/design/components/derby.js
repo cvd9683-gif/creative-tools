@@ -4,7 +4,7 @@
    The coding agent can port these to ES modules 1:1 (same class names, same markup). */
 (function () {
   var GEO = {"still": {"bob": 0, "tilt": 0, "tail": "M33 36 C24 33 17 37 9 35 C15 41 22 43 31 41.5 Z", "far": [{"upper": "M84.0 46.0 L83.2 61.0", "lower": "M83.2 61.0 L82.7 76.0", "hoof": "M82.7 76.0 L82.6 78.6"}, {"upper": "M40.0 42.0 L41.4 57.9", "lower": "M41.4 57.9 L42.4 72.9", "hoof": "M42.4 72.9 L42.6 75.5"}], "near": [{"upper": "M84.0 46.0 L84.8 61.0", "lower": "M84.8 61.0 L85.0 76.0", "hoof": "M85.0 76.0 L85.1 78.6"}, {"upper": "M40.0 42.0 L38.1 57.9", "lower": "M38.1 57.9 L38.3 72.9", "hoof": "M38.3 72.9 L38.4 75.5"}]}, "gallop-1": {"bob": -1.5, "tilt": -2, "tail": "M33 36 C24 29 14 33 6 31 C12 37 22 43 31 41.5 Z", "far": [{"upper": "M84.0 46.0 L94.4 56.8", "lower": "M94.4 56.8 L107.9 63.4", "hoof": "M107.9 63.4 L110.2 64.5"}, {"upper": "M40.0 42.0 L29.7 54.3", "lower": "M29.7 54.3 L16.5 61.3", "hoof": "M16.5 61.3 L14.2 62.5"}], "near": [{"upper": "M84.0 46.0 L96.7 53.9", "lower": "M96.7 53.9 L111.4 57.1", "hoof": "M111.4 57.1 L113.9 57.6"}, {"upper": "M40.0 42.0 L27.4 51.9", "lower": "M27.4 51.9 L13.0 56.0", "hoof": "M13.0 56.0 L10.5 56.7"}]}, "gallop-2": {"bob": 0.5, "tilt": 1, "tail": "M33 36 C24 34 16 38 8 36 C14 42 22 43 31 41.5 Z", "far": [{"upper": "M84.0 46.0 L91.5 59.0", "lower": "M91.5 59.0 L97.1 72.9", "hoof": "M97.1 72.9 L98.1 75.3"}, {"upper": "M40.0 42.0 L38.3 57.9", "lower": "M38.3 57.9 L30.8 70.9", "hoof": "M30.8 70.9 L29.5 73.2"}], "near": [{"upper": "M84.0 46.0 L87.1 60.7", "lower": "M87.1 60.7 L85.6 75.6", "hoof": "M85.6 75.6 L85.3 78.2"}, {"upper": "M40.0 42.0 L34.0 56.8", "lower": "M34.0 56.8 L23.6 67.6", "hoof": "M23.6 67.6 L21.8 69.5"}]}, "gallop-3": {"bob": -2.5, "tilt": 0, "tail": "M33 36 C24 36 18 40 10 38 C16 44 22 43 31 41.5 Z", "far": [{"upper": "M84.0 46.0 L87.1 60.7", "lower": "M87.1 60.7 L76.0 70.7", "hoof": "M76.0 70.7 L74.0 72.4"}, {"upper": "M40.0 42.0 L47.5 56.1", "lower": "M47.5 56.1 L46.5 71.1", "hoof": "M46.5 71.1 L46.3 73.7"}], "near": [{"upper": "M84.0 46.0 L90.6 59.5", "lower": "M90.6 59.5 L76.3 64.1", "hoof": "M76.3 64.1 L73.8 64.9"}, {"upper": "M40.0 42.0 L49.9 54.6", "lower": "M49.9 54.6 L51.9 69.5", "hoof": "M51.9 69.5 L52.3 72.0"}]}, "gallop-4": {"bob": 0, "tilt": -1, "tail": "M33 36 C24 32 15 36 7 34 C13 40 22 43 31 41.5 Z", "far": [{"upper": "M84.0 46.0 L96.4 54.4", "lower": "M96.4 54.4 L109.2 62.3", "hoof": "M109.2 62.3 L111.4 63.7"}, {"upper": "M40.0 42.0 L44.9 57.2", "lower": "M44.9 57.2 L46.0 72.2", "hoof": "M46.0 72.2 L46.2 74.8"}], "near": [{"upper": "M84.0 46.0 L94.0 57.1", "lower": "M94.0 57.1 L101.1 70.4", "hoof": "M101.1 70.4 L102.3 72.7"}, {"upper": "M40.0 42.0 L41.1 58.0", "lower": "M41.1 58.0 L38.0 72.6", "hoof": "M38.0 72.6 L37.5 75.2"}]}, "_shared": {"body": "M34 34 C44 28 62 29 76 29 C82 24 87 17 92 11 L93.5 5.5 L97 10.5 C101 13 106 18 111 23 C114 26 113.5 30.5 109 30.5 C105 30.5 102 28.5 99 26.5 C96 24.5 94.5 25.5 93.5 28.5 C92.5 33 92 38 90 44 C88 50 82 52 76 51 C66 50 54 51 46 50 C38 50 31 46 31 40 C31 37 32 35 34 34 Z", "mane": "M80.5 26.5 l-5.5 1.5 M84.5 21.5 l-5.5 1.5 M88.5 16.5 l-5.5 1.5", "cloth": "M44 31 H59 V46 H44 Z", "torso": "M55.5 28.5 C57.5 20.5 65.5 15.5 73.5 15.5 C77 16 77.5 20 74.5 22.5 C68.5 25.5 63 28.5 55.5 28.5 Z", "jleg": "M60.5 28 L70.5 27.5 L67.5 35.5", "arm": "M71 19.5 L82 25.5", "reins": "M82 25.5 L100.5 23"}};
-  var INK = "#1b1a17", COAT = "#a8612f", COAT_FAR = "#7d4521", WHITE = "#fffdf8";
+  var INK = "#1b1a17", COAT = "#b05a2c", COAT_FAR = "#73361a", WHITE = "#fffdf8";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -33,25 +33,44 @@
     return '<svg class="ico" viewBox="0 0 16 16" ' + (label ? 'role="img" aria-label="' + esc(label) + '"' : 'aria-hidden="true"') + '><path d="' + ICONS[name] + '"/></svg>';
   }
 
-  /* ---------- Horse ---------- */
+  /* ---------- Horse ----------
+     Poster style (Cathy, Dec 4, references in design/inspo/poster/): flat screen-print shapes, no outlines.
+     Chestnut coat in two tones (near and far side), dark mane, tail and hooves, a cast shadow on the turf,
+     cream saddle cloth, and silks in the service's colour with its own pattern so services differ by more than colour:
+     Claude a white star, ChatGPT white hoops, Grok white diamonds, Gemini dots, anything else a sash.
+     The pattern shows through CSS on [data-service] (derby.css, .hp). */
+  var MANE = "#3b1e10", SHADOW = "rgba(40,58,8,.42)", CLOTH = "#f4ecd8", BREECH = "#fbf7ee";
   function legs(list, coat) {
     return list.map(function (l) {
-      return '<path d="' + l.upper + '" stroke="' + INK + '" stroke-width="11"/><path d="' + l.lower + '" stroke="' + INK + '" stroke-width="6.6"/>' +
-        '<path d="' + l.upper + '" stroke="' + coat + '" stroke-width="7.6"/><path d="' + l.lower + '" stroke="' + coat + '" stroke-width="3.4"/>' +
-        '<path d="' + l.hoof + '" stroke="' + INK + '" stroke-width="6.2"/>';
+      return '<path d="' + l.upper + '" stroke="' + coat + '" stroke-width="8.6"/><path d="' + l.lower + '" stroke="' + coat + '" stroke-width="4"/>' +
+        '<path d="' + l.hoof + '" stroke="' + MANE + '" stroke-width="4.6"/>';
     }).join("");
+  }
+  var STAR = "M66 17.2 L67.3 20.6 L70.9 20.7 L68.1 22.9 L69.1 26.4 L66 24.3 L62.9 26.4 L63.9 22.9 L61.1 20.7 L64.7 20.6 Z";
+  function silkPattern() {
+    var t = GEO._shared.torso;
+    return '<clipPath id="derby-torso"><path d="' + t + '"/></clipPath>' +
+      '<g clip-path="url(#derby-torso)" fill="' + BREECH + '" stroke="' + BREECH + '">' +
+      '<path class="hp hp-star" d="' + STAR + '" stroke="none"/>' +
+      '<path class="hp hp-hoops" fill="none" stroke-width="2.4" d="M59 13 L63 31 M65 12 L69 30 M71 12 L75 30"/>' +
+      '<path class="hp hp-diamonds" stroke="none" d="M60 22 l2.5 -3 l2.5 3 l-2.5 3Z M66 19 l2.5 -3 l2.5 3 l-2.5 3Z M66 25 l2.5 -3 l2.5 3 l-2.5 3Z M72 22 l2.5 -3 l2.5 3 l-2.5 3Z"/>' +
+      '<path class="hp hp-dots" stroke="none" d="M61 23a1.6 1.6 0 1 0 .01 0Z M66 19a1.6 1.6 0 1 0 .01 0Z M70 24a1.6 1.6 0 1 0 .01 0Z M74 18a1.6 1.6 0 1 0 .01 0Z"/>' +
+      '<path class="hp hp-sash" fill="none" stroke-width="3" d="M56 30 L76 13"/></g>';
   }
   function horseGroup(pose, dx) {
     var g = GEO[pose], s = GEO._shared;
-    return '<g transform="translate(' + (dx || 0) + ' 0)"><g transform="translate(0 ' + g.bob + ') rotate(' + g.tilt + ' 60 44)" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
-      '<path d="' + g.tail + '" fill="' + INK + '"/>' + legs(g.far, COAT_FAR) +
-      '<path d="' + s.body + '" fill="' + COAT + '" stroke="' + INK + '" stroke-width="1.8"/><path d="' + s.mane + '" stroke="' + INK + '" stroke-width="1.8"/>' +
-      '<circle cx="100.5" cy="16.5" r="1.3" fill="' + INK + '"/><circle cx="109.5" cy="26.5" r=".9" fill="' + INK + '"/>' + legs(g.near, COAT) +
-      '<path d="' + s.cloth + '" style="fill:var(--silk)" stroke="' + INK + '" stroke-width="1.6"/>' +
-      '<path d="' + s.jleg + '" stroke="' + INK + '" stroke-width="5.6"/><path d="' + s.jleg + '" stroke="' + WHITE + '" stroke-width="3"/>' +
-      '<path d="' + s.torso + '" style="fill:var(--silk)" stroke="' + INK + '" stroke-width="1.6"/>' +
-      '<path d="' + s.arm + '" stroke="' + INK + '" stroke-width="2.4"/><path d="' + s.reins + '" stroke="' + INK + '" stroke-width=".9"/>' +
-      '<circle cx="78.5" cy="11.5" r="4.4" style="fill:var(--silk)" stroke="' + INK + '" stroke-width="1.6"/><path d="M81.5 9.5l4 1.5" stroke="' + INK + '" stroke-width="1.8"/></g></g>';
+    return '<g transform="translate(' + (dx || 0) + ' 0)">' +
+      // cast shadow on the turf, long and low behind the horse (reference: the painted field of runners)
+      '<path d="' + s.body + '" fill="' + SHADOW + '" transform="translate(-14 78) scale(1 .16) skewX(-38) translate(0 -46)"/>' +
+      '<g transform="translate(0 ' + g.bob + ') rotate(' + g.tilt + ' 60 44)" stroke-linecap="round" stroke-linejoin="round" fill="none">' +
+      '<path d="' + g.tail + '" fill="' + MANE + '"/>' + legs(g.far, COAT_FAR) +
+      '<path d="' + s.body + '" fill="' + COAT + '"/><path d="' + s.mane + '" stroke="' + COAT_FAR + '" stroke-width="1.6"/>' +
+      '<circle cx="100.5" cy="16.5" r="1.4" fill="' + MANE + '"/><circle cx="109.5" cy="26.5" r="1" fill="' + MANE + '"/>' + legs(g.near, COAT) +
+      '<path d="' + s.cloth + '" fill="' + CLOTH + '"/>' +
+      '<path d="' + s.jleg + '" stroke="' + BREECH + '" stroke-width="4.2"/>' +
+      '<path d="' + s.torso + '" style="fill:var(--silk)"/>' + silkPattern() +
+      '<path d="' + s.arm + '" style="stroke:var(--silk)" stroke-width="3"/><path d="' + s.reins + '" stroke="' + MANE + '" stroke-width=".9"/>' +
+      '<circle cx="78.5" cy="11.5" r="4.6" style="fill:var(--silk)"/><path d="M81.5 9.5l4.2 1.6" stroke="' + MANE + '" stroke-width="2"/></g></g>';
   }
   /** Horse({pose: "still"|"gallop", service}) — decorative; the lane's text carries the meaning. */
   function Horse(o) {
@@ -271,7 +290,7 @@
         /* glide toward where it will be in `drift` seconds, so the horse moves continuously between updates */
         horse = '<g class="lmove" style="--to:' + (at(race.elapsed + race.drift) - hx).toFixed(2) + 'px;--dur:' + race.drift + 's">' + horse + '</g>';
       }
-      svg += '<g class="' + cls + '" style="--silk:var(--silk-' + svc + ')">' +
+      svg += '<g class="' + cls + '" data-service="' + esc(svc) + '" style="--silk:var(--silk-' + svc + ')">' +
         '<path class="l-tread" d="' + tread + '"/>' + (st === "unreadable" ? '<path class="l-hatch" d="' + tread + '"/>' : "") +
         '<path class="l-lip" d="' + lip(r.x0, r.x1, r.top + 3, 1.6) + '"/>' +
         '<rect class="l-riser" x="' + r.x0 + '" y="' + (r.top + r.th) + '" width="' + (r.x1 - r.x0) + '" height="' + r.rh + '"/>' +

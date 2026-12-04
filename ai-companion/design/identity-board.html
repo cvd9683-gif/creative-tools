@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Derby identity board</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/derby.css"><script src="components/derby.js"></script>
+<style>
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--font-sans)}
+.b{width:1400px;padding:48px;display:grid;grid-template-columns:420px 1fr;gap:40px}
+h1{grid-column:1/-1;margin:0;font:800 64px/.9 var(--font-display);text-transform:uppercase}
+h2{margin:0 0 12px;font:800 24px/1 var(--font-display);text-transform:uppercase}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sw div{height:74px;border-radius:12px;display:flex;align-items:flex-end;padding:8px;font:500 11px var(--font-mono)}
+.silks{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:var(--turf);border-radius:16px;padding:18px 10px;position:relative}
+.silks figure{margin:0;text-align:center;font-size:12px;font-weight:700}
+.silks .horse{width:120px;height:80px;margin:auto}.silks .horse svg{width:120px;height:80px}
+img.icon{width:300px}
+.mini{display:none}
+</style>
+<div class="b grain">
+<h1>Derby: the racing poster</h1>
+<div><h2>App icon</h2><img class="icon" src="icon/derby-icon-1024.png"><h2 style="margin-top:20px">Inks</h2>
+<div class="sw">
+<div style="background:var(--paper);border:1px solid var(--rule)">paper</div><div style="background:var(--sky)">sky</div><div style="background:var(--turf)">turf</div><div style="background:var(--turf-riser);color:#fff">riser</div>
+<div style="background:var(--awning);color:#fff">awning</div><div style="background:var(--bulb)">bulb</div><div style="background:#b05a2c;color:#fff">coat</div><div style="background:var(--ink);color:var(--paper)">ink</div>
+</div></div>
+<div><h2>Silks: colour and pattern</h2><div class="silks" id="silks"></div>
+<h2 style="margin-top:28px">The race</h2><div id="race"></div></div>
+</div>
+<script>
+const S=[["claude","Claude · star"],["chatgpt","ChatGPT · hoops"],["grok","Grok · diamonds"],["gemini","Gemini · dots"],["imported","Other · sash"]];
+document.getElementById("silks").innerHTML=S.map(([s,l])=>`<figure data-service="${s}" style="--silk:var(--silk-${s})">${Derby.Horse({pose:"still",service:s}).replace('width="60" height="40"','width="120" height="80"')}<figcaption>${l}</figcaption></figure>`).join("");
+document.getElementById("race").innerHTML=Derby.RaceStack({races:[{n:1,service:"claude",task:"creative-tools",state:"working",elapsed:40},{n:2,service:"chatgpt",task:"Trip planning",state:"your_turn"},{n:3,service:"grok",task:"Essay draft",state:"working",elapsed:10}]});
+</script>

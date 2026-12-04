@@ -11,9 +11,9 @@
 <script src="../design/components/derby.js"></script>
 <style>
 /* VOICE occasion: a product launch page, confident and warm
-   IDEA a county-fair race card: awning, turf, a starting bell
+   IDEA a mid-century racing poster (design/IDENTITY.md): flat screen-print shapes, silks with patterns, cast shadows
    PICTURE Derby's own race lawn, live and playable, in the hero
-   COLOUR paper ground, ink, awning red leads, turf green supports, bulb yellow marks "your turn"
+   COLOUR cream paper, ink, chartreuse turf and sky blue fields, awning red leads, bulb yellow marks "your turn"; print grain
    TYPE Big Shoulders display + Atkinson Hyperlegible Next text
    LAYOUT laptop: headline left, live race right; phone: headline, race, controls */
 *{box-sizing:border-box;min-width:0}
@@ -86,10 +86,14 @@ h2{font:800 clamp(40px,5vw,62px)/.9 var(--font-display);text-transform:uppercase
 .feat:hover .ico-big{transform:rotate(-8deg) scale(1.06);background:var(--bulb-tint)}
 .feat:hover [data-icon=bell] svg{animation:ring .6s ease-in-out}
 @keyframes ring{20%{transform:rotate(16deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}}
-.turf{background:repeating-linear-gradient(90deg,var(--turf) 0 56px,var(--turf-stripe) 56px 112px);background-size:112px 100%;animation:turf-run 6s linear infinite;border-top:6px solid #fffdf8}
+.turf{background:repeating-linear-gradient(90deg,var(--turf) 0 56px,var(--turf-stripe) 56px 112px);background-size:112px 100%;animation:turf-run 6s linear infinite;border-top:6px solid var(--paper-raised)}
 @keyframes turf-run{to{background-position-x:-112px}}
-.turf h2,.turf .sub{color:#fffdf8}
-.turf .sub{opacity:.85}
+.sky{background:var(--sky)}
+.sky .sub{color:var(--ink);opacity:.75}
+.sky .card{border-color:transparent}
+.grain>.wrap{position:relative;z-index:1}
+.turf h2,.turf .sub{color:var(--ink)}
+.turf .sub{opacity:.8}
 .turf .card{border-color:transparent}
 .install{margin-bottom:40px}
 .privacy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
@@ -167,7 +171,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     </div>
   </section>
 
-  <section id="features" style="background:var(--paper-raised);border-block:1px solid var(--rule)">
+  <section id="features" class="grain sky">
     <div class="wrap">
       <h2>Made for juggling</h2>
       <p class="sub">For when you have three chats going and lose track of which one is waiting on you.</p>
@@ -180,7 +184,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     </div>
   </section>
 
-  <section id="install" class="turf">
+  <section id="install" class="turf grain">
     <div class="wrap">
       <h2>Install in three steps</h2>
       <p class="sub">Derby isn't on the App Store, so macOS asks you once to confirm you trust it.</p>
@@ -221,7 +225,7 @@ import { unlockBell, ringBell } from "../extension/shared/bell.js";
 {
   const $ = (id) => document.getElementById(id);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const SILK = { claude: "#ff7a63", chatgpt: "#9b93ff" };
+  const SILK = { claude: "#e2412d", chatgpt: "#3346b8" };
 
   // The hero race: made-up chats on a loop, drawn with Derby's own components. Each lane works for a while,
   // reaches the finish (your turn, bell if sound is on), rests, then runs again.
