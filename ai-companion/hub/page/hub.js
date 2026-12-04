@@ -64,6 +64,11 @@ if (handoffFor) {
     history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
     if (store.lane(handoffFor)) widget.handoff(handoffFor);
     else widget.toast("Derby can't find that chat any more");
+    // In the Mac app this page is only the handoff: when its sheet closes (Done, Esc, Cancel), tell the app to go
+    // back, instead of leaving a second copy of the whole lawn showing (Dec 4 recording).
+    const ov = $("#overlay"), tell = () => window.webkit?.messageHandlers?.derby?.postMessage({ handoffClosed: true });
+    if (!store.lane(handoffFor)) return tell();
+    new MutationObserver(() => { if (!ov.children.length) tell(); }).observe(ov, { childList: true });
   })();
 }
 
