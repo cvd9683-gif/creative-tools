@@ -237,7 +237,7 @@ final class LauncherController {
             guard let self, e.keyCode == 53, self.dropPanel.isKeyWindow else { return e }
             self.hideDropdown(); return nil
         }
-        host.onMove = { [weak self] in self?.dragging = true; self?.placeDropdown() }
+        host.onMove = { [weak self] in self?.dragging = true; self?.placeDropdown(); self?.placeHint() }
         host.onDragEnd = { [weak self] in self?.dragging = false; self?.keepOnScreen(); self?.saveOrigin() }
 
         hub.onFinish = { [weak self] _ in
@@ -281,7 +281,54 @@ final class LauncherController {
                 }
                 self?.showFirstRun()
             }
+        } else {
+            // The first-run screen was seen before (or skipped), but Set up Derby may not have been: show it on its own.
+            // Async, so main.swift has set afterFirstRun by then.
+            DispatchQueue.main.async { [weak self] in self?.afterFirstRun?() }
         }
+        // The very first time: say that the pill is Derby.
+        if PillHint.shouldShow { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.showHint() } }
+    }
+
+    // MARK: "This is Derby" (the first time only)
+
+    private var hint: FirstRunPanel?
+
+    private func showHint() {
+        let host = NSHostingView(rootView: PillHint(pointsRight: !hintOnRight))
+        host.sizingOptions = []
+        let p = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.isFloatingPanel = true
+        p.level = .floating
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.backgroundColor = .clear
+        p.isOpaque = false
+        p.hasShadow = false
+        p.hidesOnDeactivate = false
+        p.isReleasedWhenClosed = false
+        p.ignoresMouseEvents = true
+        p.contentView = host
+        hint = p
+        placeHint()
+        p.orderFrontRegardless()
+    }
+
+    /// Beside the pill, toward the middle of the screen, level with it, so it never covers a panel that opens above
+    /// or below the pill.
+    private var hintOnRight: Bool { button.frame.midX < screen.visibleFrame.midX }
+    private func placeHint() {
+        guard let p = hint else { return }
+        let size = CGSize(width: PillHint.width, height: 44)
+        let b = button.frame.insetBy(dx: 8, dy: 8)
+        let x = hintOnRight ? b.maxX + 6 : b.minX - 6 - size.width
+        p.setFrame(NSRect(x: x, y: b.midY - size.height / 2, width: size.width, height: size.height), display: true)
+        p.contentView?.frame = NSRect(origin: .zero, size: size)
+    }
+
+    private func hideHint() {
+        guard let p = hint else { return }
+        p.orderOut(nil); hint = nil
+        UserDefaults.standard.set(true, forKey: PillHint.shownKey)
     }
 
     // MARK: position
@@ -470,7 +517,10 @@ final class LauncherController {
 
     /// Click, not hover (Cathy, Dec 3): the button opens the dropdown and closes it again. Nothing opens by itself
     /// except a permission prompt.
-    private func toggle() { if dropPanel.isVisible { hideDropdown() } else { showDropdown(takeKeyboard: true) } }
+    private func toggle() {
+        hideHint()   // you found it
+        if dropPanel.isVisible { hideDropdown() } else { showDropdown(takeKeyboard: true) }
+    }
 
     var contextMenu: (() -> NSMenu)? {
         get { host.contextMenu }
@@ -480,3 +530,35 @@ final class LauncherController {
     /// From the menu bar: open Derby.
     func showPinned() { showDropdown(takeKeyboard: true) }
 }
+
+/// One line pointing at the pill, the first time Derby opens: a new person doesn't know the pill is the app.
+/// It stays until you click the pill.
+struct PillHint: View {
+    static let shownKey = "pillHintShown"
+    static var shouldShow: Bool { ProcessInfo.processInfo.environment["DERBY_FORCE"] == "hint" || !UserDefaults.standard.bool(forKey: shownKey) }
+    static let width: CGFloat = 300
+    let pointsRight: Bool   // the pill is to the right of the hint
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if !pointsRight { arrow.rotationEffect(.degrees(180)) }
+            Text("This is Derby. Click it to see your chats")
+                .font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
+                .lineLimit(1).fixedSize()
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.raised))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.ink).offset(y: 2))
+            if pointsRight { arrow }
+        }
+        .frame(width: Self.width, height: 44, alignment: pointsRight ? .trailing : .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A small ink triangle pointing at the pill.
+    private var arrow: some View {
+        Path { p in p.move(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 9, y: 7)); p.addLine(to: CGPoint(x: 0, y: 14)); p.closeSubpath() }
+            .fill(Carn.ink).frame(width: 9, height: 14).offset(x: -1)
+    }
+}
+
