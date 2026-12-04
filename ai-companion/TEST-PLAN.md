@@ -238,6 +238,18 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 
 Still a known limit, not a bug to fix by Tuesday: **Grok Bot on another desktop shows "can't see"** (7.6).
 
+## 15. New: Open goes to the right place, Codex, apps on other desktops
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 15.1 | Two Terminal windows each running `claude`. Press ↗ on the **second** one's row | That exact window and tab comes forward, not just Terminal |
+| 15.2 | A ChatGPT chat open in Arc, another tab in front. Press ↗ on its row | Arc goes to that chat's tab. No extra tab is left open |
+| 15.3 | Close that ChatGPT tab, press ↗ on its row again | It opens in a new tab |
+| 15.4 | Press ↗ on a Grok Bot row | Grok Bot comes forward |
+| 15.5 | If you use Codex: `npm run codex-check` in `~/creative-tools/ai-companion` | "Looks right" (or paste what it says) |
+| 15.6 | Codex: send `Say hi in five words.` | A Codex row (pink silks) works, then your turn with one bell |
+| 15.7 | Grok Bot and the Claude app on another desktop, a reply finishing there | See the desktop experiment in the note to the Mac session. Write what the pill did |
+
 ---
 
 ## Known not done yet
