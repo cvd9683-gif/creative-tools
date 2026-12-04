@@ -23,10 +23,12 @@ final class LauncherModel: ObservableObject {
     private var seen: [Lane] { rows.filter { !isAway($0) } }
     var working: [Lane] { seen.filter(\.isWorking) }
     var running: Int { working.count }
-    /// The chats the pill shows, 4 at most: those waiting on you first, then working, then the rest (in lane order).
+    /// The chats the pill shows, 4 at most: permission prompts, then working chats (newest reply first, so a chat that
+    /// just started always gets a place), then your turn (newest first: the oldest goes to "+N"), then the rest.
     var raceLanes: [Lane] {
-        let rank: (Lane) -> Int = { l in self.isAway(l) ? 3 : (l.isYourTurn || l.needsPermission) ? 0 : l.isWorking ? 1 : 2 }
-        let picked = rows.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
+        let rank: (Lane) -> Int = { l in self.isAway(l) ? 4 : l.needsPermission ? 0 : l.isWorking ? 1 : l.isYourTurn ? 2 : 3 }
+        let started: (Lane) -> Double = { -($0.replyStartedAt ?? 0) }
+        let picked = rows.enumerated().sorted { (rank($0.element), started($0.element), $0.offset) < (rank($1.element), started($1.element), $1.offset) }
             .prefix(LauncherButton.maxTracks).map(\.offset).sorted()
         return picked.map { rows[$0] }
     }
