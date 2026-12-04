@@ -379,7 +379,8 @@
 @keyframes streak { to { stroke-dashoffset: 26; } }
 .gf { opacity: 0; } .gf1 { opacity: 1; }
 .gf { animation: gf var(--dur-gallop) linear infinite; }
-@keyframes gf { 0%, 24.9% { opacity: 1; } 25%, 100% { opacity: 0; } }
+/* each frame stays up a moment past its turn, so two frames never fade at once (that showed as a blink) */
+@keyframes gf { 0%, 27% { opacity: 1; } 27.01%, 100% { opacity: 0; } }
 .lrow { transition: opacity var(--dur-sheet) var(--ease-ui); }
 .lrun { animation: runin var(--dur-run-in) var(--ease-run) both; }
 @keyframes runin { from { transform: translateX(var(--run)); } }
