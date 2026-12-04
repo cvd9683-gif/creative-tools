@@ -1,0 +1,98 @@
+name: Verify Derby app icon
+on:
+  push:
+    branches: [derby-icon-check-90e031f]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 90e031f63d54c2d3eebe8d297f7976ecbc4006da
+          persist-credentials: false
+      - name: Build Derby.app
+        run: |
+          cd ai-companion
+          npm ci --ignore-scripts --no-audit --no-fund
+          test ! -e "$HOME/Applications/Derby.app"
+          DERBY_OUT="$HOME/Applications" bash desktop/Derby/build.sh
+      - name: Verify icon bundle and archive the app
+        run: |
+          app="$HOME/Applications/Derby.app"
+          plist="$app/Contents/Info.plist"
+          icon="$app/Contents/Resources/Derby.icns"
+          test "$(plutil -extract CFBundleIconFile raw -o - "$plist")" = Derby
+          codesign --verify --verbose "$app"
+          setdir="$RUNNER_TEMP/Derby.iconset"
+          iconutil -c iconset "$icon" -o "$setdir"
+          for size in 16 32 128 256 512; do
+            for scale in 1 2; do
+              suffix=''; [[ $scale == 1 ]] || suffix=@2x
+              file="$setdir/icon_${size}x${size}$suffix.png"
+              actual=$(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixel(Width|Height):/{print $2}' | xargs)
+              pixels=$((size * scale))
+              test "$actual" = "$pixels $pixels"
+              echo "$size pt at ${scale}x verified ($actual px)"
+            done
+          done
+          mkdir -p evidence
+          ditto -c -k --sequesterRsrc --keepParent "$app" Derby.zip
+      - name: Save the Mac build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Derby-macOS
+          path: Derby.zip
+          retention-days: 14
+      - name: Inspect Finder and Spotlight on the runner
+        run: |
+          app="$HOME/Applications/Derby.app"
+          lsreg=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+          "$lsreg" -f "$app"
+          mdimport "$app" || true
+          for n in {1..20}; do
+            if mdfind 'kMDItemCFBundleIdentifier == "app.derby.mac"' | grep -Fxq "$app"; then echo 'Spotlight indexed Derby.app'; break; fi
+            sleep 1
+          done
+          mdls -name kMDItemDisplayName -name kMDItemCFBundleIdentifier "$app" || true
+          cat > "$RUNNER_TEMP/resolve-icon.swift" <<'SWIFT'
+          import AppKit
+          import Foundation
+          let url = URL(fileURLWithPath: CommandLine.arguments[1])
+          let image = NSWorkspace.shared.icon(forFile: url.path)
+          image.size = NSSize(width: 128, height: 128)
+          if let tiff = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff), let png = bitmap.representation(using: .png, properties: [:]) {
+              try png.write(to: URL(fileURLWithPath: "evidence/workspace-icon.png"))
+          }
+          SWIFT
+          swift "$RUNNER_TEMP/resolve-icon.swift" "$app"
+          open -R "$app" || true
+          sleep 2
+          screencapture -x -t jpg evidence/Finder.jpg || true
+          python3 - <<'PY'
+          import subprocess, time
+          script = '''tell application "System Events"
+              keystroke space using command down
+              delay 1
+              keystroke "Derby"
+          end tell'''
+          try:
+              subprocess.run(['osascript', '-e', script], check=True, timeout=12)
+              time.sleep(4)
+              subprocess.run(['screencapture','-x','-t','jpg','evidence/Spotlight.jpg'], check=True)
+          except (subprocess.SubprocessError, OSError) as err:
+              print('Spotlight UI capture unavailable:', err)
+          PY
+      - name: Save icon and desktop evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Derby-icon-check
+          path: evidence/
+          if-no-files-found: ignore
+          retention-days: 7
