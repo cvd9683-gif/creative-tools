@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Derby.app into desktop/Derby/build/. Run from anywhere:  bash ai-companion/desktop/Derby/build.sh
+# Builds Derby.app, installs it as /Applications/Derby.app and opens it (zip in build/). Run from anywhere:  bash ai-companion/desktop/Derby/build.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"          # ai-companion/, where hub/server.mjs lives
@@ -64,3 +64,22 @@ PLIST
 BID="${DERBY_BUNDLE_ID:-app.derby.mac}"
 codesign --force --sign - -r="designated => identifier \"$BID\"" "$APP"
 echo "Built $APP"
+
+# The real build installs itself, so there's only ever one Derby: quit the running one, copy into /Applications,
+# open that. A zip for another Mac or account stays in build/. Test builds (DERBY_OUT, DERBY_BUNDLE_ID) and
+# DERBY_NO_INSTALL=1 stop here.
+if [ -n "${DERBY_OUT:-}" ] || [ -n "${DERBY_BUNDLE_ID:-}" ] || [ "${DERBY_NO_INSTALL:-}" = 1 ]; then exit 0; fi
+rm -f "$HERE/build/Derby.zip"
+ditto -c -k --keepParent "$APP" "$HERE/build/Derby.zip"
+if pgrep -qx Derby; then
+  osascript -e 'tell application id "app.derby.mac" to quit' >/dev/null 2>&1 || true
+  for _ in $(seq 1 40); do pgrep -qx Derby || break; sleep 0.25; done
+  if pgrep -qx Derby; then echo "Derby didn't quit, so it wasn't replaced. Quit it and run this again."; exit 1; fi
+fi
+rm -rf /Applications/Derby.app
+ditto "$APP" /Applications/Derby.app
+# drop the build copy, so Spotlight and the Dock only know the one in /Applications
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" >/dev/null 2>&1 || true
+rm -rf "$APP"
+open /Applications/Derby.app
+echo "Installed /Applications/Derby.app and opened it"

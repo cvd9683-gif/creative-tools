@@ -3,8 +3,7 @@
 A small black horse button you can drag anywhere on screen. Click it to open the full Derby window beside it; click again to close it. Swift package (SwiftUI + AppKit), macOS 14+.
 
 ```bash
-bash ai-companion/desktop/Derby/build.sh      # builds desktop/Derby/build/Derby.app
-open ai-companion/desktop/Derby/build/Derby.app
+bash ai-companion/desktop/Derby/build.sh      # builds, quits Derby, installs /Applications/Derby.app, opens it
 ```
 
 - **Hub:** on launch Derby uses a hub already listening on 127.0.0.1:47800, or starts `hub/server.mjs` itself (log in `~/.derby/hub.log`) and stops it when you quit from the menu. `build.sh` packs Node (the one on your PATH when you build) and `hub/`, `api/`, `extension/`, `node_modules/` into `Contents/Resources`, so the app runs without the repo or a Node install. **Rebuild after hub or page changes** for the app's own hub to pick them up. Without a packed copy it falls back to Node from your login shell.
