@@ -130,9 +130,9 @@ struct SetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Set up Derby").font(Fonts.wordmark(24)).foregroundStyle(Palette.ink)
+                Text("Set up Derby").font(Fonts.wordmark(24)).foregroundStyle(Carn.ink)
                 Text("Pick what Derby follows. You can change this later: right-click the pill, then Settings.")
-                    .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
+                    .font(Fonts.label(13)).foregroundStyle(Carn.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 12) {
@@ -152,24 +152,31 @@ struct SetupView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Claude API key").font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
+                Text("Claude API key").font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
                 Text("For handoffs and shorter-prompt ideas. Calls go from this Mac to Claude with your key, and you pay for them.")
-                    .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted)
+                    .font(Fonts.label(12)).foregroundStyle(Carn.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if model.hasKey {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.bulb).font(.system(size: 13))
-                        Text("Key saved").font(Fonts.label(13)).foregroundStyle(Palette.ink)
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Carn.turf).font(.system(size: 13))
+                        Text("Key saved").font(Fonts.label(13)).foregroundStyle(Carn.ink)
                         Spacer(minLength: 0)
                         Button("Remove") { model.removeKey() }.buttonStyle(FirstRunView.Quiet())
                     }
                 } else {
                     HStack(spacing: 8) {
-                        SecureField("Paste your Claude API key", text: $model.key)
+                        SecureField("Claude API key", text: $model.key, prompt: Text(""))
                             .textFieldStyle(.plain)
-                            .font(Fonts.label(13)).foregroundStyle(Palette.ink)
+                            .font(Fonts.label(13)).foregroundStyle(Carn.ink)
+                            .background(alignment: .leading) {
+                                if model.key.isEmpty {
+                                    Text("Paste your Claude API key").font(Fonts.label(13)).foregroundStyle(Carn.muted)
+                                        .allowsHitTesting(false).accessibilityHidden(true)
+                                }
+                            }
                             .padding(.horizontal, 10).padding(.vertical, 7)
-                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.08)))
+                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.raised))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 1.5))
                             .onSubmit { model.saveKey() }
                         Button("Paste") { model.pasteKey() }.buttonStyle(Outline())
                             .accessibilityHint("Saves the key you copied")
@@ -184,33 +191,45 @@ struct SetupView: View {
         }
         .padding(18)
         .frame(width: Self.width, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .padding(.top, 14)
+        .overlay(alignment: .top) { Awning() }
+        .background(Carn.paper)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
     }
 
     private func row(_ title: String, _ detail: String, on: Bool, busy: Bool = false, set: @escaping (Bool) -> Void) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
-                Text(detail).font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
+                Text(detail).font(Fonts.label(12)).foregroundStyle(Carn.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if busy { ProgressView().controlSize(.small) }
             Toggle(title, isOn: Binding(get: { on }, set: set))
-                .labelsHidden().toggleStyle(.switch).tint(Palette.bulb).disabled(busy)
+                .labelsHidden().toggleStyle(CarnSwitch()).disabled(busy)
         }
         .accessibilityElement(children: .combine)
     }
 
     private func note(_ s: String) -> some View {
-        Text(s).font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+        Text(s).font(Fonts.label(12)).foregroundStyle(Carn.muted).fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    private struct Outline: ButtonStyle {
-        func makeBody(configuration c: Configuration) -> some View {
-            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(c.isPressed ? 0.3 : 0.5), lineWidth: 1))
+/// A switch that reads on paper: ink edge, turf when on.
+struct CarnSwitch: ToggleStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        Button { c.isOn.toggle() } label: {
+            ZStack(alignment: c.isOn ? .trailing : .leading) {
+                Capsule().fill(c.isOn ? Carn.turf : Carn.sunk)
+                    .overlay(Capsule().strokeBorder(Carn.ink, lineWidth: 2))
+                Circle().fill(Carn.raised).overlay(Circle().strokeBorder(Carn.ink, lineWidth: 2))
+                    .frame(width: 20, height: 20).padding(2)
+            }
+            .frame(width: 42, height: 24)
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(c.isOn ? "On" : "Off")
     }
 }

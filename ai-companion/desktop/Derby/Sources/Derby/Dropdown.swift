@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// What the horse button opens on click: the lanes themselves (handoff 6.3c). Each chat is a strip of turf with its
-/// horse placed by state (gate, running, at the lit bulb), its name, where it lives and what it's doing.
-/// Hover = a quick look (the lane brightens, the full step shows, ↗ and ✕ fade in). Click = the lane opens in place
-/// (checklist, last prompt, Open / Handoff / End), one at a time. A lane that needs permission opens by itself.
+/// What the pill opens on click: the lanes themselves (handoff 6.3c), in the carnival look as one stepped lawn
+/// (Cathy, Dec 4). Hover = a quick look (the row brightens, the placard shows the full name and step, ↗ and ✕
+/// appear). Click = the row's card opens in place (checklist, last prompt, Open / Handoff / End), one at a time.
+/// A row that needs permission opens by itself.
 @MainActor
 final class DropdownModel: ObservableObject {
     @Published var expanded: String?
@@ -21,12 +21,42 @@ final class DropdownModel: ObservableObject {
     init(launcher: LauncherModel) { self.launcher = launcher }
 }
 
-/// Dark theme lawn colours from design/tokens.css.
-enum Turf {
-    static let ground = Color(hex: 0x1F4A20)
-    static let stripe = Color(hex: 0x265627)
-    static let lip = Color(hex: 0x3F8A3A)
-    static let riser = Color(hex: 0x10300F)
+/// Carnival look (Cathy, Dec 4): light tokens from design/tokens.css. Paper, ink, awning red, turf.
+enum Carn {
+    static let paper = Color(hex: 0xF6F3EC), raised = Color(hex: 0xFFFDF8), sunk = Color(hex: 0xEBE5D6)
+    static let ink = Color(hex: 0x1B1A17), muted = Color(hex: 0x5C564B)
+    static let red = Color(hex: 0xE5322D), white = Color(hex: 0xFFFDF8)
+    static let bulb = Color(hex: 0xF2B705), bulbTint = Color(hex: 0xFBEDBD)
+    static let turf = Color(hex: 0x3D8738), stripe = Color(hex: 0x4A9645), rail = Color(hex: 0x2A6527)
+    static let lip = Color(hex: 0x7CC96B), riser = Color(hex: 0x2C6F29)
+    static let sky = Color(hex: 0xE4ECE3), hill = Color(hex: 0xB6D39C)
+    /// Silks on paper (light theme): numbers on the placards.
+    static func silk(_ service: String) -> Color {
+        switch service {
+        case "claude": return Color(hex: 0xC3341F)
+        case "chatgpt": return Color(hex: 0x3B2CFF)
+        case "gemini": return Color(hex: 0xF2B705)
+        case "grok": return Color(hex: 0x1B1A17)
+        default: return Color(hex: 0xC41D78)
+        }
+    }
+    static func onSilk(_ service: String) -> Color { service == "gemini" ? ink : white }
+}
+
+/// The red and white awning across the top of every carnival panel.
+struct Awning: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var x: CGFloat = 0, i = 0
+            while x < size.width {
+                ctx.fill(Path(CGRect(x: x, y: 0, width: 16, height: size.height)), with: .color(i % 2 == 0 ? Carn.red : Carn.white))
+                x += 16; i += 1
+            }
+            ctx.fill(Path(CGRect(x: 0, y: size.height - 2, width: size.width, height: 2)), with: .color(Carn.ink))
+        }
+        .frame(height: 14)
+        .accessibilityHidden(true)
+    }
 }
 
 struct DropdownView: View {
@@ -47,93 +77,279 @@ struct DropdownView: View {
     var body: some View {
         let rows = launcher.rows
         VStack(alignment: .leading, spacing: 0) {
+            Awning()
             if model.sheet != nil {
                 Button { model.sheet = nil } label: {
-                    HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold)); Text("Lanes") }
+                    HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold)); Text("Lanes") }
                 }
-                .buttonStyle(FirstRunView.Quiet()).padding(.horizontal, 8).padding(.top, 6)
+                .buttonStyle(CarnQuiet()).padding(.horizontal, 8).padding(.vertical, 4)
                 .accessibilityLabel("Back to the lanes")
                 if measuring { Color.clear.frame(height: min(web.height, 620)) }
                 else { WebSheetView(sheet: web).frame(height: min(web.height, 620)) }
             } else if rows.isEmpty {
+                LawnView(rows: [], model: model, reduceMotion: launcher.reduceMotion)
                 Text("Send a message in a Claude, ChatGPT or Grok chat to start a lane")
-                    .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
+                    .font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(14)
             } else {
                 ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(rows) { lane in LaneView(lane: lane, model: model, reduceMotion: launcher.reduceMotion) }
-                    }
-                    .padding(8)
-                    .animation(launcher.reduceMotion ? nil : .easeOut(duration: 0.2), value: model.expanded)
+                    LawnView(rows: rows, model: model, reduceMotion: launcher.reduceMotion)
+                        .animation(launcher.reduceMotion ? nil : .easeOut(duration: 0.2), value: model.expanded)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 520)
+                .frame(maxHeight: 540)
                 .fixedSize(horizontal: false, vertical: true)
             }
             if model.sheet == nil && launcher.unreadable > 0 { Footer(unreadable: launcher.unreadable) }
         }
         .frame(width: Self.width(for: model))
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .background(Carn.paper)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
     }
 }
 
-private struct LaneView: View {
+/// One stepped lawn, like the original (design/components/derby.js, Lawn): rows step down toward you, back rows
+/// are narrower, and each horse stands on its own row and overlaps the row behind. A row opens in place: its card
+/// drops in under it and the rows in front slide down.
+private struct LawnView: View {
+    let rows: [Lane]
+    @ObservedObject var model: DropdownModel
+    let reduceMotion: Bool
+    static let band: CGFloat = 26   // sky, hill and rail above the first row (the first horse stands into it)
+
+    var body: some View {
+        let n = rows.count
+        VStack(spacing: 0) {
+            HillBand(frontInset: Geo(index: 0, count: max(n, 1)).inset).frame(height: Self.band)
+            if rows.isEmpty {
+                RowGround(geo: Geo(index: 0, count: 1)).frame(height: Geo(index: 0, count: 1).height)
+            }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { i, lane in
+                let geo = Geo(index: i, count: n)
+                // after an opened card, leave room for this row's horse, which stands up into the row behind
+                if i > 0 && model.expanded == rows[i - 1].id { RowGround(geo: geo).frame(height: geo.horseH - geo.tread + 4) }
+                LawnRow(lane: lane, number: i + 1, geo: geo, model: model, reduceMotion: reduceMotion)
+                    .zIndex(Double(i))
+                if model.expanded == lane.id {
+                    LaneCard(lane: lane, model: model)
+                        .padding(.horizontal, 10).padding(.vertical, 8)
+                        .background(Carn.riser)
+                        .transition(reduceMotion ? .identity : .opacity)
+                        .zIndex(Double(n + 1))
+                }
+            }
+            Carn.riser.frame(height: 6)
+        }
+    }
+}
+
+/// Row sizes: s runs 0.64 (back) → 1 (front), as in lawnGeometry.
+private struct Geo {
+    let index: Int, count: Int
+    var s: CGFloat { count <= 1 ? 1 : 0.64 + 0.36 * CGFloat(index) / CGFloat(count - 1) }
+    var inset: CGFloat { (1 - s) * 84 }
+    var tread: CGFloat { (34 * s).rounded() }
+    var riser: CGFloat { (9 * s).rounded() }
+    var height: CGFloat { tread + riser }
+    var horseW: CGFloat { 66 * s }
+    var horseH: CGFloat { 44 * s }
+}
+
+/// Sky, a hill and the white rail.
+private struct HillBand: View {
+    let frontInset: CGFloat
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Carn.sky))
+            var hill = Path()
+            hill.move(to: CGPoint(x: 0, y: h * 0.62))
+            hill.addCurve(to: CGPoint(x: w * 0.34, y: h * 0.55), control1: CGPoint(x: w * 0.1, y: h * 0.2), control2: CGPoint(x: w * 0.22, y: h * 0.35))
+            hill.addCurve(to: CGPoint(x: w, y: h * 0.45), control1: CGPoint(x: w * 0.5, y: h * 0.75), control2: CGPoint(x: w * 0.7, y: h * 0.05))
+            hill.addLine(to: CGPoint(x: w, y: h)); hill.addLine(to: CGPoint(x: 0, y: h)); hill.closeSubpath()
+            ctx.fill(hill, with: .color(Carn.hill))
+            let railY = h - 5
+            ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: railY)); $0.addLine(to: CGPoint(x: w, y: railY)) }, with: .color(Carn.white), lineWidth: 1.5)
+            var x: CGFloat = 10
+            while x < w { ctx.stroke(Path { $0.move(to: CGPoint(x: x, y: railY - 4)); $0.addLine(to: CGPoint(x: x, y: railY)) }, with: .color(Carn.white), lineWidth: 1.2); x += 34 }
+            // the first row's ground, from here down
+            ctx.fill(Path(CGRect(x: 0, y: h - 2, width: w, height: 2)), with: .color(Carn.riser))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The banks either side of a row (they step in toward the back) and the riser under it.
+private struct RowGround: View {
+    let geo: Geo
+    var body: some View {
+        Canvas { ctx, size in
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Carn.riser))
+            ctx.fill(Path(CGRect(x: 0, y: 0, width: geo.inset, height: size.height)), with: .color(Carn.hill.opacity(0.75)))
+            ctx.fill(Path(CGRect(x: size.width - geo.inset, y: 0, width: geo.inset, height: size.height)), with: .color(Carn.hill.opacity(0.75)))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// One chat as a row of the lawn: a numbered placard, the gate, the horse placed by state, the finish line, post and
+/// bulb. Hover = a quick look (the row brightens, the placard shows the full name and what it's doing, ↗ and ✕
+/// appear). Click = open its card in place.
+private struct LawnRow: View {
     let lane: Lane
+    let number: Int
+    let geo: Geo
     @ObservedObject var model: DropdownModel
     let reduceMotion: Bool
 
     private var open: Bool { model.expanded == lane.id }
     private var away: Bool { model.launcher.isAway(lane) }
     private var peek: Bool { model.hovered == lane.id || open }
+    private var turn: Bool { !away && (lane.isYourTurn || lane.needsPermission) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button { model.expanded = open ? nil : lane.id } label: { head.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(Palette.serviceName(lane.service)), \(name), \(lane.place.spoken): \(status)")
-                .accessibilityHint(open ? "Close this lane" : "Open this lane")
-            if open { inside.transition(reduceMotion ? .identity : .opacity) }
-        }
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(peek ? 0.07 : 0.03)))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(Palette.bulb, lineWidth: lane.needsPermission ? 1.5 : 0))
-        .onHover { model.hovered = $0 ? lane.id : (model.hovered == lane.id ? nil : model.hovered) }
-    }
-
-    // MARK: the strip you see at a glance
-
-    private var head: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(name).font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
-                    .lineLimit(1).truncationMode(.tail).layoutPriority(1)
-                Spacer(minLength: 4)
-                HStack(spacing: 2) {
-                    IconButton(symbol: "arrow.up.right", name: "Go to \(name)") { model.onOpen?(lane) }
-                    IconButton(symbol: "xmark", name: "End \(name) and print its receipt") { model.onEnd?(lane) }
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            GeometryReader { g in
+                let w = g.size.width, x0 = geo.inset, x1 = w - geo.inset, tread = geo.tread
+                let plX = x0 + 6, plW: CGFloat = 118
+                let startX = plX + plW + 6, finishX = x1 - 30
+                let arrived = finishX - geo.horseW + 8
+                let x: CGFloat = {
+                    if away { return startX }
+                    if turn { return arrived }
+                    guard lane.isWorking else { return startX }
+                    let s = lane.replyStartedAt.map { max(0, tl.date.timeIntervalSince1970 - $0 / 1000) } ?? 0
+                    return startX + 0.82 * (arrived - startX) * CGFloat(1 - exp(-s / 50))
+                }()
+                ZStack(alignment: .topLeading) {
+                    RowGround(geo: geo)
+                    // tread, its wavy lip, gate and finish
+                    Canvas { ctx, size in
+                        let tr = CGRect(x: x0, y: 0, width: x1 - x0, height: tread)
+                        ctx.fill(Path(tr), with: .color(peek ? Carn.stripe : (lane.isUnreadable ? Carn.riser : Carn.turf)))
+                        var lip = Path(); lip.move(to: CGPoint(x: x0, y: 2.5))
+                        var lx = x0
+                        while lx < x1 { let nx = min(lx + 14, x1); lip.addQuadCurve(to: CGPoint(x: nx, y: 2.5), control: CGPoint(x: (lx + nx) / 2, y: -0.8)); lx = nx }
+                        ctx.stroke(lip, with: .color(peek ? Carn.white : Carn.lip), lineWidth: peek ? 3 : 2.4)
+                        for gx in [startX - 2, startX + 2] {
+                            ctx.stroke(Path { $0.move(to: CGPoint(x: gx, y: 6)); $0.addLine(to: CGPoint(x: gx, y: tread)) }, with: .color(Carn.rail), lineWidth: 1.6)
+                        }
+                        ctx.stroke(Path { $0.move(to: CGPoint(x: finishX, y: 3)); $0.addLine(to: CGPoint(x: finishX, y: tread)) }, with: .color(Carn.white), lineWidth: 2)
+                        let pw = 5 * geo.s, ph = 18 * geo.s
+                        let post = CGRect(x: finishX + 5, y: tread - ph, width: pw, height: ph)
+                        ctx.fill(Path(post), with: .color(Carn.red)); ctx.stroke(Path(post), with: .color(Carn.ink), lineWidth: 0.8)
+                        let r = 4.4 * geo.s, bulb = CGRect(x: finishX + 5 + pw / 2 - r, y: tread - ph - 2 * r + 1, width: 2 * r, height: 2 * r)
+                        if turn { ctx.fill(Path(ellipseIn: bulb.insetBy(dx: -3, dy: -3)), with: .color(Carn.bulb.opacity(0.35))) }
+                        ctx.fill(Path(ellipseIn: bulb), with: .color(turn ? Carn.bulb : Carn.sunk))
+                        ctx.stroke(Path(ellipseIn: bulb), with: .color(Carn.ink), lineWidth: 1.1)
+                    }
+                    if away {
+                        Text("can't see this chat right now").font(Fonts.label(11)).foregroundStyle(Carn.white)
+                            .position(x: (startX + finishX) / 2 + 20, y: tread / 2 + 2)
+                    } else if !lane.isUnreadable {
+                        HorseView(silk: Carn.silk(lane.service), galloping: lane.isWorking, reduceMotion: reduceMotion)
+                            .frame(width: geo.horseW, height: geo.horseH)
+                            .offset(x: x, y: tread - geo.horseH + 3)
+                            .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
+                    }
+                    Placard(number: number, service: lane.service, text: peek ? "\(name) · \(status)" : name,
+                            turn: turn, idle: !lane.isWorking && !turn, scale: geo.s, wide: peek, maxW: x1 - plX - 12)
+                        .offset(x: plX, y: tread - 22 * max(geo.s, 0.8) - 3)
+                    if peek {
+                        HStack(spacing: 0) {
+                            IconButton(symbol: "arrow.up.right", name: "Go to \(name)") { model.onOpen?(lane) }
+                            IconButton(symbol: "xmark", name: "End \(name) and print its receipt") { model.onEnd?(lane) }
+                        }
+                        .background(Capsule().fill(Carn.raised))
+                        .overlay(Capsule().strokeBorder(Carn.ink, lineWidth: 1.5))
+                        .offset(x: x1 - 52, y: -12)
+                    }
                 }
-                .opacity(peek ? 1 : 0)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: peek)
-                .accessibilityHidden(!peek)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Image(systemName: lane.place.symbol).font(.system(size: 10)).foregroundStyle(Palette.inkMuted)
-                // hover shows the whole step; at rest it stays on one line
-                Text(status).font(Fonts.label(12)).foregroundStyle(statusColor)
-                    .lineLimit(peek ? nil : 1).fixedSize(horizontal: false, vertical: peek)
-            }
-            Track(lane: lane, away: away, bright: peek, reduceMotion: reduceMotion).frame(height: 34)
         }
-        .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 10)
+        .frame(height: geo.height)
+        .contentShape(Rectangle())
+        .onTapGesture { model.expanded = open ? nil : lane.id }
+        .onHover { model.hovered = $0 ? lane.id : (model.hovered == lane.id ? nil : model.hovered) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(number), \(Palette.serviceName(lane.service)), \(name), \(lane.place.spoken): \(status)")
+        .accessibilityHint(open ? "Close this lane" : "Open this lane")
+        .accessibilityAddTraits(.isButton)
     }
 
-    // MARK: opened in place
+    /// The hub names Claude Code chats "folder · Terminal"; the place is said elsewhere.
+    private var name: String { laneName(lane) }
+    private var status: String { laneStatus(lane, away: away) }
+}
 
-    private var inside: some View {
+func laneName(_ lane: Lane) -> String {
+    lane.place == .terminal && lane.label.hasSuffix(" · Terminal") ? String(lane.label.dropLast(" · Terminal".count)) : lane.label
+}
+func laneStatus(_ lane: Lane, away: Bool) -> String {
+    if away { return "Can't see this chat right now" }
+    if lane.needsPermission { return "Needs permission" }
+    if lane.isYourTurn { return "Your turn" }
+    if lane.isWorking { return lane.currentStep ?? "Working" }
+    return "Waiting for your next prompt"
+}
+
+/// The number in the chat's silk and its name, on a paper sign at the left of the row. Yellow when it's your turn.
+private struct Placard: View {
+    let number: Int, service: String, text: String
+    let turn: Bool, idle: Bool
+    let scale: CGFloat
+    let wide: Bool
+    let maxW: CGFloat
+    var body: some View {
+        let k = max(scale, 0.8)
+        HStack(spacing: 5 * k) {
+            ZStack {
+                Circle().fill(Carn.silk(service)).overlay(Circle().strokeBorder(Carn.ink, lineWidth: 1))
+                Text("\(number)").font(Fonts.wordmark(12 * k)).foregroundStyle(Carn.onSilk(service))
+            }
+            .frame(width: 15 * k, height: 15 * k)
+            Text(text).font(Fonts.label(12.5 * k, idle ? .regular : .bold)).foregroundStyle(Carn.ink)
+                .lineLimit(1).truncationMode(.tail)
+        }
+        .padding(.leading, 3).padding(.trailing, 7)
+        .frame(height: 20 * k)
+        .frame(maxWidth: wide ? maxW : 118, alignment: .leading)
+        .fixedSize(horizontal: wide, vertical: false)
+        .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(turn ? Carn.bulb : Carn.raised))
+        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Carn.ink, lineWidth: 1.2))
+        .frame(maxWidth: wide ? maxW : 118, alignment: .leading)
+    }
+}
+
+/// A row opened in place: what it's doing, a permission prompt, the to-do list, the project, the last prompt,
+/// and Open / Handoff / End.
+private struct LaneCard: View {
+    let lane: Lane
+    @ObservedObject var model: DropdownModel
+    private var away: Bool { model.launcher.isAway(lane) }
+    private var turn: Bool { !away && (lane.isYourTurn || lane.needsPermission) }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(laneName(lane).uppercased()).font(Fonts.wordmark(20)).foregroundStyle(Carn.ink)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    Image(systemName: lane.place.symbol).font(.system(size: 10)).foregroundStyle(Carn.muted)
+                    Text(Palette.serviceName(lane.service) + " ·").font(Fonts.label(12)).foregroundStyle(Carn.muted)
+                    if turn {
+                        Text(laneStatus(lane, away: away).uppercased()).font(Fonts.label(11, .bold)).foregroundStyle(Carn.ink)
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(RoundedRectangle(cornerRadius: 5).fill(Carn.bulb))
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Carn.ink, lineWidth: 1.5))
+                    } else {
+                        Text(laneStatus(lane, away: away)).font(Fonts.label(12)).foregroundStyle(Carn.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             if let p = lane.permission {
                 PermissionBar(permission: p,
                               allow: { model.onAnswer?(lane, "allow") },
@@ -141,84 +357,32 @@ private struct LaneView: View {
                               terminal: { model.onAnswer?(lane, "terminal"); model.onOpen?(lane) })
             }
             if away {
-                Text("The Claude app stops updating when its window is on another desktop. Bring it here, or open the chat in your browser so Derby can follow it.")
-                    .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).fixedSize(horizontal: false, vertical: true)
+                Text("The app stops updating when its window is on another desktop. Bring it here, or open the chat in your browser so Derby can follow it.")
+                    .font(Fonts.label(12)).foregroundStyle(Carn.muted).fixedSize(horizontal: false, vertical: true)
             }
             if let todos = lane.todos, !todos.isEmpty { TodoList(todos: todos) }
             ProjectLine(lane: lane, projects: model.launcher.hub.projects,
                         assign: { id, name in model.onAssign?(lane, id, name) })
             if let prompt = lane.lastPrompt, !prompt.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("You asked").font(Fonts.label(11, .bold)).foregroundStyle(Palette.inkMuted)
-                    Text(prompt).font(Fonts.label(12)).foregroundStyle(Palette.ink)
+                    Text("You asked").font(Fonts.label(11, .bold)).foregroundStyle(Carn.muted)
+                    Text(prompt).font(Fonts.label(12)).foregroundStyle(Carn.ink)
                         .lineLimit(3).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            HStack(spacing: 6) {
-                if lane.isYourTurn && !lane.needsPermission { Button("Open") { model.onOpen?(lane) }.buttonStyle(FirstRunView.Primary()) }
+            HStack(spacing: 8) {
+                // one primary button: Open, when it's your turn and no permission prompt is waiting
+                if lane.isYourTurn && !lane.needsPermission { Button("Open") { model.onOpen?(lane) }.buttonStyle(CarnPrimary()) }
                 else { Button("Open") { model.onOpen?(lane) }.buttonStyle(Outline()) }
                 Button("Handoff") { model.onHandoff?(lane) }.buttonStyle(Outline())
-                Button("End") { model.onEnd?(lane) }.buttonStyle(FirstRunView.Quiet())
+                Button("End") { model.onEnd?(lane) }.buttonStyle(CarnQuiet())
             }
         }
-        .padding(.horizontal, 10).padding(.bottom, 12)
-    }
-
-    /// The hub names Claude Code chats "folder · Terminal"; the icon already says Terminal.
-    private var name: String {
-        lane.place == .terminal && lane.label.hasSuffix(" · Terminal") ? String(lane.label.dropLast(" · Terminal".count)) : lane.label
-    }
-    private var status: String {
-        if away { return "Can't see this chat right now" }
-        if lane.needsPermission { return "Needs permission" }
-        if lane.isYourTurn { return "Your turn" }
-        if lane.isWorking { return lane.currentStep ?? "Working" }
-        return "Waiting for your next prompt"
-    }
-    private var statusColor: Color { !away && (lane.isYourTurn || lane.needsPermission) ? Palette.bulb : Palette.inkMuted }
-}
-
-/// The turf strip: gate on the left, finish line and bulb on the right, the horse placed by state.
-/// Position means time, never progress: while working it creeps right the longer the reply runs and never
-/// reaches the finish on its own (design/components.md, Horse).
-private struct Track: View {
-    let lane: Lane
-    var away = false
-    let bright: Bool
-    let reduceMotion: Bool
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { tl in
-            GeometryReader { g in
-                let w = g.size.width, horseW: CGFloat = 40, finish = w - 22
-                let gate: CGFloat = 6, arrived = finish - horseW + 4
-                let x: CGFloat = {
-                    if away { return gate }   // no state we can trust: the horse waits at the gate
-                    if lane.isYourTurn || lane.needsPermission { return arrived }
-                    guard lane.isWorking else { return gate }
-                    let s = lane.replyStartedAt.map { max(0, tl.date.timeIntervalSince1970 - $0 / 1000) } ?? 0
-                    return gate + 0.82 * (arrived - gate) * CGFloat(1 - exp(-s / 50))
-                }()
-                ZStack(alignment: .topLeading) {
-                    // tread with faint stripes, lip on top, riser below
-                    Rectangle().fill(Turf.ground)
-                    HStack(spacing: 14) { ForEach(0..<Int(w / 28) + 1, id: \.self) { _ in Rectangle().fill(Turf.stripe).frame(width: 14) } }
-                        .frame(width: w, alignment: .leading).clipped()
-                    Rectangle().fill(bright ? Color.white.opacity(0.85) : Turf.lip).frame(height: 2)
-                    Rectangle().fill(Turf.riser).frame(height: 4).offset(y: g.size.height - 4)
-                    // finish line and bulb
-                    Rectangle().fill(Color.white.opacity(0.7)).frame(width: 2, height: g.size.height - 6).offset(x: finish, y: 2)
-                    BulbView(lit: !away && (lane.isYourTurn || lane.needsPermission)).frame(width: 9, height: 9).offset(x: finish + 6, y: 5)
-                    HorseView(silk: Palette.silk(lane.service), galloping: lane.isWorking && !away, reduceMotion: reduceMotion)
-                        .frame(width: horseW, height: 27)
-                        .opacity(away ? 0.45 : 1)
-                        .offset(x: x, y: g.size.height - 4 - 27 + 2)
-                        .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-            }
-        }
-        .accessibilityHidden(true)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(turn ? Carn.bulbTint : Carn.raised))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Carn.ink).offset(y: 2))
     }
 }
 
@@ -235,7 +399,7 @@ private struct ProjectLine: View {
             if let last = p.last {
                 VStack(alignment: .leading, spacing: 6) {
                     (Text("Last time in \(p.name)").bold() + Text(last.fields?.nextStep.map { " · Next step: \($0)" } ?? ""))
-                        .font(Fonts.label(12)).foregroundStyle(Palette.ink)
+                        .font(Fonts.label(12)).foregroundStyle(Carn.ink)
                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                     if let md = last.markdown, !md.isEmpty {
                         Button(copied ? "Copied" : "Copy last handoff") {
@@ -254,7 +418,7 @@ private struct ProjectLine: View {
                 if !projects.isEmpty { Divider() }
                 Button("New project…") { if let name = askName() { assign(nil, name) } }
             } label: {
-                Text("Which project?").font(Fonts.label(12)).foregroundStyle(Palette.inkMuted).underline()
+                Text("Which project?").font(Fonts.label(12)).foregroundStyle(Carn.muted).underline()
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -289,23 +453,43 @@ private struct PermissionBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let d = permission.detail ?? permission.tool {
-                Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.ink)
+                Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(Carn.ink)
                     .lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 6) {
-                Button("Allow", action: allow).buttonStyle(FirstRunView.Primary())
+                Button("Allow", action: allow).buttonStyle(CarnPrimary())
                 Button("Deny", action: deny).buttonStyle(Outline())
-                Button("Open in Terminal", action: terminal).buttonStyle(FirstRunView.Quiet())
+                Button("Open in Terminal", action: terminal).buttonStyle(CarnQuiet())
             }
         }
     }
 }
 
-private struct Outline: ButtonStyle {
+/// Carnival buttons (looks.html, carn): red with an ink edge and a hard shadow; paper for the rest.
+struct CarnPrimary: ButtonStyle {
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
+        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.white)
             .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.ink.opacity(c.isPressed ? 0.4 : 0.6), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.red))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.ink).offset(y: c.isPressed ? 0 : 2))
+            .offset(y: c.isPressed ? 2 : 0)
+    }
+}
+struct Outline: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.raised))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Carn.ink).offset(y: c.isPressed ? 0 : 2))
+            .offset(y: c.isPressed ? 2 : 0)
+    }
+}
+struct CarnQuiet: ButtonStyle {
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.muted.opacity(c.isPressed ? 0.7 : 1))
+            .padding(.horizontal, 8).padding(.vertical, 6)
     }
 }
 
@@ -318,9 +502,9 @@ private struct TodoList: View {
                 let done = t.status == "completed", now = t.status == "in_progress"
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 11)).foregroundStyle(done ? Palette.ink : Palette.inkMuted)
+                        .font(.system(size: 11)).foregroundStyle(done ? Carn.ink : Carn.muted)
                     Text(t.content).font(Fonts.label(12, now ? .bold : .regular))
-                        .foregroundStyle(done ? Palette.inkMuted : Palette.ink)
+                        .foregroundStyle(done ? Carn.muted : Carn.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
@@ -334,7 +518,7 @@ private struct IconButton: View {
     let symbol: String, name: String, action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.inkMuted)
+            Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(Carn.ink)
                 .frame(width: 22, height: 22).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -346,9 +530,9 @@ private struct Footer: View {
     let unreadable: Int
     var body: some View {
         Text("Can't read \(unreadable) \(unreadable == 1 ? "chat" : "chats") right now, so Derby isn't guessing")
-            .font(Fonts.label(12)).foregroundStyle(Palette.inkMuted)
+            .font(Fonts.label(12)).foregroundStyle(Carn.muted)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16).padding(.bottom, 12).padding(.top, 2)
+            .padding(.horizontal, 14).padding(.vertical, 10)
     }
 }
 

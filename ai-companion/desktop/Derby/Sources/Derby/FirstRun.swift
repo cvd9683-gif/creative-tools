@@ -169,18 +169,21 @@ struct FirstRunView: View {
         }
         .padding(18)
         .frame(width: Self.width, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .padding(.top, 14)
+        .overlay(alignment: .top) { Awning() }
+        .background(Carn.paper)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.ink, lineWidth: 2))
         .onAppear { model.start() }
     }
 
     /// Safari or Firefox: nothing to install there yet, and nothing is wrong.
     private var unsupported: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Derby can't see chats in \(model.defaultBrowserName) yet").font(Fonts.wordmark(24)).foregroundStyle(Palette.ink)
+            Text("Derby can't see chats in \(model.defaultBrowserName) yet").font(Fonts.wordmark(24)).foregroundStyle(Carn.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Your Claude Code and Claude app chats still show up.")
-                .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
+                .font(Fonts.label(13)).foregroundStyle(Carn.muted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button("Use Chrome or Arc instead") { model.useChromeOrArc() }.buttonStyle(Link())
@@ -193,9 +196,9 @@ struct FirstRunView: View {
     private func steps(_ b: FirstRunModel.Browser) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("See your web chats too").font(Fonts.wordmark(24)).foregroundStyle(Palette.ink)
+                Text("See your web chats too").font(Fonts.wordmark(24)).foregroundStyle(Carn.ink)
                 Text("Derby follows ChatGPT and Claude in your browser through a small add-on. It only reads; it never types or sends anything. Takes a minute, once.")
-                    .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
+                    .font(Fonts.label(13)).foregroundStyle(Carn.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             step(1, "Open \(b.name)'s extensions page") {
@@ -208,34 +211,34 @@ struct FirstRunView: View {
             }
             step(3, "Click Load unpacked (top left)") {
                 Text("A window opens. Make sure it shows the Derby Extension folder, then click Select. Don't open any of the files inside.")
-                Button("Show the folder") { model.showFolder(from: root) }.buttonStyle(Primary())
+                Button("Show the folder") { model.showFolder(from: root) }.buttonStyle(Outline())
                     .accessibilityHint("Opens it in Finder, so you can see what to pick")
             }
             HStack(spacing: 7) {
                 Image(systemName: model.connected ? "checkmark.circle.fill" : "circle.dotted")
-                    .font(.system(size: 13)).foregroundStyle(model.connected ? Palette.bulb : Palette.inkMuted)
+                    .font(.system(size: 13)).foregroundStyle(model.connected ? Carn.red : Carn.muted)
                 Text(model.connected ? "Connected. Open a ChatGPT chat and its horse appears." : "Waiting for your browser…")
                     .font(Fonts.label(13, model.connected ? .bold : .regular))
-                    .foregroundStyle(model.connected ? Palette.ink : Palette.inkMuted)
+                    .foregroundStyle(model.connected ? Carn.ink : Carn.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !model.connected { Button("Not now") { model.close() }.buttonStyle(Quiet()) }
             }
             .accessibilityElement(children: .combine)
             Text("Why so many steps? Derby isn't in the Chrome Web Store yet. Once it is, this becomes one button.")
-                .font(Fonts.label(11)).foregroundStyle(Palette.inkMuted.opacity(0.8))
+                .font(Fonts.label(11)).foregroundStyle(Carn.muted.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func step<Content: View>(_ n: Int, _ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(n)").font(Fonts.wordmark(17)).foregroundStyle(Palette.bulb).frame(width: 12, alignment: .leading)
+            Text("\(n)").font(Fonts.wordmark(17)).foregroundStyle(Carn.red).frame(width: 12, alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(Fonts.label(13, .bold)).foregroundStyle(Palette.ink)
+                Text(title).font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 content()
-                    .font(Fonts.label(13)).foregroundStyle(Palette.inkMuted)
+                    .font(Fonts.label(13)).foregroundStyle(Carn.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -243,20 +246,18 @@ struct FirstRunView: View {
 
     struct Primary: ButtonStyle {
         func makeBody(configuration c: Configuration) -> some View {
-            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Color.black)
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.bulb.opacity(c.isPressed ? 0.8 : 1)))
+            CarnPrimary().makeBody(configuration: c)
         }
     }
     struct Quiet: ButtonStyle {
         func makeBody(configuration c: Configuration) -> some View {
-            c.label.font(Fonts.label(13)).foregroundStyle(Palette.inkMuted.opacity(c.isPressed ? 0.7 : 1))
+            c.label.font(Fonts.label(13)).foregroundStyle(Carn.muted.opacity(c.isPressed ? 0.7 : 1))
                 .padding(.horizontal, 8).padding(.vertical, 7)
         }
     }
     struct Link: ButtonStyle {
         func makeBody(configuration c: Configuration) -> some View {
-            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Palette.bulb.opacity(c.isPressed ? 0.7 : 1))
+            c.label.font(Fonts.label(13, .bold)).foregroundStyle(Carn.red.opacity(c.isPressed ? 0.7 : 1))
                 .underline().padding(.vertical, 7)
         }
     }
