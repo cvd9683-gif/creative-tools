@@ -6,7 +6,9 @@
      npm run phone -- code                             a 6-character code to type on the iPhone (10 minutes)
      npm run phone -- unpair                           unpair every phone
      npm run phone -- ntfy on | off                    buzz the phone on "your turn" through the ntfy app
-     npm run phone -- hide-names on | off              the phone sees "Claude chat 1" instead of chat names */
+     npm run phone -- hide-names on | off              the phone sees "Claude chat 1" instead of chat names
+     npm run phone -- cloud-key                        a key so cloud Claude Code sessions show on this Mac
+     npm run phone -- cloud off                        stop showing cloud sessions */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -32,6 +34,7 @@ if (!cmd || cmd === "status") {
   console.log("Relay:      " + (s.relay ? s.relay.url + (s.relay.error ? "  (last try failed: " + s.relay.error + ")" : s.relay.lastSentAt ? "  (sent " + new Date(s.relay.lastSentAt).toLocaleTimeString() + ")" : "") : "not connected"));
   console.log("ntfy:       " + (s.ntfy ? (s.ntfy.on ? "on" : "off") + ", topic " + s.ntfy.topic + " on " + s.ntfy.server : "off"));
   console.log("Hide names: " + (s.hideNames ? "on" : "off"));
+  console.log("Cloud:      " + (s.cloud ? "on" + (s.cloud.error ? "  (last try failed: " + s.cloud.error + ")" : "") : "off"));
 } else if (cmd === "connect") {
   await hub("POST", { action: "connect", url: arg });
   console.log("Connected. Now run: npm run phone -- code");
@@ -45,7 +48,17 @@ if (!cmd || cmd === "status") {
   console.log(on ? "On. In the ntfy app, tap + and subscribe to this topic:\n\n   " + s.ntfy.topic + "\n\nKeep the topic private: anyone who has it can read the buzzes." : "Off.");
 } else if (cmd === "hide-names" && on !== null) {
   await hub("POST", { action: "hideNames", on }); console.log(on ? "The phone now sees \"Claude chat 1\" and so on." : "The phone sees chat names again.");
+} else if (cmd === "cloud-key") {
+  const j = await hub("POST", { action: "cloudKey" });
+  const host = new URL(j.relayUrl).host;
+  console.log("Cloud sessions are on. Give these to the cloud session's environment (the cloud session can ask for them):\n");
+  console.log("   Relay address (not secret):  " + j.relayUrl);
+  console.log("   Room (not secret):           " + j.room);
+  console.log("   Key (SECRET, for " + host + "):\n\n" + j.cloudKey + "\n");
+  console.log("Paste the key only into the secure form the cloud session shows you, never into a chat. Derby keeps no copy.");
+} else if (cmd === "cloud" && arg === "off") {
+  await hub("POST", { action: "cloudOff" }); console.log("Cloud sessions are off.");
 } else {
-  console.error("Try: status, connect <url>, code, unpair, ntfy on|off, hide-names on|off");
+  console.error("Try: status, connect <url>, code, unpair, ntfy on|off, hide-names on|off, cloud-key, cloud off");
   process.exit(1);
 }

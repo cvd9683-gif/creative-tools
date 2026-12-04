@@ -53,7 +53,27 @@ function broadcast() {
   for (const res of clients) res.write(data);
 }
 // the phone: relay and ntfy, both off until turned on from the Mac (hub/relay.mjs). Sends no chat text.
-const phone = createPhoneLink({ file: process.env.DERBY_PHONE || path.join(path.dirname(STORE), "phone.json"), getLanes: () => session.s.lanes });
+const phone = createPhoneLink({ file: process.env.DERBY_PHONE || path.join(path.dirname(STORE), "phone.json"), getLanes: () => session.s.lanes, onCloud: (list) => cloudSessions(list) });
+
+/* Cloud Claude Code sessions, from the relay (hub/claude-code-cloud-hook.mjs posts them there). Each becomes a row
+   like a Terminal chat, named after its folder and number ("creative-tools · cloud 1"), never its text. A session
+   that leaves the list (it ended, or wasn't heard from for 6 hours) ends quietly, like a closed tab. */
+const cloudNum = new Map(); // key -> number, in the order sessions first appear
+function cloudSessions(list) {
+  if (typeof session === "undefined") return setTimeout(() => cloudSessions(list), 0);
+  const ids = new Set();
+  for (const c of list) {
+    if (!c || typeof c.id !== "string") continue;
+    const key = "cloud:" + c.id; ids.add(key);
+    if (!cloudNum.has(key)) cloudNum.set(key, cloudNum.size + 1);
+    const title = String(c.name || "Cloud session") + " · cloud " + cloudNum.get(key);
+    const state = c.state === "working" ? "working" : c.state === "your_turn" ? "done" : "idle";
+    // the hook only reports after a message was sent, so a new cloud session joins the lawn at once
+    if (!session.s.lanes.some((l) => l.key === key)) { const l0 = session.updateChat(key, { service: "claude", title, userMessageCount: 0 }); if (l0) l0.surface = "cloud"; }
+    session.updateChat(key, { title, userMessageCount: c.prompts || 0, state, steps: c.step ? [c.step] : undefined, tabFocused: false });
+  }
+  for (const l of session.s.lanes.filter((l) => l.key?.startsWith("cloud:") && !ids.has(l.key))) session.end(l.id, { tabClosed: true });
+}
 const session = new Session(load() || emptyState(), { onChange: () => { save(); broadcast(); phone.changed(); } });
 // 4 am: put the day away (also catches a saved session from an earlier day, e.g. old receipts from last week)
 session.rollover();
@@ -61,15 +81,7 @@ setInterval(() => session.rollover(), 5 * 60e3).unref();
 
 // ---------- Claude Code (hooks) ----------
 // Hook input fields are documented at code.claude.com/docs/en/hooks. One lane per Claude Code session_id.
-const TOOL_STEP = {
-  Bash: "Running a command", Edit: "Editing files", MultiEdit: "Editing files", Write: "Writing a file", NotebookEdit: "Editing a notebook",
-  Read: "Reading files", Grep: "Searching the code", Glob: "Looking for files", WebSearch: "Searching the web", WebFetch: "Reading a web page",
-  Task: "Running a helper", Agent: "Running a helper", TodoWrite: "Planning",
-  TaskCreate: "Planning", TaskUpdate: "Planning", TaskList: "Planning", TaskGet: "Planning", TaskStop: "Stopping a helper",
-  ToolSearch: "Getting ready", Skill: "Using a skill", NotebookRead: "Reading a notebook", LS: "Looking for files",
-};
-// Unknown tools say "Working" rather than an internal name (Cathy saw "ToolSearch", Dec 4)
-const stepFor = (tool) => TOOL_STEP[tool] || (/(^|__)update_plan$/.test(tool || "") ? "Planning" : null) || (tool && tool.startsWith("mcp__") ? "Using " + tool.split("__")[1].replace(/_/g, " ") : "Working");
+import { stepFor } from "./steps.mjs";
 
 /* Claude Code's newer to-do tools (TaskCreate / TaskUpdate, v2.1): one task per call instead of the whole list.
    TaskCreate {subject, description, activeForm?} adds a pending task; TaskUpdate {taskId, status?, subject?,
@@ -419,6 +431,8 @@ const server = http.createServer(async (req, res) => {
           if (b.action === "disconnect") return json(res, 200, phone.disconnect());
           if (b.action === "ntfy") return json(res, 200, phone.ntfy(!!b.on, typeof b.server === "string" && /^https:\/\//.test(b.server) ? b.server : undefined));
           if (b.action === "hideNames") return json(res, 200, phone.hideNames(!!b.on));
+          if (b.action === "cloudKey") return json(res, 200, await phone.cloudKey());
+          if (b.action === "cloudOff") return json(res, 200, phone.cloudOff());
         } catch (e) { return json(res, e.status && e.status < 500 ? e.status : 502, { error: e.message }); }
         return json(res, 400, { error: "action: connect, code, unpair, disconnect, ntfy or hideNames" });
       }
