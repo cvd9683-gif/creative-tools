@@ -10,7 +10,6 @@
 <script src="../design/components/derby.js"></script>
 <style>
 *{box-sizing:border-box}
-html{color-scheme:light}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--font-sans)}
 a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
@@ -180,7 +179,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   const DOWNLOAD_URL = "";
   document.querySelectorAll("[data-download]").forEach(a => {
     if (DOWNLOAD_URL) a.href = DOWNLOAD_URL;
-    else a.addEventListener("click", e => { e.preventDefault(); alert("The download goes live once Derby's release is published."); });
+    else a.addEventListener("click", e => {
+      e.preventDefault();
+      if (a.dataset.was) return;
+      a.dataset.was = a.innerHTML; a.textContent = "Not published yet";
+      setTimeout(() => { a.innerHTML = a.dataset.was; delete a.dataset.was; }, 2200);
+    });
   });
 </script>
 </body>
