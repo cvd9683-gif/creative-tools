@@ -8,15 +8,17 @@ A printed racing poster. Flat shapes in a few inks, no outlines, a little paper 
 
 ## Colours (`design/tokens.css`)
 
+**Dec 4: the turf is deep grass green, not chartreuse** (Cathy chose B in `design/pill/greens.png`, to match the riders' lane preview). Sky and hills went paler with it.
+
 | Token | Light | Night | Use |
 | --- | --- | --- | --- |
 | `--paper` | `#f3ebd8` | `#14170f` | ground: cream poster paper |
 | `--paper-raised` | `#fbf6ea` | `#1e2217` | cards, placards |
 | `--ink` | `#24201a` | `#f3ebd8` | text |
-| `--sky` | `#9dcbea` | `#14243a` | sky, feature bands |
-| `--turf` / `--turf-stripe` | `#a6bf3c` / `#b4cc4c` | `#4f6a1d` / `#5a7622` | chartreuse turf, mown stripes |
-| `--turf-riser` | `#7d9a2b` | `#33470f` | the step between lanes |
-| `--hill` | `#8fb34a` | `#26391a` | far hills |
+| `--sky` | `#e4ece3` | `#121a1c` | pale sky, feature bands |
+| `--turf` / `--turf-stripe` | `#3d8738` / `#4a9645` | `#1f4a20` / `#265627` | deep grass green, mown stripes |
+| `--turf-riser` | `#2c6f29` | `#10300f` | the step between lanes |
+| `--hill` | `#b6d39c` | `#1f3b24` | far hills |
 | `--awning` | `#e2412d` | | the red: awning, main buttons |
 | `--bulb` | `#f5c400` | | **only** "your turn" and the finish bulb |
 | horse coat / far side / mane | `#b05a2c` / `#73361a` / `#3b1e10` | | chestnut, two tones |

@@ -7,26 +7,26 @@
    Derby's own flat horse in Claude-red silks with the white star, galloping on chartreuse turf under a sky,
    toward the lit yellow bulb. Speed streaks and print grain, no outlines. */
 const strip = Derby.Horse({ pose: "gallop" }).match(/<svg[^>]*>([\s\S]*)<\/svg>/)[1];
-const turf = Array.from({ length: 10 }, (_, k) => `<rect x="${100 + k * 92}" y="560" width="46" height="364" fill="#b4cc4c"/>`).join("");
+const turf = Array.from({ length: 10 }, (_, k) => `<rect x="${100 + k * 92}" y="560" width="46" height="364" fill="#4a9645"/>`).join("");
 document.getElementById("i").innerHTML = `
 <svg class="ic" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
  <defs>
   <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
   <clipPath id="f1"><rect x="-40" y="0" width="160" height="82"/></clipPath>
-  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1d2a06" flood-opacity=".32"/></filter>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0f2a10" flood-opacity=".32"/></filter>
   <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0"/></filter>
   <radialGradient id="glow"><stop offset="0" stop-color="#ffe066" stop-opacity=".9"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient>
  </defs>
- <rect x="100" y="100" width="824" height="824" rx="185" fill="#9dcbea" filter="url(#sh)"/>
+ <rect x="100" y="100" width="824" height="824" rx="185" fill="#e4ece3" filter="url(#sh)"/>
  <g clip-path="url(#tile)">
-  <path d="M100 470 C260 420 420 455 560 470 C720 488 820 430 924 452 V600 H100Z" fill="#8fb34a"/>
-  <rect x="100" y="560" width="824" height="364" fill="#a6bf3c"/>${turf}
+  <path d="M100 470 C260 420 420 455 560 470 C720 488 820 430 924 452 V600 H100Z" fill="#b6d39c"/>
+  <rect x="100" y="560" width="824" height="364" fill="#3d8738"/>${turf}
   <circle cx="760" cy="290" r="130" fill="url(#glow)"/>
   <circle cx="760" cy="290" r="54" fill="#f5c400"/>
   <g stroke="#fbf6ea" stroke-linecap="round" opacity=".8"><path d="M150 610 H330" stroke-width="16"/><path d="M120 680 H300" stroke-width="12"/><path d="M190 745 H340" stroke-width="10"/></g>
   <g transform="translate(250 330) scale(5.6)"><g clip-path="url(#f1)">${strip}</g></g>
   <rect x="100" y="100" width="824" height="824" filter="url(#grain)" opacity=".22"/>
  </g>
- <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#1d2a06" stroke-opacity=".18" stroke-width="3"/>
+ <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#0f2a10" stroke-opacity=".18" stroke-width="3"/>
 </svg>`;
 </script>

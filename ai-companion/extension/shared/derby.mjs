@@ -40,7 +40,7 @@
      cream saddle cloth, and silks in the service's colour with its own pattern so services differ by more than colour:
      Claude a white star, ChatGPT white hoops, Grok white diamonds, Gemini dots, anything else a sash.
      The pattern shows through CSS on [data-service] (derby.css, .hp). */
-  var MANE = "#3b1e10", SHADOW = "rgba(40,58,8,.42)", CLOTH = "#f4ecd8", BREECH = "#fbf7ee";
+  var MANE = "#3b1e10", SHADOW = "rgba(12,42,14,.42)", CLOTH = "#f4ecd8", BREECH = "#fbf7ee";
   function legs(list, coat) {
     return list.map(function (l) {
       return '<path d="' + l.upper + '" stroke="' + coat + '" stroke-width="8.6"/><path d="' + l.lower + '" stroke="' + coat + '" stroke-width="4"/>' +
