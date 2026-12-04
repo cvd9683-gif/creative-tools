@@ -245,13 +245,19 @@
     while (x < x1) { var nx = Math.min(x + step, x1); d += " Q" + ((x + nx) / 2).toFixed(1) + " " + (y - amp).toFixed(1) + " " + nx.toFixed(1) + " " + (y + amp).toFixed(1); x = nx; }
     return d;
   }
-  function svgHorse(state, x, y, k) {
-    if (state === "working") {
-      return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ')">' +
-        '<g class="streaks"><path d="M-6 30h-34M-2 44h-46M-8 56h-28"/></g>' +
-        ["gallop-1", "gallop-2", "gallop-3", "gallop-4"].map(function (p, j) { return '<g class="gf gf' + (j + 1) + '">' + horseGroup(p) + '</g>'; }).join("") + '</g>';
-    }
-    return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ')">' + horseGroup("still") + '</g>';
+  /* Lane riders (Dec 4): one illustrated horse and rider per service, in two still poses, from design/riders/.
+     Each PNG is a 450 x 300 canvas (the same 3:2 box as the drawn horse) with a shared hoof line and muzzle, so a
+     pose swap keeps the horse in place. Working = galloping, your turn and idle = standing. */
+  var RIDER_SVC = { claude: "claude", chatgpt: "chatgpt", grok: "grok", gemini: "gemini" };
+  var RIDERS = (function () {
+    try { var sc = document.currentScript; return sc && sc.src ? new URL("../riders/", sc.src).href : "riders/"; } catch (e) { return "riders/"; }
+  })();
+  function setRiders(base) { RIDERS = base; }
+  function riderSrc(service, state) { return RIDERS + (RIDER_SVC[service] || "other") + "-" + (state === "working" ? "working" : "your-turn") + ".png"; }
+  function svgHorse(state, x, y, k, service) {
+    var img = '<image class="lrider" href="' + riderSrc(service, state) + '" x="0" y="0" width="120" height="80" preserveAspectRatio="xMidYMax meet"/>';
+    return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ')">' +
+      (state === "working" ? '<g class="streaks"><path d="M-6 30h-34M-2 44h-46M-8 56h-28"/></g>' : "") + img + '</g>';
   }
 
   /** Lawn({races, open}) — the whole derby as one stepped lawn. `open` = index of the row whose card is showing. */
@@ -285,8 +291,8 @@
         '<text class="lplac__t" x="' + (plX + 21) + '" y="' + (plY + 13.5) + '">' + esc(trunc(race.task, 13)) + '</text></g>';
       var px = hx + 8;
       var pennant = st === "your_turn" ? '<g class="lpen"><path class="lpen__stick" d="M' + px.toFixed(1) + ' ' + (r.top + r.th - 2) + 'V' + (hy - 4).toFixed(1) + '"/><rect class="lpen__flag" x="' + (px - 70).toFixed(1) + '" y="' + (hy - 4).toFixed(1) + '" width="70" height="17" rx="3"/><text class="lpen__t" x="' + (px - 64).toFixed(1) + '" y="' + (hy + 8.5).toFixed(1) + '">Your turn</text></g>' : "";
-      var horse = st === "unreadable" ? '<text class="lq" x="' + ((startX + finishX) / 2) + '" y="' + (r.top + r.th - 7) + '" text-anchor="middle">can\'t read this chat</text>' : svgHorse(st, hx, hy, k);
-      if (race.arrive && st === "your_turn") { horse = '<g class="lrun" style="--run:' + (wx - hx).toFixed(1) + 'px">' + svgHorse("working", hx, hy, k) + '</g>'; }
+      var horse = st === "unreadable" ? '<text class="lq" x="' + ((startX + finishX) / 2) + '" y="' + (r.top + r.th - 7) + '" text-anchor="middle">can\'t read this chat</text>' : svgHorse(st, hx, hy, k, svc);
+      if (race.arrive && st === "your_turn") { horse = '<g class="lrun" style="--run:' + (wx - hx).toFixed(1) + 'px">' + svgHorse("working", hx, hy, k, svc) + '</g>'; }
       else if (st === "working" && race.elapsed != null && race.drift) {
         /* glide toward where it will be in `drift` seconds, so the horse moves continuously between updates */
         horse = '<g class="lmove" style="--to:' + (at(race.elapsed + race.drift) - hx).toFixed(2) + 'px;--dur:' + race.drift + 's">' + horse + '</g>';
@@ -395,8 +401,9 @@
 
   window.Derby = { icon: icon, Horse: Horse, Track: Track, StateLabel: StateLabel, ProvenanceTag: ProvenanceTag, Button: Button, Badge: Badge, Lane: Lane, ErrorLane: ErrorLane,
     Card: Card, EditableField: EditableField, ProjectPicker: ProjectPicker, ConsentSheet: ConsentSheet, Toast: Toast, EmptyState: EmptyState,
-    DemoBanner: DemoBanner, Toggle: Toggle, PanelHead: PanelHead, Lawn: Lawn, RaceCard: RaceCard, RaceStack: RaceStack, Receipt: Receipt, PromptSwap: PromptSwap, SERVICE: SERVICE, ICONS: ICONS };
+    DemoBanner: DemoBanner, Toggle: Toggle, PanelHead: PanelHead, Lawn: Lawn, RaceCard: RaceCard, RaceStack: RaceStack, Receipt: Receipt, setRiders: setRiders, riderSrc: riderSrc, PromptSwap: PromptSwap, SERVICE: SERVICE, ICONS: ICONS };
 })();
 
+window.Derby.setRiders(new URL("./riders/", import.meta.url).href);
 export const Derby = window.Derby;
 export default Derby;
