@@ -2,7 +2,8 @@ import AppKit
 import ApplicationServices
 import Foundation
 
-/// Follows the Claude desktop app through Accessibility (SCOPE Must 5). Only reads: it never clicks or types there.
+/// Follows a desktop chat app (the Claude app, the Grok app) through Accessibility (SCOPE Must 5). Only reads:
+/// it never clicks or types there. What differs per app is in `Profile`.
 ///
 /// What Step 0 found (TESTING §2c, desktop/ax-probe.swift, ax-watch.swift):
 /// - The app's page is readable while its window is on the current desktop. A reply is being written while a button
@@ -13,8 +14,38 @@ import Foundation
 /// Sent to the hub (`POST /api/chat`, surface "app"): the chat's name, working or done, and how many replies started
 /// this session (each one means you sent a message, which is what puts a chat on the lawn). Never the chat's text.
 @MainActor
-final class ClaudeAppReader {
-    static let bundleId = "com.anthropic.claudefordesktop"
+final class AppReader {
+    struct Profile {
+        let name: String              // for the log
+        let bundleId: String
+        let service: String           // hub service: claude | grok
+        let keyPrefix: String         // hub key: "<prefix><page path>"
+        let stopLabels: Set<String>   // a button with one of these titles shows while a reply is being written
+        let isChat: (String) -> Bool  // which page paths are chats Derby follows
+        let userBubble: String?       // AXDOMClassList class on your messages (counted, never read)
+        let titleSuffix: String       // removed from the page title, e.g. " - Claude"
+    }
+
+    static let claude = Profile(
+        name: "Claude app", bundleId: "com.anthropic.claudefordesktop", service: "claude", keyPrefix: "claude-app:",
+        stopLabels: ["Stop response"],
+        // chats are /chat/<id>. Claude Code sessions in the app (/epitaxy/session_<id>) are left to the
+        // Claude Code hooks: there the bubble count jumped 4 → 14 in 15 s and no "Stop response" showed (Dec 3).
+        isChat: { $0.hasPrefix("/chat/") },
+        userBubble: "bg-[var(--cds-bg-user-message)]",
+        titleSuffix: #"\s+[-–—]\s+Claude$"#)
+
+    /// The Grok desktop app. Bundle id, Stop label and chat paths still to confirm with desktop/ax-probe.swift
+    /// while a Grok reply is being written (Dec 4): until then these are the probe's best guesses.
+    static let grok = Profile(
+        name: "Grok app", bundleId: "ai.x.grok", service: "grok", keyPrefix: "grok-app:",
+        stopLabels: ["Stop", "Stop generating", "Stop response"],
+        isChat: { $0.count > 1 },
+        userBubble: nil,
+        titleSuffix: #"\s+[-–—|]\s+Grok$"#)
+
+    let profile: Profile
+    init(_ profile: Profile) { self.profile = profile }
 
     /// Keys of app chats Derby can't see right now (window on another desktop, minimized, or another chat showing
     /// while this one was mid-reply). The lanes show "Can't see this chat right now" for them.
@@ -40,10 +71,12 @@ final class ClaudeAppReader {
         }
     }
     func stop() { timer?.invalidate(); timer = nil }
+    /// Switched off: drop what we knew, so no lane keeps saying "can't see".
+    func forget() { last = [:]; setAway([]) }
 
     private func tick() {
         guard Self.allowed,
-              let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == Self.bundleId }) else {
+              let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == profile.bundleId }) else {
             setAway([]); return
         }
         let root = AXUIElementCreateApplication(app.processIdentifier)
@@ -60,16 +93,16 @@ final class ClaudeAppReader {
             setAway(Set(last.keys)); return
         }
         var scan = Scan()
-        Self.walk(win, 0, &scan)
+        walk(win, 0, &scan)
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
         guard scan.isChat, let path = scan.chatPath else { setAway(Set(last.compactMap { $0.value.working ? $0.key : nil })); return }
 
         // "Stop response" can blink while a reply renders: call it done only after it's gone for 2 s
         if scan.working { quietTicks = 0 } else { quietTicks += 1 }
-        let key = "claude-app:" + path
+        let key = profile.keyPrefix + path
         let wasWorking = last[key]?.working ?? false
         if wasWorking && !scan.working && quietTicks < 2 { scan.working = true }
-        let title = scan.title ?? "Claude app"
+        let title = scan.title ?? profile.name
         // first sight: what's on the page already is the baseline, so only new messages put the chat on the lawn
         var sent = last[key] ?? Sent(title: title, working: false, count: scan.yours)
         if scan.working && !sent.working { sent.count += 1 }    // a reply started: you sent a message
@@ -91,12 +124,12 @@ final class ClaudeAppReader {
     private func setAway(_ keys: Set<String>) {
         guard keys != away else { return }
         away = keys
-        NSLog("[derby] Claude app: can't see %d chat(s) right now", keys.count)
+        NSLog("[derby] %@: can't see %d chat(s) right now", profile.name, keys.count)
         onAway?(keys)
     }
 
     private func post(key: String, sent: Sent, first: Bool) {
-        var update: [String: Any] = ["service": "claude", "title": sent.title, "userMessageCount": sent.count]
+        var update: [String: Any] = ["service": profile.service, "title": sent.title, "userMessageCount": sent.count]
         // A chat seen for the first time starts quietly (idle); after that, working / done like the browser reader.
         update["state"] = sent.working ? "working" : (first ? "idle" : "done")
         var req = URLRequest(url: Hub.base.appendingPathComponent("api/chat"))
@@ -109,29 +142,24 @@ final class ClaudeAppReader {
     // MARK: reading the tree
 
     private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0; var isChat = false }
-    /// Your messages are drawn in bubbles with this class (Dec 3, Claude app). Counted, never read.
-    static let userBubble = "bg-[var(--cds-bg-user-message)]"
-
-    private static func walk(_ el: AXUIElement, _ depth: Int, _ s: inout Scan) {
+    private func walk(_ el: AXUIElement, _ depth: Int, _ s: inout Scan) {
         if s.nodes > 8000 || depth > 90 { return }
         s.nodes += 1
-        let role = str(el, kAXRoleAttribute)
+        let role = Self.str(el, kAXRoleAttribute)
         if role == "AXWebArea" && s.web == nil {
             s.web = el
-            // chats are /chat/<id>. Claude Code sessions in the app (/epitaxy/session_<id>) are left to the
-            // Claude Code hooks: there the bubble count jumped 4 → 14 in 15 s and no "Stop response" showed (Dec 3).
-            if let u = attr(el, "AXURL") as? URL { s.chatPath = u.path; s.isChat = u.path.hasPrefix("/chat/") }
+            if let u = Self.attr(el, "AXURL") as? URL { s.chatPath = u.path; s.isChat = profile.isChat(u.path) }
             // the page title is the chat's name, e.g. "Plan the trip - Claude"
-            if let t = str(el, kAXTitleAttribute) {
-                let name = t.replacingOccurrences(of: #"\s+[-–—]\s+Claude$"#, with: "", options: .regularExpression)
-                if !name.isEmpty && name != "Claude" { s.title = String(name.prefix(120)) }
+            if let t = Self.str(el, kAXTitleAttribute) {
+                let name = t.replacingOccurrences(of: profile.titleSuffix, with: "", options: .regularExpression)
+                if !name.isEmpty && !profile.name.hasPrefix(name) { s.title = String(name.prefix(120)) }
             }
         }
-        if let cl = attr(el, "AXDOMClassList") as? [String], cl.contains(userBubble) { s.yours += 1 }
+        if let b = profile.userBubble, let cl = Self.attr(el, "AXDOMClassList") as? [String], cl.contains(b) { s.yours += 1 }
         if role == "AXButton", !s.working {
-            for k in [kAXTitleAttribute, kAXDescriptionAttribute] where str(el, k) == "Stop response" { s.working = true }
+            for k in [kAXTitleAttribute, kAXDescriptionAttribute] where Self.str(el, k).map(profile.stopLabels.contains) == true { s.working = true }
         }
-        if let kids = attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids { walk(k, depth + 1, &s) } }
+        if let kids = Self.attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids { walk(k, depth + 1, &s) } }
     }
 
     private static func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {

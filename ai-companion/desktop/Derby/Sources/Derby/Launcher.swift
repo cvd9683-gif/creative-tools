@@ -276,6 +276,7 @@ final class LauncherController {
                 for _ in 0..<16 where !(await Hub.isUp()) { try? await Task.sleep(for: .milliseconds(500)) }
                 if !FirstRunModel.forced, await FirstRunModel.alreadyInstalled() {
                     UserDefaults.standard.set(true, forKey: FirstRunModel.shownKey)
+                    self?.afterFirstRun?()
                     return
                 }
                 self?.showFirstRun()
@@ -351,12 +352,47 @@ final class LauncherController {
             panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
             panel.contentView?.frame = NSRect(origin: .zero, size: size)
         }
-        fr.onClose = { [weak self] in self?.firstRun?.orderOut(nil); self?.firstRun = nil }
+        fr.onClose = { [weak self] in self?.firstRun?.orderOut(nil); self?.firstRun = nil; self?.afterFirstRun?() }
         // "Connected…" and the Safari screen have other heights: re-fit when they change
         fr.onResize = { DispatchQueue.main.async { place() } }
         firstRun = panel
         place()
         panel.orderFrontRegardless()
+    }
+
+    /// Called when the first-run screen closes, or is skipped: the setup screen comes next (main.swift).
+    var afterFirstRun: (() -> Void)?
+    private var setupPanel: FirstRunPanel?
+
+    /// "Set up Derby" beside the button (Setup.swift).
+    func showSetup(_ m: SetupModel) {
+        setupPanel?.orderOut(nil)
+        firstRun?.orderOut(nil); firstRun = nil
+        hideDropdown()
+        let host = NSHostingView(rootView: SetupView(model: m))
+        host.sizingOptions = []
+        let panel = FirstRunPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.contentView = host
+        let place = { [weak self, weak panel] in
+            guard let self, let panel else { return }
+            let f = self.besideButton(width: SetupView.width, height: heightAt(SetupView.width, SetupView(model: m)))
+            panel.setFrame(f, display: true)
+            panel.contentView?.frame = NSRect(origin: .zero, size: f.size)
+        }
+        m.onResize = { DispatchQueue.main.async { place() } }
+        m.onClose = { [weak self] in self?.setupPanel?.orderOut(nil); self?.setupPanel = nil }
+        setupPanel = panel
+        place()
+        panel.orderFrontRegardless()
+        panel.makeKey()   // you asked for it (or it follows the first run you just closed): the key field can take typing
     }
 
     // MARK: dropdown

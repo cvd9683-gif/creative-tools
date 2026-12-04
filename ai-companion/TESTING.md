@@ -236,6 +236,23 @@ The horse button no longer grows. It's always one pill (86 × 52 pt, panel 102 �
 
 **One copy:** a lock file per hub port. Checked Dec 3 with two test copies on 47898: the second one quit right away, and the first one opened its dropdown.
 
+## 2n. Set up Derby, for a new user without Terminal (Cathy, Dec 4)
+
+The setup screen shows once after the first run. It has switches for Claude Code, the Claude app and the Grok app, and a Claude API key field.
+- **Checked Dec 4** on a test copy (47898) with `HOME` and `DERBY_KEY_FILE` in a scratch folder:
+  - The screen renders.
+  - `setup-auto` turned on Claude Code: the installer wrote all 9 hook events into the scratch `.claude/settings.json`, and the switch shows "Added. Start a new Claude Code session and it shows up."
+  - It saved a made-up key to the scratch `.derby/anthropic-key`, with the file at `-rw-------` and the folder at `drwx------`. The screen then shows "Key saved" with Remove.
+  - The real `~/.claude/settings.json` was not changed.
+- **Found while testing:**
+  - Test copies used the same app id as the real Derby, so they shared its saved settings. Clicks on a test window set `followGrokApp` and `setupShown` in Cathy's real settings.
+  - Test builds now get their own id (`DERBY_BUNDLE_ID`).
+- **Not checked:**
+  - Real clicks on the switches.
+  - The Accessibility prompt from a switch.
+  - Typing or ⌘V into the key field. ⌘V needs the Edit menu, which Derby now has.
+- **Hub side (cloud session):** `api/_lib.js` keeps its Claude client after the first call. A key saved after a failed call is only used after a hub restart. The Mac app restarts the hub when it started it. Re-reading the key file when there's no key yet would cover hubs started another way.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

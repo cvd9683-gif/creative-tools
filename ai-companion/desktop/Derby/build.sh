@@ -31,7 +31,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>Derby</string>
   <key>CFBundleDisplayName</key><string>Derby</string>
-  <key>CFBundleIdentifier</key><string>app.derby.mac</string>
+  <key>CFBundleIdentifier</key><string>${DERBY_BUNDLE_ID:-app.derby.mac}</string>
   <key>CFBundleExecutable</key><string>Derby</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1</string>
