@@ -58,6 +58,14 @@ widget = createWidget({ root: $("#widget"), overlay: $("#overlay"), toastDock: $
    Waits for the hub's state to arrive, then drops the parameter so a reload doesn't reopen it. */
 const handoffFor = new URLSearchParams(location.search).get("handoff");
 if (handoffFor) {
+  // Only the handoff on this page: no lawn behind it (Cathy, Dec 4: "why is handoff taking us to this old screen")
+  const st = document.createElement("style");
+  st.textContent = `#widget, #foot, #note { display: none !important; }
+    #overlay { position: static; }
+    #overlay .scrim { position: static; background: none; display: block; padding: 0; overflow: visible; }
+    #overlay .sheet { max-width: none; border: 0; box-shadow: none; border-radius: 0; padding: 16px; }`;
+  document.head.appendChild(st);
+  $("#page").appendChild($("#overlay")); // the Mac window fits #page's height, so the handoff has to be inside it
   (async () => {
     for (let i = 0; i < 50 && !store.lane(handoffFor); i++) await new Promise((r) => setTimeout(r, 100));
     const q = new URLSearchParams(location.search); q.delete("handoff");

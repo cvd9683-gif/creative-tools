@@ -234,7 +234,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
       if (!r || r.error) throw new Error(r && r.error);
     } catch (e) { toast(e.message || "Derby couldn't make the handoff.", { kind: "error" }); return; }
     const prevFocus = document.activeElement;
-    const NOTE = "This file is the chat so far: your messages, " + esc(SERVICE_NAME[lane.service] || "the AI") + "'s replies and what it changed. Download it and give it to your next AI chat with \"pick up from this handoff\".";
+    const NOTE = "This file is the chat so far: your messages, " + esc(SERVICE_NAME[lane.service] || "the AI") + "'s replies" + (lane.surface === "terminal" ? " and what it changed" : "") + ". Download it and give it to your next AI chat with \"pick up from this handoff\".";
     overlay.innerHTML = '<div class="scrim' + (innerWidth > 560 ? " scrim--center" : "") + '"><div class="sheet handoff" role="dialog" aria-modal="true" aria-labelledby="ho-t">' +
       '<div class="handoff__head"><h2 id="ho-t">Handoff</h2><span class="svc" data-service="' + esc(lane.service) + '">' + esc(SERVICE_NAME[lane.service] || lane.service) + '</span></div>' +
       (lane.demo ? '<p class="handoff__demo">' + D.ProvenanceTag({ kind: "na", text: "MADE-UP DATA" }) + ' A sample handoff for the made-up chat.</p>' : "") +
