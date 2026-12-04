@@ -124,7 +124,7 @@ End the Terminal 1 row with ✕.
 | 8.6 | Copy, paste into Notes | Six parts paste cleanly |
 | 8.7 | End two more rows quickly | "Next receipt" appears instead of Done; the receipts come one after another |
 | 8.8 | Press **Print** on the receipts-ready note | Every ready receipt prints, one after another (closed chats and ones you ended). Rows still running stay |
-| 8.9 | With 2 receipts ready, press Print, look at the first, then click away without Done | The first doesn't come back (you've seen it). The note shows the other one. Print shows only that one |
+| 8.9 | With 2 receipts ready, press Print, look at the first, then click away without Done | The note still shows both. Press Print, then Done on each: they're gone, and the note goes |
 
 ## 9. Projects and handoffs that carry over
 
@@ -215,7 +215,7 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 | 14.32 | A chat that came back (porty) still showed as a receipt ready, and old receipts piled up | End a Grok bot's row, then send it a message again. Then press **Clear** on the note | The bot leaves the note while it runs again. Clear empties the note without printing |
 | 14.33 | The checklist stayed empty with Claude Code 2.1 (its to-do tool is now TaskCreate / TaskUpdate), and a step said "ToolSearch" | Same as 3.2 | Steps tick off; no step shows an internal tool name |
 | 14.34 | Every Terminal row was called "creative-tools" | Two Terminals in the same folder | Each row is named after its first message |
-| 14.35 | Print made you go through receipts you'd already looked at | Same as 8.9 | Only receipts you haven't seen print |
+| 14.35 | Print made you go through receipts you'd already looked at | Same as 8.9 | A receipt goes only when you press Done, and never prints again after that |
 | 14.36 | A cloud row said Idle and offered Open and Handoff | Start a cloud session in the creative-tools environment and send it a message | Row "creative-tools · cloud 1" works, then shows Your turn. Its card says it's a cloud session, with no Open or Handoff |
 | 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
 | 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |

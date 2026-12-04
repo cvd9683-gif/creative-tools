@@ -215,17 +215,22 @@ test("session: Print shows every ready receipt, closed-on-their-own included, an
   assert.equal(s.state.receipt.laneId, b.id);
 });
 
-test("session: a receipt closed without Done counts as seen; the ones not shown yet go back to the ready list", () => {
+test("session: only Done makes a receipt go; closed without Done, it waits on the ready list", () => {
   const s = new Session();
   const a = s.addLane({ task: "a" }), b = s.addLane({ task: "b" });
   s.end(a.id); s.end(b.id);
   s.receiptLater();
   assert.equal(s.state.receipt, null);
-  assert.deepEqual(s.state.waiting, [b.id], "a was on screen: looked at, it doesn't come back");
+  assert.deepEqual(s.state.waiting, [a.id, b.id]);
   s.print();
+  assert.equal(s.state.receipt.laneId, a.id);
+  s.state.held.push(a.id); // listed twice somehow
+  s.receiptDone();
   assert.equal(s.state.receipt.laneId, b.id);
   s.receiptDone();
-  assert.equal(s.state.receipt, null, "nothing already seen prints again");
+  assert.equal(s.state.receipt, null);
+  s.print();
+  assert.equal(s.state.receipt, null, "nothing you pressed Done on prints again");
 });
 
 test("session: a chat that comes back leaves the ready list; Clear empties it without printing", () => {

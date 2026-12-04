@@ -139,13 +139,12 @@ export class Session {
     this.emit();
   }
 
-  /** The receipt was closed without Done (Back, clicked away, Derby quit). The one on screen counts as looked at and
-      doesn't come back (Cathy, Dec 4: Print made her go through ones she'd already seen). The ones not shown yet go
-      back to the ready list, so none is left open where nobody can see it, holding up the others. */
+  /** The receipt was closed without Done (Back, clicked away, Derby quit): it and the ones not shown yet go back to
+      the ready list, so none is left open where nobody can see it. Only Done makes a receipt go (Cathy, Dec 4). */
   receiptLater() {
     if (!this.s.receipt) return;
     const rest = this.s.queue.splice(0);
-    this.s.waiting = [...new Set([...rest, ...this.s.waiting])].filter((id) => id !== this.s.receipt.laneId);
+    this.s.waiting = [...new Set([this.s.receipt.laneId, ...rest, ...this.s.waiting])];
     this.s.receipt = null;
     this.emit();
   }
@@ -156,6 +155,9 @@ export class Session {
 
   /** Done / Next receipt. */
   receiptDone() {
+    // Done: this receipt is gone for good, wherever else it was listed, so Print never shows it again (Cathy, Dec 4)
+    const gone = this.s.receipt && this.s.receipt.laneId;
+    if (gone) { const keep = (id) => id !== gone; this.s.queue = this.s.queue.filter(keep); this.s.waiting = this.s.waiting.filter(keep); this.s.held = (this.s.held || []).filter(keep); }
     this.s.receipt = null;
     this.s.lastEnded = null;
     const next = this.s.queue.shift() || null;
