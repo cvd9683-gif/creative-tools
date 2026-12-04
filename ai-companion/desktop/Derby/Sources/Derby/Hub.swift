@@ -54,20 +54,6 @@ final class Hub: ObservableObject {
         if let c = child, c.isRunning { c.terminate() }
     }
 
-    /// After a new API key is saved: the hub keeps its Claude client, so restart it if Derby started it.
-    /// Returns false if someone else runs the hub (then it needs a restart by hand).
-    @discardableResult
-    func restartIfOurs() -> Bool {
-        guard let c = child, c.isRunning else { return false }
-        c.terminate()
-        Task {
-            c.waitUntilExit()
-            try? await Task.sleep(for: .milliseconds(300))
-            launchHub()   // the event stream reconnects by itself
-        }
-        return true
-    }
-
     static func isUp() async -> Bool {
         var req = URLRequest(url: base.appendingPathComponent("api/state"))
         req.timeoutInterval = 1

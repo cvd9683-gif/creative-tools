@@ -36,15 +36,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenu()
         launcher?.contextMenu = { [weak self] in self?.buttonMenu() ?? NSMenu() }
         launcher?.afterFirstRun = { [weak self] in if SetupModel.shouldShow { self?.showSetup() } }
-        // DERBY_FORCE=setup shows the setup screen; setup-auto also turns on Claude Code and saves DERBY_TEST_KEY
-        // (run it with HOME and DERBY_KEY_FILE pointed at a scratch folder: it writes there)
+        // DERBY_FORCE=setup shows the setup screen; setup-auto also turns on Claude Code
+        // (run it with HOME pointed at a scratch folder: the installer writes there)
         if let f = ProcessInfo.processInfo.environment["DERBY_FORCE"], f.hasPrefix("setup") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
                 self?.showSetup()
                 guard f == "setup-auto", let m = self?.setupModel else { return }
                 m.setClaudeCode(true)
-                m.key = ProcessInfo.processInfo.environment["DERBY_TEST_KEY"] ?? ""
-                m.saveKey()
             }
         }
         NSApp.mainMenu = Self.editMenu()
@@ -118,8 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let m = SetupModel(
             following: { [weak self] in self?.following($0) ?? false },
             setFollow: { [weak self] app, on in self?.setFollow(app, on) },
-            hooks: { on in Hub.runInstaller(root: root, on ? "--write" : "--remove") },
-            keyChanged: { [weak self] in self?.hub.restartIfOurs() })
+            hooks: { on in Hub.runInstaller(root: root, on ? "--write" : "--remove") })
         setupModel = m
         launcher?.showSetup(m)
     }

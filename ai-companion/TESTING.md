@@ -238,7 +238,7 @@ The horse button no longer grows. It's always one pill (86 Ã— 52 pt, panel 102 Ã
 
 ## 2n. Set up Derby, for a new user without Terminal (Cathy, Dec 4)
 
-The setup screen shows once after the first run. It has switches for Claude Code, the Claude app and the Grok app, and a Claude API key field.
+The setup screen shows once after the first run. It has switches for Claude Code, the Claude app and the Grok app. **Dec 4, later: the API key field was removed.** Handoffs are free with no key (commit f54a7df), so the app doesn't ask for a key anywhere. The key checks below are history.
 - **Checked Dec 4** on a test copy (47898) with `HOME` and `DERBY_KEY_FILE` in a scratch folder:
   - The screen renders.
   - `setup-auto` turned on Claude Code: the installer wrote all 9 hook events into the scratch `.claude/settings.json`, and the switch shows "Added. Start a new Claude Code session and it shows up."
