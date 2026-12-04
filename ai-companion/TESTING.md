@@ -270,6 +270,19 @@ The setup screen shows once after the first run. It has switches for Claude Code
 - **Checked Dec 4:** the zip unpacks and its signature verifies. With a blank `HOME`, the hub inside it started and served `/api/state` and `/?mac=1` (port 47897).
 - **Only one Derby per Mac at a time:** a Derby in Cathy's own account keeps port 47800. The test account's Derby would find that hub and show Cathy's chats. Quit Derby in her account before testing.
 
+## 2q. Onboarding never showed (Cathy, Dec 4)
+
+**Bug:** Cathy opened the new build and saw no onboarding. `extensionIntroShown` was already true from earlier tests, and Set up Derby was only shown after the first-run screen.
+
+**Fixed:**
+- At launch, if the first-run screen won't show but setup hasn't been seen, Set up Derby shows on its own.
+- The first time Derby opens, a hint beside the pill says "This is Derby. Click it to see your chats" and stays until the pill is clicked.
+
+**Checked Dec 4** on a test copy with its own app id and only `extensionIntroShown` set:
+- Set up Derby opened above the pill and the hint opened to its left, level with it, both without any click.
+- A simulated pill click (`DERBY_FORCE=click`) hid the hint and saved `pillHintShown`.
+- The next launch showed no hint.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
