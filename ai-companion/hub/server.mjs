@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { Session, emptyState } from "../extension/shared/session.js";
 import { createProjects } from "./projects.mjs";
+import { createPhoneLink } from "./relay.mjs";
 
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,7 +51,9 @@ function broadcast() {
   const data = "data: " + snapshot() + "\n\n";
   for (const res of clients) res.write(data);
 }
-const session = new Session(load() || emptyState(), { onChange: () => { save(); broadcast(); } });
+// the phone: relay and ntfy, both off until turned on from the Mac (hub/relay.mjs). Sends no chat text.
+const phone = createPhoneLink({ file: process.env.DERBY_PHONE || path.join(path.dirname(STORE), "phone.json"), getLanes: () => session.s.lanes });
+const session = new Session(load() || emptyState(), { onChange: () => { save(); broadcast(); phone.changed(); } });
 // 4 am: put the day away (also catches a saved session from an earlier day, e.g. old receipts from last week)
 session.rollover();
 setInterval(() => session.rollover(), 5 * 60e3).unref();
@@ -256,6 +259,10 @@ const server = http.createServer(async (req, res) => {
       try { return json(res, 200, { writer: await (await import("../api/_lib.js")).writer() }); }
       catch { return json(res, 200, { writer: null }); }
     }
+    if (req.method === "GET" && url.pathname === "/api/phone") {
+      if (!isMac(req)) return json(res, 403, { error: "only the Derby Mac app" });
+      return json(res, 200, phone.status());
+    }
     if (req.method === "GET" && url.pathname === "/api/state") return json(res, 200, JSON.parse(snapshot()));
     if (req.method === "GET" && url.pathname === "/api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
@@ -305,6 +312,19 @@ const server = http.createServer(async (req, res) => {
         const decision = { allow: "allow", deny: "deny", terminal: null }[b.decision];
         if (decision === undefined || typeof b.id !== "string") return json(res, 400, { error: "need id and decision: allow, deny or terminal" });
         return json(res, settle(b.id, decision) ? 200 : 404, { ok: true });
+      }
+      if (url.pathname === "/api/phone") {
+        // Mac app only (same token as Allow / Deny): pairing hands out access to the board
+        if (!isMac(req)) return json(res, 403, { error: "only the Derby Mac app" });
+        try {
+          if (b.action === "connect") return json(res, 200, await phone.connect(String(b.url || "")));
+          if (b.action === "code") return json(res, 200, await phone.code());
+          if (b.action === "unpair") return json(res, 200, await phone.unpairPhones());
+          if (b.action === "disconnect") return json(res, 200, phone.disconnect());
+          if (b.action === "ntfy") return json(res, 200, phone.ntfy(!!b.on, typeof b.server === "string" && /^https:\/\//.test(b.server) ? b.server : undefined));
+          if (b.action === "hideNames") return json(res, 200, phone.hideNames(!!b.on));
+        } catch (e) { return json(res, e.status && e.status < 500 ? e.status : 502, { error: e.message }); }
+        return json(res, 400, { error: "action: connect, code, unpair, disconnect, ntfy or hideNames" });
       }
       if (url.pathname === "/api/projects") {
         const laneFor = (id) => session.lane(id);

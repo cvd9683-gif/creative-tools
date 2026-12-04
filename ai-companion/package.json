@@ -7,7 +7,9 @@
     "test": "node --test tests/*.test.js",
     "sync-design": "bash scripts/sync-design.sh",
     "hub": "node hub/server.mjs",
-    "set-key": "node hub/set-key.mjs"
+    "set-key": "node hub/set-key.mjs",
+    "phone": "node hub/phone.mjs",
+    "relay": "node relay/server.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0"
