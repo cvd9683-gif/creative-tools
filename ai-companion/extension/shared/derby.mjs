@@ -292,7 +292,9 @@
         '<circle class="lplac__num" cx="' + (plX + 10) + '" cy="' + (plY + 9) + '" r="7"/><text class="lplac__n" x="' + (plX + 10) + '" y="' + (plY + 13) + '" text-anchor="middle">' + esc(race.n) + '</text>' +
         '<text class="lplac__t" x="' + (plX + 21) + '" y="' + (plY + 13.5) + '">' + esc(trunc(race.task, 13)) + '</text></g>';
       var px = hx + 8;
-      var pennant = st === "your_turn" ? '<g class="lpen"><path class="lpen__stick" d="M' + px.toFixed(1) + ' ' + (r.top + r.th - 2) + 'V' + (hy - 4).toFixed(1) + '"/><rect class="lpen__flag" x="' + (px - 70).toFixed(1) + '" y="' + (hy - 4).toFixed(1) + '" width="70" height="17" rx="3"/><text class="lpen__t" x="' + (px - 64).toFixed(1) + '" y="' + (hy + 8.5).toFixed(1) + '">Your turn</text></g>' : "";
+      // the "Your turn" flag stays inside its own lane (scaled with it), so it never covers the horse in the row above
+      var fw = 70 * r.s, fh = 17 * r.s, fy = r.top + 3;
+      var pennant = st === "your_turn" ? '<g class="lpen"><path class="lpen__stick" d="M' + px.toFixed(1) + ' ' + (r.top + r.th - 2) + 'V' + fy.toFixed(1) + '"/><rect class="lpen__flag" x="' + (px - fw).toFixed(1) + '" y="' + fy.toFixed(1) + '" width="' + fw.toFixed(1) + '" height="' + fh.toFixed(1) + '" rx="3"/><text class="lpen__t" x="' + (px - fw + 6 * r.s).toFixed(1) + '" y="' + (fy + fh * 0.72).toFixed(1) + '" style="font-size:' + (12.5 * r.s).toFixed(1) + 'px">Your turn</text></g>' : "";
       var horse = st === "unreadable" ? '<text class="lq" x="' + ((startX + finishX) / 2) + '" y="' + (r.top + r.th - 7) + '" text-anchor="middle">can\'t read this chat</text>' : svgHorse(st, hx, hy, k, svc);
       if (race.arrive && st === "your_turn") { horse = '<g class="lrun" style="--run:' + (wx - hx).toFixed(1) + 'px">' + svgHorse("working", hx, hy, k, svc) + '</g>'; }
       else if (st === "working" && race.elapsed != null && race.drift) {
