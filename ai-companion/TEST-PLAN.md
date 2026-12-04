@@ -46,7 +46,7 @@ Takes about 75 minutes. Use real chats only. Do the sections in order: later one
 | 2.2 | Click a Claude Code row | It opens to Claude's checklist |
 | 2.3 | Press ↗ on a Terminal row | Terminal comes to the front |
 | 2.4 | Open full Derby (right-click › Open Derby) | Dark window that matches the dropdown: same green, same riders |
-| 2.5 | Quit `claude` in Terminal 2 (`/exit`) | Row goes, **no receipt pops up**. Window shows "1 chat closed. Its receipt is ready when you end the session" with End session. Pill shows a ticket badge |
+| 2.5 | Quit `claude` in Terminal 2 (`/exit`) | Row goes, **no receipt pops up**. One note shows "Receipt ready" with its name and **Print**. Pill shows a ticket badge. Running chats are untouched |
 | 2.6 | Look at the riders in the dropdown while a chat works | Legs move through the gallop, three white streaks behind, lanes not in step |
 
 ## 3. Claude Code lanes
@@ -123,7 +123,8 @@ End the Terminal 1 row with ✕.
 | 8.5 | Press **Make a handoff** | Consent, then six parts from the real chat, project set to `creative-tools` |
 | 8.6 | Copy, paste into Notes | Six parts paste cleanly |
 | 8.7 | End two more rows quickly | "Next receipt" appears instead of Done; the receipts come one after another |
-| 8.8 | Press **End session** on the closed-chats note from 2.5 | Every waiting receipt prints, one after another |
+| 8.8 | Press **Print** on the receipts-ready note | Every ready receipt prints, one after another (closed chats and ones you ended). Rows still running stay |
+| 8.9 | Open a receipt, then close the window without Done | The note comes back with that receipt in it. Print still works |
 
 ## 9. Projects and handoffs that carry over
 
@@ -207,7 +208,9 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 | # | What broke before | Do | Expect now |
 | --- | --- | --- | --- |
 | 14.15 | A receipt popped up when a tab closed | Same as 5.4 | No pop-up |
-| 14.16 | A closed Terminal's receipt was held with no sign | Same as 2.5 | The closed-chats note shows, with End session |
+| 14.16 | A closed Terminal's receipt was held with no sign | Same as 2.5 | The receipts-ready note shows, with Print |
+| 14.29 | Two notes at once, and End session ended every running chat | Have one chat you ended and one that closed by itself | One note, "2 receipts ready". Print leaves running chats alone |
+| 14.30 | A receipt left open behind a closed window blocked Print | Same as 8.9 | Print works |
 | 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
 | 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |
 | 14.19 | "undefined sent this session" | Open any receipt's Details | Every line has a real name or number |

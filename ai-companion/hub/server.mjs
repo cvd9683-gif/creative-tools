@@ -260,7 +260,7 @@ const settleFor = (key, decision) => { for (const [id, w] of pending) if (w.key 
 const isMac = (req) => !req.headers.origin && typeof req.headers["x-derby-mac"] === "string" && req.headers["x-derby-mac"].length === MAC_TOKEN.length && crypto.timingSafeEqual(Buffer.from(req.headers["x-derby-mac"]), Buffer.from(MAC_TOKEN));
 
 // ---------- HTTP ----------
-const SESSION_ACTIONS = new Set(["seen", "rename", "end", "undo", "print", "setReceipt", "rate", "receiptDone", "endSession", "toggleMute", "setBadge", "clear", "addLane"]);
+const SESSION_ACTIONS = new Set(["receiptLater", "seen", "rename", "end", "undo", "print", "setReceipt", "rate", "receiptDone", "endSession", "toggleMute", "setBadge", "clear", "addLane"]);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml" };
 const STATIC_DIRS = ["/extension/shared/", "/hub/page/"];
 

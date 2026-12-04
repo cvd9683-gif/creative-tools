@@ -352,6 +352,16 @@
       Button({ label: "End + receipt", icon: "ticket", variant: "quiet" }) + '</div></div>';
   }
 
+  /** One note for every receipt that's ready (Cathy, Dec 4): chats you ended while a receipt showed, and chats that
+      closed on their own. Same names are counted, not repeated. Print shows them one after another. */
+  function readyNote(names) {
+    if (!names.length) return "";
+    var n = {}, order = [];
+    names.forEach(function (x) { x = String(x).replace(/ · (Terminal|Codex)$/, ""); if (!n[x]) order.push(x); n[x] = (n[x] || 0) + 1; });
+    var list = order.map(function (x) { return x + (n[x] > 1 ? " (" + n[x] + ")" : ""); }).join(", ");
+    return '<button type="button" class="stub" data-print="1">' + icon("ticket") + '<span><b>' + (names.length === 1 ? "Receipt ready" : names.length + " receipts ready") + '</b> ' + esc(list) + '</span><span class="stub__go">Print</span></button>';
+  }
+
   /** RaceStack({races, count, open, muted, demo, receipt, waiting: string[] of task labels whose receipts are ready}) — the whole widget. */
   function RaceStack(o) {
     var races = o.races || [];
@@ -363,10 +373,8 @@
       '<div class="mini"><span class="lane__count"><b>' + o.count + '</b> sent this session</span>' + ProvenanceTag({ kind: "counted" }) + '</div>' +
       list +
       (o.unreadable ? '<p class="lawn-note">Can\'t read ' + o.unreadable + (o.unreadable === 1 ? " chat" : " chats") + ' right now, so Derby isn\'t guessing.</p>' : "") +
-      ((o.receipt || o.waiting || (o.held && o.held.length)) ? '<div class="widget__slot" aria-hidden="true"><span></span></div>' : "") + '</section>' +
-      (o.receipt || (o.waiting ? '<button type="button" class="stub" data-print="1">' + icon("ticket") + '<span><b>' + (o.waiting.length === 1 ? "Receipt ready" : o.waiting.length + " receipts ready") + '</b> ' + esc(o.waiting.join(", ")) + '</span><span class="stub__go">Print</span></button>' : "")) +
-      // chats that closed on their own (Terminal quit, tab closed): their receipts wait for End session (Dec 4: say so)
-      (!o.receipt && o.held && o.held.length ? '<button type="button" class="stub stub--held" data-endall="1">' + icon("ticket") + '<span><b>' + (o.held.length === 1 ? "1 chat closed" : o.held.length + " chats closed") + '.</b> ' + (o.held.length === 1 ? "Its receipt is" : "Their receipts are") + ' ready when you end the session: ' + esc(o.held.join(", ")) + '</span><span class="stub__go">End session</span></button>' : "") + '</div>';
+      ((o.receipt || (o.waiting && o.waiting.length) || (o.held && o.held.length)) ? '<div class="widget__slot" aria-hidden="true"><span></span></div>' : "") + '</section>' +
+      (o.receipt || readyNote([].concat(o.waiting || [], o.held || []))) + '</div>';
   }
 
   /* =================== v2: the receipt =================== */

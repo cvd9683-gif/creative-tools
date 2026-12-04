@@ -197,3 +197,31 @@ test("4 am rollover: rows leave quietly, old receipts don't wait, chats are kept
   assert.equal(s.state.past.length, 0);
   assert.deepEqual(s.state.ended, {});
 });
+
+test("session: Print shows every ready receipt, closed-on-their-own included, and leaves running chats alone", () => {
+  const s = new Session();
+  const a = s.addLane({ task: "a" }), b = s.addLane({ task: "b" }), c = s.addLane({ task: "c" }), run = s.addLane({ task: "run" });
+  s.end(a.id);                       // receipt a shows
+  s.end(b.id);                       // b waits
+  s.end(c.id, { tabClosed: true });  // c closed on its own
+  s.receiptDone();                   // a done
+  assert.equal(s.state.receipt, null);
+  s.print();
+  assert.equal(s.state.receipt.laneId, c.id);
+  assert.deepEqual(s.state.queue, [b.id]);
+  assert.deepEqual(s.state.held, []); assert.deepEqual(s.state.waiting, []);
+  assert.deepEqual(s.state.lanes.map((l) => l.task), ["run"]);
+  s.receiptDone();
+  assert.equal(s.state.receipt.laneId, b.id);
+});
+
+test("session: a receipt closed without Done goes back to the ready list instead of blocking the others", () => {
+  const s = new Session();
+  const a = s.addLane({ task: "a" }), b = s.addLane({ task: "b" });
+  s.end(a.id); s.end(b.id);
+  s.receiptLater();
+  assert.equal(s.state.receipt, null);
+  assert.deepEqual(s.state.waiting, [a.id, b.id]);
+  s.print();
+  assert.equal(s.state.receipt.laneId, a.id);
+});

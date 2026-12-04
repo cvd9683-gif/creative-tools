@@ -83,7 +83,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     root.innerHTML = D.RaceStack({
       count: store.count(), races, open: ui.open ?? undefined, muted: s.muted, demo: !!host.demo,
       unreadable: unreadableCount(s),
-      receipt: receiptHTML(), waiting: !s.receipt && s.waiting.length ? s.waiting.map((id) => (store.lane(id) || {}).task || "chat") : null,
+      receipt: receiptHTML(), waiting: !s.receipt && s.waiting.length ? s.waiting.map((id) => (store.lane(id) || s.ended[id] || {}).task || "chat") : null,
       held: host.demo ? null : (s.held || []).map((id) => (s.ended[id] || {}).task || "chat"),
     });
     if (host.hosted) {

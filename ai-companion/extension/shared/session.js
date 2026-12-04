@@ -114,10 +114,23 @@ export class Session {
     return lane;
   }
 
-  /** "Print" on the waiting stub. */
+  /** "Print" on the one "receipts ready" note (Cathy, Dec 4): every waiting receipt prints, one after another, both
+      chats you ended while a receipt showed and chats that closed on their own. Running chats are left alone. */
   print() {
-    if (this.s.receipt || !this.s.waiting.length) return;
-    this.s.receipt = { laneId: this.s.waiting.shift(), state: "consent" };
+    const ready = [...(this.s.held || []), ...this.s.waiting];
+    this.s.held = []; this.s.waiting = [];
+    this.s.queue.push(...ready);
+    if (!this.s.receipt) this.s.receipt = this.s.queue.length ? { laneId: this.s.queue.shift(), state: "consent" } : null;
+    this.emit();
+  }
+
+  /** The receipt was closed without Done (its window shut): it goes back to the front of the ready list, so it's
+      never left open where nobody can see it, holding up the others. */
+  receiptLater() {
+    if (!this.s.receipt) return;
+    const rest = this.s.queue.splice(0);
+    this.s.waiting = [this.s.receipt.laneId, ...rest, ...this.s.waiting];
+    this.s.receipt = null;
     this.emit();
   }
 
