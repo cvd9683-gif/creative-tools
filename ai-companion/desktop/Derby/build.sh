@@ -58,6 +58,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 
-# Ad-hoc signature: enough to run locally and for Start at login.
-codesign --force --sign - "$APP"
+# Ad-hoc signature: enough to run locally and for Start at login. By default macOS ties an ad-hoc app's
+# Accessibility grant to this exact build's code hash, so every rebuild lost it (Dec 4). Naming the app by its
+# bundle id as the designated requirement lets one grant carry over to later builds.
+BID="${DERBY_BUNDLE_ID:-app.derby.mac}"
+codesign --force --sign - -r="designated => identifier \"$BID\"" "$APP"
 echo "Built $APP"

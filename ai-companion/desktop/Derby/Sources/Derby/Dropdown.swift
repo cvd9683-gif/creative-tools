@@ -26,7 +26,7 @@ enum Carn {
     static let paper = Color(hex: 0xF6F3EC), raised = Color(hex: 0xFFFDF8), sunk = Color(hex: 0xEBE5D6)
     static let ink = Color(hex: 0x1B1A17), muted = Color(hex: 0x5C564B)
     static let red = Color(hex: 0xE5322D), white = Color(hex: 0xFFFDF8)
-    static let bulb = Color(hex: 0xF2B705), bulbTint = Color(hex: 0xFBEDBD)
+    static let bulb = Color(hex: 0xF5C400), bulbTint = Color(hex: 0xFBEDBD)
     static let turf = Color(hex: 0x3D8738), stripe = Color(hex: 0x4A9645), rail = Color(hex: 0x2A6527)
     static let lip = Color(hex: 0x7CC96B), riser = Color(hex: 0x2C6F29)
     static let sky = Color(hex: 0xE4ECE3), hill = Color(hex: 0xB6D39C)

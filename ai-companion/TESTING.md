@@ -350,6 +350,14 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
   - **Caveat:** the "1 working" frame comes from the first pass, before the silks changed, so its streak is the older salmon. The other two use the final colours.
 - **Not checked:** Reduce Motion, +N past 4 chats, and a can't-see chat, all on screen.
 
+## 2u. Grok bots missing on the pill E build (Cathy, Dec 4)
+
+- **Cause:** Accessibility. `TCC.db` held Derby's grant from 21:37, whose code requirement was the cdhash of that build (`0a1f5e08…`). The build in /Applications (21:51) has cdhash `0136c040…`. An ad-hoc signature gets a new cdhash on every rebuild, so macOS treated the new build as a different app. `AXIsProcessTrusted()` was false, the readers never started, and the Follow item showed a dash.
+- **Second bug:** readers started only at launch or when you flip Follow. A grant given while Derby runs did nothing until a restart. Now the 2 s check starts the followed readers as soon as Accessibility is allowed.
+- **Fix for later builds:** `build.sh` signs ad-hoc with `designated => identifier "app.derby.mac"`, so a grant should carry over to rebuilds. **To confirm** after Cathy grants this build once: the next rebuild should still be allowed.
+- **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
+- Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
+
 ## 2t. Reopen the Claude app with the desktop flags (Cathy OK'd, Dec 4)
 
 Built in `Relaunch.swift`. A check every 2 s: Follow the Claude app on, Accessibility allowed, Claude running, its command line (`ps -ww -o command=`) missing any of the three flags, and Later not pressed this run → one line at the top of the dropdown with Reopen now and Later.

@@ -38,6 +38,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         relaunchTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let l = self.launcher, let r = self.readers["claude"] else { return }
+                // Accessibility allowed while Derby runs (or re-added after a rebuild): start the followed readers
+                // now, not only at launch or when you flip Follow
+                if AppReader.allowed {
+                    for (app, reader) in self.readers where self.following(app) || forced.contains(app) { reader.start() }
+                }
                 l.model.relaunch.check(following: (self.following("claude") || forced.contains("claude")) && AppReader.allowed,
                                        replyRunning: r.replyRunning)
             }

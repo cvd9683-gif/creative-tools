@@ -90,7 +90,7 @@ struct HubState: Decodable {
 
 /// Colours from design/tokens.css, dark theme (the button is always black).
 enum Palette {
-    static let bulb = Color(hex: 0xF2B705)
+    static let bulb = Color(hex: 0xF5C400)
     static let ink = Color(hex: 0xF3EEE2)
     static let inkMuted = Color(hex: 0xB3AB99)
     static let track = Color.white.opacity(0.14)
