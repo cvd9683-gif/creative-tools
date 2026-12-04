@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Derby for iPhone, first mockup: made-up data, view-only, no relay yet.
+/// Derby for iPhone: your Mac's chats as tracks, live from the Derby relay. View-only.
 @main
 struct DerbyApp: App {
     init() { Fonts.register() }
@@ -11,27 +11,44 @@ struct DerbyApp: App {
 }
 
 struct RootView: View {
-    /// For screenshots: launch with `-screen track1` … `track4`, or `-screen receipt`, to open that screen.
+    @StateObject private var relay = Relay()
+    @Environment(\.scenePhase) private var phase
+    /// `-demo 1`: the made-up gig-poster session, for screenshots. `-screen track1` … `track4` or `-screen receipt`
+    /// opens that screen of it.
+    private let demo = UserDefaults.standard.bool(forKey: "demo")
     @State private var path: [Route] = {
         let screen = UserDefaults.standard.string(forKey: "screen") ?? ""
         if screen == "receipt" { return [.receipt] }
-        if screen.hasPrefix("track"), let n = Int(screen.dropFirst(5)) { return [.track(n)] }
+        if screen.hasPrefix("track"), let n = Int(screen.dropFirst(5)) { return [.track("sample-\(n)")] }
         return []
     }()
 
     var body: some View {
-        NavigationStack(path: $path) {
-            TrackListView()
-                .navigationDestination(for: Route.self) { route in
-                    switch route {
-                    case .track(let n):
-                        if let t = Sample.tracks.first(where: { $0.id == n }) { TrackDetailView(track: t) }
-                    case .receipt:
-                        ReceiptView(receipt: Sample.receipt)
-                    }
+        Group {
+            if !demo && relay.status == .unpaired {
+                PairingView(relay: relay)
+            } else {
+                NavigationStack(path: $path) {
+                    TrackListView(relay: relay, demo: demo)
+                        .navigationDestination(for: Route.self) { route in
+                            switch route {
+                            case .track(let key):
+                                if let t = (demo ? Sample.tracks : relay.tracks).first(where: { $0.key == key }) {
+                                    TrackDetailView(track: t, demo: demo)
+                                } else {
+                                    Text("This chat has ended on your Mac").font(Fonts.ui(17)).foregroundStyle(Palette.inkMuted)
+                                }
+                            case .receipt:
+                                ReceiptView(receipt: Sample.receipt)
+                            }
+                        }
                 }
+            }
         }
         .tint(Palette.ink)
         .preferredColorScheme(.dark)
+        // long-poll only while the app is open
+        .onChange(of: phase, initial: true) { _, p in if p == .active { relay.start() } else { relay.stop() } }
+        .onChange(of: relay.status) { _, s in if s == .unpaired { path = [] } }
     }
 }

@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// Screen 2: one track opened. Its state, where it lives on the Mac, and the checklist. View-only.
+/// Screen 2: one track opened. Its state and where it lives on the Mac (and the checklist, in the made-up session). View-only.
 struct TrackDetailView: View {
     let track: Track
+    var demo = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                DemoStrip().padding(.bottom, 20)
+                if demo { DemoStrip().padding(.bottom, 20) }
 
-                TrackStrip(track: track, height: 44)
+                TrackStrip(track: track, height: 44, reduceMotion: reduceMotion)
                     .padding(.bottom, 20)
 
                 HStack(spacing: 10) {
@@ -53,11 +55,13 @@ struct TrackDetailView: View {
                 .accessibilityElement(children: .combine)
                 .padding(.bottom, 28)
 
-                sectionLabel(track.checklistTitle)
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(track.checklist) { item in ChecklistRow(item: item) }
+                if let title = track.checklistTitle, !track.checklist.isEmpty {
+                    sectionLabel(title)
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(track.checklist) { item in ChecklistRow(item: item) }
+                    }
+                    .padding(.bottom, 28)
                 }
-                .padding(.bottom, 28)
 
                 if track.state == .working {
                     Text("The further the horse, the longer it has been working. It can't tell how close the reply is to done.")
@@ -80,8 +84,9 @@ struct TrackDetailView: View {
     private var stepLine: String {
         switch track.state {
         case .yourTurn: return "Reply ready. It's your turn."
-        case .working: return "\(track.step)…"
+        case .working: return "\(track.step ?? "Working")…"
         case .idle: return "Waiting for your next prompt."
+        case .unreadable: return "Derby can't read this chat right now."
         }
     }
 
