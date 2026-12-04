@@ -9,7 +9,22 @@ import { unlockBell } from "/extension/shared/bell.js";
 
 const $ = (s) => document.querySelector(s);
 let mode = "live", demo = null, widget = null;
-const live = hubStore({ base: location.origin, onChange: () => { if (mode === "live" && widget) { widget.render(); foot(); } } });
+const live = hubStore({ base: location.origin, onChange: () => { if (mode === "live" && widget) { widget.render(); foot(); ready(); } } });
+/* In the Mac app the page stays hidden (and reports no height) until the hub's state has drawn once, so the window
+   never flashes the empty lawn's "Chats from Chrome…" before the real rows or receipt (Cathy, Dec 4: "why is it
+   blinking"). The handoff page waits for the handoff itself (below). */
+const waitFor = new URLSearchParams(location.search);
+let shown = !waitFor.has("mac");
+function ready(force) {
+  if (shown || (waitFor.has("handoff") && !force)) return;
+  shown = true; document.documentElement.classList.remove("mac-wait"); report && report();
+}
+let report = null;
+if (!shown) {
+  document.documentElement.classList.add("mac-wait");
+  const st = document.createElement("style"); st.textContent = ".mac-wait body { visibility: hidden; }"; document.head.appendChild(st);
+  setTimeout(() => ready(true), 4000); // never stay hidden for good if something goes wrong
+}
 const demoStore = {
   state: () => demo.session.state, count: () => demo.session.count, lane: (id) => demo.session.lane(id),
   do: async (action, ...args) => demo.session[action](...args),
@@ -49,7 +64,7 @@ const mac = new URLSearchParams(location.search).has("mac");
 if (mac) {
   document.body.classList.add("mac");
   host.ringHere = false;
-  const report = () => window.webkit?.messageHandlers?.derby?.postMessage({ height: Math.ceil(document.querySelector("#page").getBoundingClientRect().height) });
+  report = () => { if (shown) window.webkit?.messageHandlers?.derby?.postMessage({ height: Math.ceil(document.querySelector("#page").getBoundingClientRect().height) }); };
   new ResizeObserver(report).observe(document.querySelector("#page"));
 }
 widget = createWidget({ root: $("#widget"), overlay: $("#overlay"), toastDock: $("#toasts"), live: $("#live"), store, host });
@@ -78,7 +93,8 @@ if (handoffFor) {
     // back, instead of leaving a second copy of the whole lawn showing (Dec 4 recording).
     const ov = $("#overlay"), tell = () => window.webkit?.messageHandlers?.derby?.postMessage({ handoffClosed: true });
     if (!store.lane(handoffFor)) return tell();
-    new MutationObserver(() => { if (!ov.children.length) tell(); }).observe(ov, { childList: true });
+    new MutationObserver(() => { if (ov.children.length) ready(true); else tell(); }).observe(ov, { childList: true });
+    if (ov.children.length) ready(true);
   })();
 }
 
