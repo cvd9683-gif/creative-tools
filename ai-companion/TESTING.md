@@ -253,6 +253,23 @@ The setup screen shows once after the first run. It has switches for Claude Code
   - Typing or ⌘V into the key field. ⌘V needs the Edit menu, which Derby now has.
 - **Hub side (cloud session):** `api/_lib.js` keeps its Claude client after the first call. A key saved after a failed call is only used after a hub restart. The Mac app restarts the hub when it started it. Re-reading the key file when there's no key yet would cover hubs started another way.
 
+## 2o. Carnival look (Cathy, Dec 4)
+
+- **Dropdown:**
+  - Awning, a hill with the white rail, then one stepped lawn row per chat (back rows 64% as wide, as in `lawnGeometry`). Horses overlap the row behind.
+  - The placards are numbered in silk colours and turn yellow for your turn. The bulb is lit at the finish post.
+  - The opened card is cream paper (yellow tint for your turn) with an ink border and hard shadow, a "YOUR TURN" tag, and one red primary.
+- **First run and setup:** same paper and awning. Setup has paper switches (turf when on) and a key field with a visible placeholder. The first run has one primary (Copy the address); Show the folder is outlined.
+- **Checked Dec 4** by window capture on a test hub (47898), with 4 chats (working, your turn, working ChatGPT, idle Grok), closed and with row 2 open. Setup and first run (Chrome) were also captured.
+- **Not checked:** hover (window capture can't hover), permission and away rows in the new look, and the receipt sheet's back button on paper.
+
+## 2p. Zip for a second macOS account (Dec 4)
+
+`bash desktop/Derby/build.sh`, then `ditto -c -k --keepParent build/Derby.app build/Derby.zip` (45 MB, not in git).
+- **The packed Node needs only system libraries** (`otool -L`), so it runs on any Apple-silicon Mac.
+- **Checked Dec 4:** the zip unpacks and its signature verifies. With a blank `HOME`, the hub inside it started and served `/api/state` and `/?mac=1` (port 47897).
+- **Only one Derby per Mac at a time:** a Derby in Cathy's own account keeps port 47800. The test account's Derby would find that hub and show Cathy's chats. Quit Derby in her account before testing.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.
