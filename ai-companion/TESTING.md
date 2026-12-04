@@ -358,6 +358,14 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2y. Gallop option D (Cathy, Dec 4; matches web 4471f2f)
+
+- **Frames:** 100 ms each, 0.4 s a stride (was 130 / 0.52). The per-lane offset is now (number × 137 ms) mod 400.
+- **Lift:** the whole rider moves, not the streaks, with the same offset as the frames, linear in the sprite's 120 × 80 units scaled like the image: 0% → 0, 35% → up 6, 60% → up 4, 100% → 0 (web `@keyframes lbob`).
+- **No blink:** one image per tick, with `.transaction { animation = nil }` on the rider, so the lane's 1 s glide animation can never cross-fade two frames.
+- **Reduce Motion:** frame 1, no lift.
+- **Checked Dec 4, 23:3x:** a test copy with one working Claude Code chat, 8 window captures about 40 ms apart. Every capture shows one crisp pose (no double legs) at different heights. Installed to /Applications.
+
 ## 2x. Gallop frames, dark dropdown, closed-chats note, ticket badge, green icon (Dec 4, one build)
 
 - **Gallop:** while working, `RiderView` cycles `<service>-gallop-1…4.png`, 130 ms each (0.52 s a stride), using the full 450 × 300 canvas in the old horse frame.

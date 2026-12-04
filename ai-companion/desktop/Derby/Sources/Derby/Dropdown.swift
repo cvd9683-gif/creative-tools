@@ -252,7 +252,7 @@ private struct LawnRow: View {
                             .position(x: (startX + finishX) / 2 + 20, y: tread / 2 + 2)
                     } else if !lane.isUnreadable {
                         RiderView(service: lane.service, working: lane.isWorking,
-                                  phase: Double((number * 137) % 520) / 1000, reduceMotion: reduceMotion)
+                                  phase: Double((number * 137) % 400) / 1000, reduceMotion: reduceMotion)
                             .frame(width: geo.horseW, height: geo.horseH)
                             .offset(x: x, y: tread - geo.horseH + 3)
                             .animation(reduceMotion ? nil : .linear(duration: 1), value: x)
