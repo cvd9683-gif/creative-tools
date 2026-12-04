@@ -378,6 +378,16 @@
 .streaks path { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 3; stroke-linecap: round; opacity: .9; stroke-dasharray: 18 8; animation: streak 600ms linear infinite; }
 @keyframes streak { to { stroke-dashoffset: 26; } }
 .gf { opacity: 0; } .gf1 { opacity: 1; }
+/* the rider sprites are still poses: a working one rocks nose-up, nose-down and bounces at stride speed (Dec 4) */
+.lrider--run { transform-box: fill-box; transform-origin: 46% 92%; animation: stride var(--dur-gallop) linear infinite; }
+@keyframes stride {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  20%  { transform: translate(1.2px, -3.2px) rotate(-3deg); }
+  45%  { transform: translate(1.8px, -4px) rotate(-.5deg); }
+  70%  { transform: translate(.6px, -.8px) rotate(2.4deg); }
+  85%  { transform: translate(0, .4px) rotate(1deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
 .gf { animation: gf var(--dur-gallop) linear infinite; }
 .gf2 { animation-delay: calc(var(--dur-gallop) * -0.75); } .gf3 { animation-delay: calc(var(--dur-gallop) * -0.5); } .gf4 { animation-delay: calc(var(--dur-gallop) * -0.25); }
 @keyframes gf { 0%, 24.9% { opacity: 1; } 25%, 100% { opacity: 0; } }
@@ -414,7 +424,7 @@
 .step .dots i { font-style: normal; animation: dot 1.2s infinite; } .step .dots i:nth-child(2) { animation-delay: .2s; } .step .dots i:nth-child(3) { animation-delay: .4s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gf, .streaks path, .lrow--enter, .lrow--leave, .lrun, .step .dots i { animation: none; }
+  .gf, .streaks path, .lrow--enter, .lrow--leave, .lrun, .step .dots i, .lrider--run { animation: none; }
   .gf1 { opacity: 1; }
 }
 

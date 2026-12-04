@@ -255,7 +255,9 @@
   function setRiders(base) { RIDERS = base; }
   function riderSrc(service, state) { return RIDERS + (RIDER_SVC[service] || "other") + "-" + (state === "working" ? "working" : "your-turn") + ".png"; }
   function svgHorse(state, x, y, k, service) {
-    var img = '<image class="lrider" href="' + riderSrc(service, state) + '" x="0" y="0" width="120" height="80" preserveAspectRatio="xMidYMax meet"/>';
+    // working: the still gallop pose rocks and bounces at stride speed; rows are offset so they don't move in step
+    var run = state === "working" ? ' lrider--run" style="animation-delay:-' + Math.round((y * 37) % 520) + 'ms' : "";
+    var img = '<image class="lrider' + run + '" href="' + riderSrc(service, state) + '" x="0" y="0" width="120" height="80" preserveAspectRatio="xMidYMax meet"/>';
     return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ')">' +
       (state === "working" ? '<g class="streaks"><path d="M-6 30h-34M-2 44h-46M-8 56h-28"/></g>' : "") + img + '</g>';
   }
