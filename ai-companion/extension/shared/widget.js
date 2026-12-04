@@ -239,9 +239,10 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
       '<div class="handoff__head"><h2 id="ho-t">Handoff</h2><span class="svc" data-service="' + esc(lane.service) + '">' + esc(SERVICE_NAME[lane.service] || lane.service) + '</span></div>' +
       (lane.demo ? '<p class="handoff__demo">' + D.ProvenanceTag({ kind: "na", text: "MADE-UP DATA" }) + ' A sample handoff for the made-up chat.</p>' : "") +
       '<p class="body handoff__where">' + NOTE + '</p>' +
+      // the buttons sit above the file (Cathy, Dec 4): in the Mac window the bottom of a long sheet is out of sight
+      '<div class="sheet__actions handoff__top">' + D.Button({ label: "Close", variant: "quiet" }) + D.Button({ label: "Copy", icon: "copy" }) + D.Button({ label: "Download", variant: "primary" }) + '</div>' +
       '<pre class="ask__text handoff__file">' + esc(r.text) + '</pre>' +
-      (r.project ? '<p class="small">Also kept as the last handoff for <b>' + esc(r.project) + '</b>.</p>' : "") +
-      '<div class="sheet__actions">' + D.Button({ label: "Write a summary with AI", variant: "quiet" }) + D.Button({ label: "Close", variant: "quiet" }) + D.Button({ label: "Copy", icon: "copy" }) + D.Button({ label: "Download", variant: "primary" }) + '</div></div></div>';
+      '<p class="small">' + (r.project ? 'Also kept as the last handoff for <b>' + esc(r.project) + '</b>. ' : "") + D.Button({ label: "Write a summary with AI", variant: "quiet" }) + '</p></div></div>';
     const close = () => { overlay.innerHTML = ""; document.removeEventListener("keydown", onKey, true); prevFocus && prevFocus.focus && prevFocus.focus(); };
     const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
     document.addEventListener("keydown", onKey, true);
@@ -262,9 +263,10 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
         else { b.textContent = "Downloaded"; b.disabled = true; }
       } catch (e) { toast(e.message || "Derby couldn't save the file.", { kind: "error" }); }
     };
-    for (const b of overlay.querySelectorAll(".sheet__actions button")) {
+    overlay.querySelector(".scrim").scrollTop = 0; overlay.querySelector(".handoff__file").scrollTop = 0;
+    for (const b of overlay.querySelectorAll(".handoff button")) {
       const t = b.textContent.trim();
-      if (t === "Download") { b.onclick = () => download(b); b.focus(); }
+      if (t === "Download") { b.onclick = () => download(b); b.focus({ preventScroll: true }); }
       else if (t === "Close") b.onclick = close;
       else if (t === "Copy") b.onclick = async () => { try { await navigator.clipboard.writeText(r.text); toast("Copied"); } catch (e) { toast("Copy isn't allowed here. Use Download instead.", { kind: "error" }); } };
       // the next sheet replaces this one without an empty moment (the Mac app takes an empty overlay as "closed")

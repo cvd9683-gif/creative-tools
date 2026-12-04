@@ -473,3 +473,6 @@ div.stub { cursor: default; }
 :root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .lawn::after, .grain::after { content: ""; position: absolute; inset: 0; background: var(--grain); mix-blend-mode: multiply; opacity: .16; pointer-events: none; border-radius: inherit; }
 .grain { position: relative; }
+
+/* Handoff: buttons above the file, so they stay in view in a short window (Dec 4) */
+.handoff__top { margin: 4px 0 12px; }
