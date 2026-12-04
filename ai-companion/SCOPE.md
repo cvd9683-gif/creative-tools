@@ -39,6 +39,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 - App icon and menu bar icon (horse in a silk color, yellow bulb).
 - Codex sessions, read from Codex's own session files.
 - Jump-to for the Claude app and browser tabs.
+- **Claude Code sessions in the Claude app's Code tab, including cloud ones** (Cathy, Dec 4). Their hooks run on Anthropic's computer, which can't reach the hub, so the Claude app reader reads the Code tab instead: a session working (its status line) or done. Visible windows only, like other app chats. After Allow / Deny and receipts pass.
 
 ### Not in this version (say so on the "next" slide)
 - Live tracking of the Claude or ChatGPT apps while they're on another desktop. No tool can see them; the apps stop updating when hidden.
