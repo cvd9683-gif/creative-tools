@@ -17,14 +17,14 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). **Clicking** it opens and closes the dropdown described in item 2 (not hover: hover was hard to use, Cathy Dec 3); End and Handoff open as sheets inside the dropdown (one window, Dec 3). The rows follow these rules:
    - A chat gets a row only once you send a message in it.
    - It stays until the end of the day (4 am), then leaves quietly into its project. Nothing prints. (Hub does this since Dec 3.)
-   - **Receipts show only when Cathy ends something:** End on a row, or End session. A chat that ends on its own (tab closed, Claude Code quit) never pops a receipt.
+   - **Receipts show only when Cathy asks:** End (✕) on a row prints one. A chat that ends on its own (tab closed, Claude Code quit) never pops a receipt; it joins one "receipts ready" note with **Print** and **Clear** (Dec 4). End session (right-click menu) ends every row.
 2. **Dropdown, Agent Huddle style:**
    - **Each row:** horse with a status badge, chat name, current step, jump-to arrow, and ✕ (End).
    - **Click a row:** it opens to show Claude's checklist.
 3. **Claude Code, live on any desktop:** status, current step, checklist, jump to its Terminal tab, and **Allow / Deny** permissions from the island (Mac only).
 4. **ChatGPT and Claude in Arc, live on any desktop,** through the extension. This needs the console snippet from Cathy.
 5. **Claude app:** tracked while its window is visible. On another desktop, the row says "can't see this chat right now", plus a suggestion to open the chat in the browser so Derby can follow it.
-6. **Receipt and handoff, from the real chat:** End opens a calm receipt with one bar, one sentence, one prompt to try, and Make a handoff. The handoff uses the six-point format. Both are made by Claude from the real chat, through the hub with Cathy's own key on her Mac (`hub/README.md`). No made-up chats outside the clearly labelled demo.
+6. **Receipt and handoff, from the real chat:** End opens a calm receipt with one bar, one sentence, one prompt to try, and Make a handoff. The handoff uses the six-point format. Both are made from the real chat, free with no key: the person's own Claude Code writes them (Dec 4 decision; an API key is optional). No made-up chats outside the clearly labelled demo.
 7. **Bell** once when a chat becomes your turn.
 8. **Backup demo:** a recorded screen video of the real thing, plus the web demo with made-up data, in case live fails in class.
 9. **Projects and handoffs that carry over** (Cathy, Dec 3: "every feature we discussed has to be done by Tuesday"):
@@ -39,12 +39,12 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 - App icon and menu bar icon (horse in a silk color, yellow bulb).
 - Codex sessions, read from Codex's own session files.
 - Jump-to for the Claude app and browser tabs.
-- **Claude Code sessions in the Claude app's Code tab, including cloud ones** (Cathy, Dec 4). Their hooks run on Anthropic's computer, which can't reach the hub, so the Claude app reader reads the Code tab instead: a session working (its status line) or done. Visible windows only, like other app chats. After Allow / Deny and receipts pass.
+- **Cloud Claude Code sessions, through the relay** (Cathy, Dec 4: chose the relay over reading the window). A hook in the cloud session posts its state and step (never text) to the relay; the hub picks it up like a Terminal chat. Works whatever is on screen. Status only: no Allow / Deny for cloud sessions.
 
 ### Not in this version (say so on the "next" slide)
-- Live tracking of the Claude or ChatGPT apps while they're on another desktop. No tool can see them; the apps stop updating when hidden.
+- Grok Bot on another desktop or covered: its window stops updating, so its row says "can't see this chat right now" (the Claude app keeps updating with Derby's launch switches, must 11). The read-only Dock-badge and file experiments may change this.
 - Answering Claude's questions from the island.
-- Grok Bot, Windows, App Store.
+- Windows, App Store.
 
 ---
 
@@ -73,7 +73,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 | Day | Mac session (Terminal on Cathy's Mac) | Cloud session | Cathy |
 | --- | --- | --- | --- |
 | Thu Dec 3 | Sync, then the row rules, receipt in the lawn window, Derby look | Handoffs and swaps through the hub (done), relay, hub → relay, ntfy, calmer receipt | Run the ChatGPT snippet. Sign in or save an API key, set a spend limit |
-| Fri Dec 4 | Dropdown (Agent Huddle style), ChatGPT fix | Relay tests, help on the phone data | Make free accounts for the relay and ntfy |
+| Fri Dec 4 | Dropdown (Agent Huddle style), ChatGPT fix. Done early: iPhone pairing and live tracks | Relay online-ready (signed keys), cloud sessions through the relay | Make free accounts for the relay (Render) and ntfy; OK'd the relay going online |
 | Sat Dec 5 | Permissions (Allow / Deny), fixes | Fixes | **Quick test with 3–5 classmates** (PRD §14) |
 | Sun Dec 6 | Fixes from the test. **Mac features freeze at 6 pm** | Deploy relay (with Cathy's OK) | Record the backup demo video |
 | Mon Dec 7 | Bug fixes only. Start the iPhone app shell | Help with slides | **Mac slides done** |
@@ -90,6 +90,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 - **Dec 4: carnival look everywhere,** with the lanes overlapping like the original lawn (`design/looks/`, carnival). Cathy uses the **Grok app**, not grok.com, so the Grok app gets an Accessibility reader like the Claude app. The extension stays for browser chats. Handoffs and prompt swaps stay free with no key: the person's own Claude Code writes them, or Derby copies a request to paste into the chat itself (an API key is optional). Before more editing, Cathy walks the whole journey as a new user, from download to use, to find friction.
 
 - **Dec 4: the pill is option E, "the rim is the track"** (`design/pill/pill-options.html`). The horse stays in the middle of the pill, galloping while anything works. The pill's edge is the course: each chat is a short silk streak running clockwise round the rim, by time, finishing at the top right. Your turn glows yellow there.
+
+- **Dec 4: the relay goes online** (Cathy: "lets do the relay"), for the iPhone and for cloud Claude Code sessions. Only names, services, states and steps pass through it, never chat text.
 
 ## Still to confirm with Cathy
 
