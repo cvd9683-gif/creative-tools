@@ -5,6 +5,8 @@
 
    It never prints anything and always exits 0, so it can't change what Claude Code does. If the hub isn't
    running, the event is dropped. Install it with:  node hub/install-claude-code-hooks.mjs */
+// Derby's own background run (api/_cli.js) never becomes a lane, asks permission or gets a handoff
+if (process.env.DERBY_INTERNAL === "1") process.exit(0);
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 let input = "";
 process.stdin.setEncoding("utf8");

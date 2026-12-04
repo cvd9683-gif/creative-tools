@@ -34,6 +34,8 @@ const host = {
   getTranscript: async (lane) => lane,
   swaps: (lane, t) => (lane.demo ? demo.swaps(lane) : requestSwaps(lane, t)),
   handoff: (lane, t) => (lane.demo ? demo.handoff(lane) : requestHandoff(lane, t)),
+  // which way the hub can write handoffs: "api", "claude-code", or null (then Derby asks the chat itself)
+  writer: async () => (await (await fetch("/api/writer")).json()).writer,
   get projects() { return mode === "demo" ? null : () => live.projects(); },
   saveHandoff: (lane, o) => live.project(Object.assign({ action: "saveHandoff", laneId: lane.id }, o)),
 };

@@ -5,6 +5,8 @@
    - Allow / Deny in Derby: prints the decision (format from code.claude.com/docs/en/hooks, PermissionRequest).
    - No answer, "Open in Terminal", or the hub isn't running: prints nothing and exits 0, so Claude Code
      goes on with its normal permission prompt in Terminal. */
+// Derby's own background run (api/_cli.js) never becomes a lane, asks permission or gets a handoff
+if (process.env.DERBY_INTERNAL === "1") process.exit(0);
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 let input = "";
 process.stdin.setEncoding("utf8");

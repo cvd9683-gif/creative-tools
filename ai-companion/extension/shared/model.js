@@ -175,3 +175,29 @@ export const isJoined = (lane) => lane.joined ?? ((lane.sent || 0) > (lane.baseS
 export const rowsOf = (s) => s.lanes.filter((l) => isJoined(l) && l.state !== "unreadable");
 /** Open chats Derby can't read right now, used or not: one quiet note, never a row each, never "running". */
 export const unreadableCount = (s) => s.lanes.filter((l) => l.state === "unreadable").length;
+
+/* When Derby has no way to call Claude (no Claude Code, no key), the chat itself writes the handoff or the shorter
+   prompts: Derby copies one of these requests and the person pastes it into that chat. Nothing leaves the Mac. */
+export function handoffRequest() {
+  return [
+    "Write a handoff note for this conversation, so I can pick it up later in a new chat or another tool.",
+    "Use only what's in this conversation. If it doesn't say, leave that part empty. Don't invent names, dates or links.",
+    "Use these six headings, in plain short sentences:",
+    "",
+    "Goal: what I'm trying to make or decide, in one sentence.",
+    "Where things stand: what's settled and what's still open.",
+    "Files and links: files, URLs and documents named here, exactly as written.",
+    "What changed: choices made or things revised in this chat.",
+    "What didn't work (don't repeat): what failed and why.",
+    "Next step: the single most concrete next action.",
+  ].join("\n");
+}
+
+export function swapRequest() {
+  return [
+    "Look back at the prompts I wrote in this conversation.",
+    "Pick up to two that could have been shorter or clearer and still got the same result.",
+    "For each one: quote my prompt, then a shorter version I could try next time, then one sentence on why it works.",
+    "Don't comment on how many messages I sent or whether I should use AI less.",
+  ].join("\n");
+}

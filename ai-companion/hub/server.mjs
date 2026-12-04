@@ -252,6 +252,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
 
   try {
+    if (req.method === "GET" && url.pathname === "/api/writer") {
+      try { return json(res, 200, { writer: await (await import("../api/_lib.js")).writer() }); }
+      catch { return json(res, 200, { writer: null }); }
+    }
     if (req.method === "GET" && url.pathname === "/api/state") return json(res, 200, JSON.parse(snapshot()));
     if (req.method === "GET" && url.pathname === "/api/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });

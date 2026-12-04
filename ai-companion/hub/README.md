@@ -48,17 +48,13 @@ Next time, a lane in that project shows "Last time · Next step" with **Copy las
 
 ## Handoffs and prompt swaps
 
-The hub makes these itself by calling Claude with **your own key, saved on your Mac**. Nothing is deployed, and nobody else can use the key: the hub only answers this computer and the Derby extension.
+Free, with no key to set up (Cathy, Dec 4). Derby picks the first of these that works (`api/_lib.js`, `writer()`):
 
-1. Give the hub a way in. Either:
-   - **Sign in** (no key to copy): `ant auth login` in Terminal, with a Claude Console account.
-   - **Or save a key:** make one at platform.claude.com → API keys, copy it, then from `ai-companion/` run `pbpaste | npm run set-key`. It goes to `~/.derby/anthropic-key`, readable only by you. `npm run set-key -- --remove` deletes it.
-2. Set a monthly spend limit in the Console (Settings → Limits) before using it.
-3. Restart Derby.
+1. **The person's own Claude Code** (`api/_cli.js`). If `claude` is installed, the hub runs `claude -p` once per request: no tools, no MCP, not saved as a session, in an empty temporary folder, on the Claude plan they're signed in with. The chat goes in through stdin. `DERBY_INTERNAL=1` makes Derby's own hooks skip that run, so it never becomes a lane. Set `DERBY_CLAUDE` to a path to use a different `claude`, or to an empty string to turn this off.
+2. **An API key, if someone saved one** (optional): `pbpaste | npm run set-key` from `ai-companion/`, or `ANTHROPIC_API_KEY`. A key wins over Claude Code when both exist. Billed to that Console account.
+3. **Neither:** Make a handoff and Find shorter prompts copy a request instead ("Let Claude write the handoff"). The person pastes it into the same chat, and that AI writes it with the whole chat in front of it. Nothing leaves the Mac through Derby. `GET /api/writer` tells the page which case it's in.
 
-This is billed to the Console account, separately from a Claude subscription. Chat text goes to Claude only when you press "Send this chat" on the consent sheet, and only for that chat. Model: `claude-opus-5-5`. At most two calls run at once.
-
-If there's no key, Derby says so instead of making something up.
+In cases 1 and 2, chat text goes to Claude only after "Send this chat" on the consent sheet, and only for that chat. At most two run at once. If a call fails, Derby says so instead of making something up.
 
 ## Known gaps
 

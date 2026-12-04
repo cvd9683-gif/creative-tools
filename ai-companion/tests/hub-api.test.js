@@ -68,10 +68,46 @@ test("hub refuses empty chats without calling Claude, and other websites can't u
   assert.equal(calls, before);
 });
 
-test("with no key at all, the hub says so plainly", async () => {
-  const base = await startHub({ ANTHROPIC_API_KEY: undefined, ANTHROPIC_AUTH_TOKEN: undefined, ANTHROPIC_PROFILE: undefined, DERBY_KEY_FILE: path.join(dir, "none"), XDG_CONFIG_HOME: dir, ANTHROPIC_BASE_URL: "http://127.0.0.1:" + fake.address().port });
+test("with no key and no Claude Code, the hub says so plainly and the app asks the chat instead", async () => {
+  const base = await startHub({ DERBY_CLAUDE: "", ANTHROPIC_API_KEY: undefined, ANTHROPIC_AUTH_TOKEN: undefined, ANTHROPIC_PROFILE: undefined, DERBY_KEY_FILE: path.join(dir, "none"), XDG_CONFIG_HOME: dir, ANTHROPIC_BASE_URL: "http://127.0.0.1:" + fake.address().port });
   const r = await post(base, "/api/handoff", chat);
   const j = await r.json();
   assert.equal(r.status, 503, JSON.stringify(j));
   assert.equal(j.error, "not_configured");
+  assert.deepEqual(await (await fetch(base + "/api/writer")).json(), { writer: null });
+});
+
+test("with no key, the hub writes the handoff through the person's own Claude Code", async () => {
+  // a stand-in for `claude`: records how it was called and answers like `claude -p --output-format json --json-schema`
+  const log = path.join(dir, "claude-args.json");
+  const fakeClaude = path.join(dir, "claude");
+  fs.writeFileSync(fakeClaude, `#!${process.execPath}
+let input = ""; process.stdin.on("data", (c) => (input += c)); process.stdin.on("end", () => {
+  require("fs").writeFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), input, internal: process.env.DERBY_INTERNAL, key: process.env.ANTHROPIC_API_KEY || null }));
+  const handoff = input.includes("handoff");
+  console.log(JSON.stringify({ type: "result", is_error: false, result: "", structured_output: handoff
+    ? { goal: "A warm palette", standing: "", changed: "", failed: "", nextStep: "", links: [], cites: { goal: "#1", standing: "", links: "", changed: "", failed: "", nextStep: "" } }
+    : { swaps: [] } }));
+});
+`, { mode: 0o755 });
+  const base = await startHub({ DERBY_CLAUDE: fakeClaude, ANTHROPIC_API_KEY: undefined, DERBY_KEY_FILE: path.join(dir, "none") });
+  assert.deepEqual(await (await fetch(base + "/api/writer")).json(), { writer: "claude-code" });
+  const before = calls;
+  const r = await post(base, "/api/handoff", chat);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).goal, "A warm palette");
+  assert.equal(calls, before); // the API wasn't called
+  const seen = JSON.parse(fs.readFileSync(log, "utf8"));
+  assert.equal(seen.internal, "1"); // Derby's hooks skip this run
+  assert.equal(seen.key, null);
+  for (const f of ["-p", "--json-schema", "--no-session-persistence", "--tools"]) assert.ok(seen.args.includes(f), f);
+  assert.equal(seen.args[seen.args.indexOf("--tools") + 1], "");
+  assert.ok(seen.input.includes("Warmer still")); // the chat went in through stdin, not the command line
+});
+
+test("Derby's hooks stay quiet for Derby's own background run", () => {
+  for (const f of ["hub/claude-code-hook.mjs", "hub/claude-code-permission.mjs", "hub/claude-code-session-start.mjs"]) {
+    const out = execFileSync("node", [f], { input: JSON.stringify({ hook_event_name: "SessionStart", session_id: "x", cwd: dir }), env: { ...process.env, DERBY_INTERNAL: "1", DERBY_PORT: "1" } });
+    assert.equal(String(out), "", f);
+  }
 });

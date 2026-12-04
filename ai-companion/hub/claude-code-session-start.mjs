@@ -3,6 +3,8 @@
    Only when Cathy has switched "Start Claude Code with the last handoff" on in Derby; otherwise the hub returns
    nothing and this prints nothing. Output format: hookSpecificOutput.additionalContext (code.claude.com/docs/en/hooks).
    Never blocks for long: gives up after 1.5 s, and always exits 0. */
+// Derby's own background run (api/_cli.js) never becomes a lane, asks permission or gets a handoff
+if (process.env.DERBY_INTERNAL === "1") process.exit(0);
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 let input = "";
 process.stdin.setEncoding("utf8");

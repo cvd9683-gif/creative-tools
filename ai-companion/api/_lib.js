@@ -10,6 +10,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { cliStructured, findClaude } from "./_cli.js";
 
 export const MODEL = "claude-opus-5-5";
 const MAX_CHARS = 300_000; // about 75k tokens of chat; longer chats are refused with a plain message, not cut short
@@ -24,6 +25,15 @@ function getClient() {
   const key = process.env.ANTHROPIC_API_KEY ? null : savedKey();
   return (client = key ? new Anthropic({ apiKey: key }) : new Anthropic());
 }
+/** True when an API key is set or saved. */
+export const hasKey = () => !!(process.env.ANTHROPIC_API_KEY || savedKey());
+/** Which way Derby can write handoffs here: "api" (a key), "claude-code" (the person's own Claude Code), or null,
+    in which case the app asks the chat itself to write it. */
+export async function writer() {
+  if (hasKey()) return "api";
+  return (await findClaude()) ? "claude-code" : null;
+}
+
 /** For tests and after `npm run set-key`: forget the client so the next call picks up a new key. */
 export function resetClient() { client = null; }
 
@@ -73,6 +83,7 @@ export function transcriptText(chat) {
 
 /** One structured-output call. Returns the parsed object, or throws an Error with a plain message and a status. */
 export async function structured({ system, user, schema, maxTokens = 8000 }) {
+  if (!hasKey() && process.env.DERBY_NO_CLI !== "1" && (await findClaude())) return cliStructured({ system, user, schema });
   let r;
   try {
     r = await getClient().beta.messages.create({

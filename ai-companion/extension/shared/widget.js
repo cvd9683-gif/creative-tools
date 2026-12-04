@@ -6,7 +6,7 @@
             getTranscript(lane) -> lane with turns, swaps(lane, transcript), handoff(lane, transcript), ringHere } */
 
 import Derby from "./derby.mjs";
-import { rowsOf, unreadableCount, toRace, receiptProps, swapProps, transcriptLines, transcriptForApi, charTotals, HANDOFF_FIELDS, handoffMarkdown, SERVICE_NAME } from "./model.js";
+import { rowsOf, unreadableCount, toRace, receiptProps, swapProps, transcriptLines, transcriptForApi, charTotals, HANDOFF_FIELDS, handoffMarkdown, SERVICE_NAME, handoffRequest, swapRequest } from "./model.js";
 import { ringBell, unlockBell } from "./bell.js";
 
 const D = Derby;
@@ -172,8 +172,39 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     });
   }
 
+  /* No Claude to call (no Claude Code, no key): the chat itself writes it. Copy a request, paste it into the chat. */
+  async function canWrite(lane) {
+    if (!host.writer || lane.demo) return true;
+    try { return !!(await host.writer()); } catch (e) { return true; }
+  }
+  function askTheChat(lane, purpose) {
+    const handoffing = purpose === "handoff";
+    const text = handoffing ? handoffRequest() : swapRequest();
+    const ai = SERVICE_NAME[lane.service] || "the AI";
+    const prevFocus = document.activeElement;
+    overlay.innerHTML = '<div class="scrim' + (innerWidth > 560 ? " scrim--center" : "") + '"><div class="sheet ask" role="dialog" aria-modal="true" aria-labelledby="ask-t">' +
+      '<h2 id="ask-t" class="sheet__title">' + (handoffing ? "Let " + esc(ai) + " write the handoff" : "Ask " + esc(ai) + " for shorter prompts") + '</h2>' +
+      '<p class="body">' + esc(ai) + ' already has the whole chat, so it can write this itself. Copy the request, paste it into <b>' + esc(lane.task || "the chat") + '</b>, and send.</p>' +
+      '<pre class="ask__text">' + esc(text) + '</pre>' +
+      '<p class="small">Nothing leaves your Mac through Derby.</p>' +
+      '<div class="sheet__actions">' + D.Button({ label: "Close", variant: "quiet" }) + D.Button({ label: "Go to chat", icon: "open" }) + D.Button({ label: "Copy request", variant: "primary", icon: "copy" }) + '</div></div></div>';
+    const close = () => { overlay.innerHTML = ""; document.removeEventListener("keydown", onKey, true); prevFocus && prevFocus.focus && prevFocus.focus(); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    document.addEventListener("keydown", onKey, true);
+    overlay.querySelector(".scrim").addEventListener("click", (e) => { if (e.target.classList.contains("scrim")) close(); });
+    const [closeB, goB, copyB] = overlay.querySelectorAll(".sheet__actions button");
+    closeB.onclick = close;
+    goB.onclick = () => { close(); host.openChat(lane); };
+    copyB.onclick = async () => {
+      try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into the chat and send."); }
+      catch (e) { toast("Copy isn't allowed here. Select the text and copy it yourself.", { kind: "error" }); }
+    };
+    copyB.focus();
+  }
+
   async function findSwaps(laneId) {
     const lane = store.lane(laneId); if (!lane) return;
+    if (!(await canWrite(lane))) return askTheChat(lane, "suggestion");
     const full = await consent(lane, "suggestion");
     if (!full) return;
     await store.do("setReceipt", { state: "loading" }); render();
@@ -190,6 +221,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
   /* ---------- handoff editor (F7) ---------- */
   async function handoff(laneId) {
     const lane = store.lane(laneId); if (!lane) return;
+    if (!(await canWrite(lane))) return askTheChat(lane, "handoff");
     const full = await consent(lane, "handoff");
     if (!full) return;
     const prevFocus = document.activeElement;
