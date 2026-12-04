@@ -163,6 +163,80 @@ End the Terminal 1 row with ✕.
 | 13.1 | Screen-record sections 3, 4 and 8 working (⌘⇧5) |
 | 13.2 | Open the web demo and check the "made-up data" banner shows |
 
+## 14. Past bugs: check they stay fixed
+
+Every bug found so far, so you can see each one is really gone. Some overlap with rows above; those point back. Mark **Pass** if the old problem doesn't happen.
+
+### Keyboard and copies
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.1 | ⌘Q quit the front app instead of Derby | Same as 1.6 | Derby quits, Terminal stays |
+| 14.2 | A permission row opening by itself took the keyboard | Same as 4.1 | Your typing in Terminal isn't interrupted, ⌘Q doesn't quit Derby |
+| 14.3 | Two Derby copies, or two pills | Same as 1.8. Then Finder › Go › Applications, search "Derby" in Spotlight | One pill. Only one Derby.app, in /Applications |
+| 14.4 | The old pill came back after a rebuild | After setup step 1 | The new rim pill shows, not the old dot |
+
+### Accessibility
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.5 | Accessibility was lost on every rebuild, and re-adding didn't save | Run `build.sh` twice, then send a Grok Bot message | Grok row still appears. macOS didn't ask again |
+| 14.6 | A grant given while Derby ran did nothing until a restart | Settings › Privacy › Accessibility: turn Derby off, then on, while Derby runs. Send a Grok Bot message | Grok row appears within a few seconds, no restart |
+| 14.7 | Grok Bot was looked for under the wrong app id | Same as 7.2 | Grok row appears |
+
+### Pill
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.8 | The pill grew off the right edge of the screen | Drag the pill to the far right edge, start 3 chats | Pill stays fully on screen |
+| 14.9 | The horse stood still while chats were running | Start a reply | Horse gallops while anything works |
+| 14.10 | A new working chat was hidden when 4 tracks were full | Same as 1.9 | The newest working chat always has a streak |
+| 14.11 | Grok showed in its own separate pill | Run a Grok Bot and a Terminal chat at once | One pill, both on the same rim |
+
+### Start-up
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.12 | A broken Node on the Mac stopped the hub starting | Quit Derby, open it again | Rows show up. Nothing about Node |
+| 14.13 | No onboarding for someone who'd seen it before | Same as 11.2 | Onboarding shows on a new account |
+| 14.14 | Derby asked for an API key | Look through Set up Derby and Settings | No key field anywhere |
+
+### Receipts
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.15 | A receipt popped up when a tab closed | Same as 5.4 | No pop-up |
+| 14.16 | A closed Terminal's receipt was held with no sign | Same as 2.5 | The closed-chats note shows, with End session |
+| 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
+| 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |
+| 14.19 | "undefined sent this session" | Open any receipt's Details | Every line has a real name or number |
+
+### Signals
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.20 | The bell rang twice | Same as 3.4 | One bell |
+| 14.21 | In the Claude app, Stop blinking during a reply counted as a new message | Same as 6.5 | One working stretch, one your turn |
+| 14.22 | The Claude app froze when on another desktop | Same as 6.6 | Your turn arrives while you're away |
+| 14.23 | Arc's history menu was read as chat messages | Open Arc's history menu, then look at the pill | No new row |
+
+### Look
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.24 | The Your turn flag covered the horse in the lane above | Get two chats on your turn at once, open full Derby | Each flag stays in its own lane |
+| 14.25 | Night silks were salmon and lavender | Open full Derby | Claude red, ChatGPT blue, Grok light, Gemini yellow |
+| 14.26 | The full window had a navy sky and looked different from the dropdown | Same as 2.4 | Same dark green in both |
+
+### Hub
+
+| # | What broke before | Do | Expect now |
+| --- | --- | --- | --- |
+| 14.27 | The checklist and permission parts only worked with test data | Same as 3.2 and 4.1 | Both come from real Claude Code chats |
+| 14.28 | Make a handoff opened Derby but ignored which chat | Same as 8.5 | The handoff is for the chat you ended |
+
+Still a known limit, not a bug to fix by Tuesday: **Grok Bot on another desktop shows "can't see"** (7.6).
+
 ---
 
 ## Known not done yet
