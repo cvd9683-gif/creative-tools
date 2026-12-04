@@ -86,9 +86,10 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 - **Dec 3: rows stay until the end of the day (4 am),** then leave into their project. No "1 hour quiet" rule and no "new session" after 4 hours. A row's receipt and handoff wait for her. This replaces Mac must 1's row rules.
 
+- **Dec 4: carnival look everywhere,** with the lanes overlapping like the original lawn (`design/looks/`, carnival). Cathy uses the **Grok app**, not grok.com, so the Grok app gets an Accessibility reader like the Claude app. The extension stays for browser chats. Before more editing, Cathy walks the whole journey as a new user, from download to use, to find friction.
+
 ## Still to confirm with Cathy
 
-- **One look for every screen:** carnival, calm black, or mix (mockups in `design/looks/`).
 - **Your-turn dot:** fully yellow, or its silk color with a yellow glow.
 
 Projects and Allow / Deny are both musts for Tue Dec 8 (Cathy, Dec 3).
