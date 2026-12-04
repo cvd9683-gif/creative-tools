@@ -88,6 +88,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 - **Dec 4: carnival look everywhere,** with the lanes overlapping like the original lawn (`design/looks/`, carnival). Cathy uses the **Grok app**, not grok.com, so the Grok app gets an Accessibility reader like the Claude app. The extension stays for browser chats. Handoffs and prompt swaps stay free with no key: the person's own Claude Code writes them, or Derby copies a request to paste into the chat itself (an API key is optional). Before more editing, Cathy walks the whole journey as a new user, from download to use, to find friction.
 
+- **Dec 4: the pill is option E, "the rim is the track"** (`design/pill/pill-options.html`). The horse stays in the middle of the pill, galloping while anything works. The pill's edge is the course: each chat is a short silk streak running clockwise round the rim, by time, finishing at the top right. Your turn glows yellow there.
+
 ## Still to confirm with Cathy
 
 - **Your-turn dot:** fully yellow, or its silk color with a yellow glow.
