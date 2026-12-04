@@ -358,6 +358,16 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2w. Rider sprites in the Mac lanes (Dec 4)
+
+- **What changed:** `RiderView` (Rider.swift) draws `design/riders/<service>-working.png` while a lane works, and `-your-turn.png` on your turn or idle. Services are claude, chatgpt, grok and gemini; anything else uses `other-`.
+  - The full 450 × 300 canvas goes in the old horse frame: 66 × 44 pt in the front row, with the same perspective scale behind. The 4-frame gallop is gone from the lanes.
+  - The glide by time and the yellow bulb are unchanged. The pill's horse (option E) is unchanged too.
+- **Packaging:** `build.sh` copies the 10 PNGs into `Contents/Resources/riders/`. A debug build reads them from the repo.
+- **Speed streaks:** the Mac lanes never had them (the old horse only had its gallop frames), so none were added.
+- **Screenshot:** `design/riders/mac-lanes.png` shows `lane-preview.png` beside the built dropdown, from a test copy on test hub 47898 with four made-up lanes: Claude your turn, ChatGPT idle, Grok working, Claude Code working.
+  - Same scale and placement as the preview. Standing riders sit at the post on your turn.
+
 ## 2v. Accessibility that sticks, one Derby, reader logs (Dec 4)
 
 - **Why the bundle-id requirement didn't help at first:** the only Accessibility entry was the 21:37 grant, tied to that build's cdhash. Cathy's later re-adds didn't save, and TCC.db didn't change after 21:37, likely because System Settings keeps one row per bundle id. TCC stores the requirement of the build you grant, so the new rule only counts once a build signed with it is granted.
