@@ -353,8 +353,10 @@
       '<div class="mini"><span class="lane__count"><b>' + o.count + '</b> sent this session</span>' + ProvenanceTag({ kind: "counted" }) + '</div>' +
       list +
       (o.unreadable ? '<p class="lawn-note">Can\'t read ' + o.unreadable + (o.unreadable === 1 ? " chat" : " chats") + ' right now, so Derby isn\'t guessing.</p>' : "") +
-      ((o.receipt || o.waiting) ? '<div class="widget__slot" aria-hidden="true"><span></span></div>' : "") + '</section>' +
-      (o.receipt || (o.waiting ? '<button type="button" class="stub" data-print="1">' + icon("ticket") + '<span><b>' + (o.waiting.length === 1 ? "Receipt ready" : o.waiting.length + " receipts ready") + '</b> ' + esc(o.waiting.join(", ")) + '</span><span class="stub__go">Print</span></button>' : "")) + '</div>';
+      ((o.receipt || o.waiting || (o.held && o.held.length)) ? '<div class="widget__slot" aria-hidden="true"><span></span></div>' : "") + '</section>' +
+      (o.receipt || (o.waiting ? '<button type="button" class="stub" data-print="1">' + icon("ticket") + '<span><b>' + (o.waiting.length === 1 ? "Receipt ready" : o.waiting.length + " receipts ready") + '</b> ' + esc(o.waiting.join(", ")) + '</span><span class="stub__go">Print</span></button>' : "")) +
+      // chats that closed on their own (Terminal quit, tab closed): their receipts wait for End session (Dec 4: say so)
+      (!o.receipt && o.held && o.held.length ? '<button type="button" class="stub stub--held" data-endall="1">' + icon("ticket") + '<span><b>' + (o.held.length === 1 ? "1 chat closed" : o.held.length + " chats closed") + '.</b> ' + (o.held.length === 1 ? "Its receipt is" : "Their receipts are") + ' ready when you end the session: ' + esc(o.held.join(", ")) + '</span><span class="stub__go">End session</span></button>' : "") + '</div>';
   }
 
   /* =================== v2: the receipt =================== */

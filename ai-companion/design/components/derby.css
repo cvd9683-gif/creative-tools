@@ -451,6 +451,7 @@
   animation: print 600ms var(--ease-ui) both; }
 .stub span:nth-child(2) { flex: 1; min-width: 0; }
 .stub b { font-weight: 700; }
+.stub--held + .stub, .stub + .stub--held { margin-top: 6px; }
 .stub__go { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .stub:focus-visible { outline: var(--border-strong) solid var(--focus); }
 @media (prefers-reduced-motion: reduce) { .stub { animation: none; } }

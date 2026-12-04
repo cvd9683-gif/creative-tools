@@ -38,6 +38,7 @@ const host = {
   writer: async () => (await (await fetch("/api/writer")).json()).writer,
   get projects() { return mode === "demo" ? null : () => live.projects(); },
   saveHandoff: (lane, o) => live.project(Object.assign({ action: "saveHandoff", laneId: lane.id }, o)),
+  onRender: () => foot(),
 };
 /* Mac mode (?mac=1): the page inside Derby for Mac's window. Everything stays (receipts, status line, End session);
    the Mac app rings the bell itself, and the page reports its height so the window can fit it. */

@@ -84,6 +84,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
       count: store.count(), races, open: ui.open ?? undefined, muted: s.muted, demo: !!host.demo,
       unreadable: unreadableCount(s),
       receipt: receiptHTML(), waiting: !s.receipt && s.waiting.length ? s.waiting.map((id) => (store.lane(id) || {}).task || "chat") : null,
+      held: host.demo ? null : (s.held || []).map((id) => (s.ended[id] || {}).task || "chat"),
     });
     if (host.hosted) {
       const em = root.querySelector(".stack-empty p b");
@@ -310,6 +311,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     const endB = e.target.closest("[data-end]");
     if (endB) { const l = laneAt(+endB.dataset.end); if (l && !l._ghost) endLane(l.id); return; }
     if (e.target.closest("[data-print]")) { await store.do("print"); render(); return; }
+    if (e.target.closest("[data-endall]")) { await store.do("endSession"); render(); host.onRender && host.onRender(store.state()); return; }
     const hit = e.target.closest(".lawn__hit");
     if (hit) { const i = +hit.dataset.idx; if (ui.pinned && ui.open === i) { ui.pinned = false; ui.open = null; } else { ui.pinned = true; ui.open = i; } render(); return; }
     const b = e.target.closest("button"); if (!b) return;
