@@ -76,10 +76,11 @@ echo "Built $APP"
 if [ -n "${DERBY_OUT:-}" ] || [ -n "${DERBY_BUNDLE_ID:-}" ] || [ "${DERBY_NO_INSTALL:-}" = 1 ]; then exit 0; fi
 rm -f "$HERE/build/Derby.zip"
 ditto -c -k --keepParent "$APP" "$HERE/build/Derby.zip"
-if pgrep -qx Derby; then
+# only the Mac app: the iPhone Derby in the Simulator is also a process named Derby
+if pgrep -qf "Derby.app/Contents/MacOS/Derby"; then
   osascript -e 'tell application id "app.derby.mac" to quit' >/dev/null 2>&1 || true
-  for _ in $(seq 1 40); do pgrep -qx Derby || break; sleep 0.25; done
-  if pgrep -qx Derby; then echo "Derby didn't quit, so it wasn't replaced. Quit it and run this again."; exit 1; fi
+  for _ in $(seq 1 40); do pgrep -qf "Derby.app/Contents/MacOS/Derby" || break; sleep 0.25; done
+  if pgrep -qf "Derby.app/Contents/MacOS/Derby"; then echo "Derby didn't quit, so it wasn't replaced. Quit it and run this again."; exit 1; fi
 fi
 rm -rf /Applications/Derby.app
 ditto "$APP" /Applications/Derby.app

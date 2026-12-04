@@ -106,7 +106,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return items
     }
 
-    func applicationWillTerminate(_ note: Notification) { hub.stop() }
+    func applicationWillTerminate(_ note: Notification) {
+        // A receipt open at quit (logout, restart, build.sh) goes back on the ready list, not left open unseen.
+        if hub.receiptOpen { hub.actNow("receiptLater", []) }
+        hub.stop()
+    }
 
     private func buildMenu() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
