@@ -261,6 +261,9 @@ Still a known limit, not a bug to fix by Tuesday: **Grok Bot on another desktop 
 
 ## Known not done yet
 
+- **Checklist in Terminal Claude Code:** Cathy's Terminal Claude Code has no to-do tool turned on (it said so, Dec 4), so it plans in plain text and Derby shows the steps instead. The checklist works with the Claude app's Claude Code (its plan tool). 3.2 counts as Odd, not Fail.
+- **↗ to the exact Terminal window and Clear on the Mac note:** notes given to the Mac session, not built yet.
+
 - **Grok Bot off-desktop:** shows "can't see". The file watcher (recording until about 23:55 on Dec 4) uses your Grok run in section 7 to see if the files show the change.
 - **Set up Derby and first-run panels are dark now too.** Say if they should stay light.
 - **iPhone app:** after Tuesday.
