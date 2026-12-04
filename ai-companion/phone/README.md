@@ -1,23 +1,31 @@
-# Derby for iPhone: first mockup
+# Derby for iPhone
 
-SwiftUI, view-only, **made-up data only** (the gig-poster session from PRD §4). No pairing or relay yet. Scope: `../SCOPE.md`, iPhone section.
+SwiftUI, view-only. Shows your Mac's chats as tracks, live from the Derby relay (`../relay/README.md`). Scope: `../SCOPE.md`, iPhone section.
 
-Three screens:
-1. **Tracks:** one lane per chat. The horse's spot shows the state: gate = idle, mid-track = working (it gallops), finish with the lit yellow bulb = your turn. The icon shows where the chat lives (Terminal, Mac app, browser).
-2. **One track:** state, where it lives, and Claude's checklist.
-3. **Receipt:** read-only, one bar, one sentence, one prompt to try.
+Screens:
+1. **Pair:** the relay's address and the 6-character code from the Mac. `POST /v1/pair` → `{room, phoneKey}`, kept in the Keychain (this device only).
+2. **Tracks:** one lane per chat, live from `GET /v1/rooms/:room/board?since=&wait=25` (a long poll, only while the app is open). The rider's spot shows the state: gate = idle, along the track by time = working (never progress), finish with the lit bulb = your turn. The icon shows where the chat lives. A `401` means the phone was unpaired, so it goes back to Pair.
+3. **One track:** state and where it lives. View-only: Open, Allow and End are on the Mac.
+
+The relay sends names, service, state, place and reply start only, never chat text.
+
+## Try it with the Mac (same Wi-Fi)
+
+1. On the Mac: `npm run relay`, then `npm run phone -- connect http://127.0.0.1:8787`, then `npm run phone -- code`.
+2. Open `Derby.xcodeproj` in Xcode and run on your iPhone (pick your free Apple account under Signing & Capabilities; reinstall every 7 days).
+3. In Derby on the phone: relay address `http://<your Mac's Wi-Fi IP>:8787` (System Settings › Wi-Fi › Details on the Mac), and the code. iOS asks to find devices on your local network: allow it.
+
+Plain `http` works only in the Debug build (`Info-Debug.plist`, `NSAllowsLocalNetworking`). A real relay must be `https`. Phone buzzes come from the free ntfy app (`npm run phone -- ntfy on`), with no code in this app.
+
+**Simulator, no typing (Debug only):** `xcrun simctl launch booted edu.nyu.itp.derby -relay http://127.0.0.1:8787 -pairCode ABC123`.
+
+**Made-up session for screenshots:** launch with `-demo 1` (under the Made-up data strip). `-screen track1` … `track4` or `-screen receipt` opens that screen of it.
 
 Screenshots: `screenshots/`.
 
-## Run it
+## Design files
 
-Open `Derby.xcodeproj` in Xcode, pick an iPhone simulator, and press Run. To install on your phone, pick your free Apple account under Signing & Capabilities (reinstall every 7 days).
-
-To open a screen directly (handy for screenshots), launch with `-screen track1` … `track4` or `-screen receipt`:
-
-```
-xcrun simctl launch booted edu.nyu.itp.derby -screen receipt
-```
+`sync-design.sh` copies `design/tokens.json` (colours, read by `Theme.swift`, night theme) and the lane riders (`design/riders/`: 4 gallop frames and the standing pose per service) into `Derby/`. Run it again when those change. The riders move like the Mac's (gallop option D): 100 ms frames, a lift each stride, speed streaks, still with Reduce Motion.
 
 ## Notes
 

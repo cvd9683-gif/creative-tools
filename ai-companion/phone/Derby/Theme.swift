@@ -1,21 +1,40 @@
 import SwiftUI
 import CoreText
 
-/// Colours from design/tokens.json. The app is black like the Mac island; the receipt is paper (light theme).
+/// Colours from design/tokens.json (copied into the app by sync-design.sh), night theme: the app is always dark like
+/// the Mac. Read once at launch; the fallbacks are the same values, for a build without the file. The receipt is paper.
 enum Palette {
+    private static let night: [String: UInt32] = {
+        guard let u = Bundle.main.url(forResource: "tokens", withExtension: "json"),
+              let d = try? Data(contentsOf: u),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let color = j["color"] as? [String: Any], let tokens = color["tokens"] as? [[String: Any]] else { return [:] }
+        var out: [String: UInt32] = [:]
+        for t in tokens {
+            guard let name = t["name"] as? String, let v = t["value"] as? [String: String], var hex = v["dark"], hex.hasPrefix("#") else { continue }
+            hex.removeFirst()
+            if hex.count == 6, let n = UInt32(hex, radix: 16) { out[name] = n }
+        }
+        return out
+    }()
+    private static func token(_ name: String, _ fallback: UInt32) -> Color { Color(hex: night[name] ?? fallback) }
+
     static let black = Color.black
-    static let surface = Color(hex: 0x16140F)      // paper, dark theme
-    static let surfaceRaised = Color(hex: 0x221F18) // paper-raised, dark theme
-    static let ink = Color(hex: 0xF3EEE2)
-    static let inkMuted = Color(hex: 0xB3AB99)
-    static let rule = Color(hex: 0x3A352B)
-    static let bulb = Color(hex: 0xF2B705)
-    static let onBulb = Color(hex: 0x1B1A17)
-    static let turf = Color(hex: 0x1F4A20)
-    static let turfStripe = Color(hex: 0x265627)
-    static let turfLip = Color(hex: 0x3F8A3A)
-    static let awning = Color(hex: 0xFF5A4E)
-    static let chalk = Color(hex: 0xEDE6D6)
+    static let surface = token("paper", 0x14170F)
+    static let surfaceRaised = token("paper-raised", 0x1E2217)
+    static let ink = token("ink", 0xF3EBD8)
+    static let inkMuted = token("ink-muted", 0xB9B199)
+    static let rule = token("rule", 0x343A28)
+    static let bulb = token("bulb", 0xF5C400)
+    static let onBulb = token("on-bulb", 0x1B1A17)
+    static let turf = token("turf", 0x1F4A20)
+    static let turfStripe = token("turf-stripe", 0x265627)
+    static let turfLip = token("turf-lip", 0x3F8A3A)
+    static let awning = token("awning", 0xFF5A4E)
+    static let chalk = token("awning-white", 0xEDE6D6)
+    static let redInk = token("red-ink", 0xFF8A7F)
+    static let onRedInk = token("on-red-ink", 0x1B1A17)
+    static let line = token("line", 0x7F846A)
 
     // Receipt paper (light theme).
     enum Paper {
@@ -25,14 +44,25 @@ enum Palette {
         static let inkMuted = Color(hex: 0x5C564B)
         static let rule = Color(hex: 0xD9D3C5)
         static let estimate = Color(hex: 0x8A5300)
-        static let silkClaude = Color(hex: 0xC3341F)
+        static let silkClaude = Color(hex: 0xE2412D)
     }
 
     static func silk(_ s: Service) -> Color {
         switch s {
-        case .claude, .claudeCode: return Color(hex: 0xFF7A63)
-        case .chatgpt: return Color(hex: 0x9B93FF)
-        case .grok: return Color(hex: 0xF3EEE2)
+        case .claude, .claudeCode: return token("silk-claude", 0xE2412D)
+        case .chatgpt: return token("silk-chatgpt", 0x3346B8)
+        case .grok: return token("silk-grok", 0xF3EEE2)
+        case .gemini: return token("silk-gemini", 0xF5C400)
+        case .other: return token("silk-imported", 0xEF7FB0)
+        }
+    }
+    static func onSilk(_ s: Service) -> Color {
+        switch s {
+        case .claude, .claudeCode: return token("on-silk-claude", 0xFBF6EA)
+        case .chatgpt: return token("on-silk-chatgpt", 0xFBF6EA)
+        case .grok: return token("on-silk-grok", 0x24201A)
+        case .gemini: return token("on-silk-gemini", 0x24201A)
+        case .other: return token("on-silk-imported", 0x24201A)
         }
     }
 }

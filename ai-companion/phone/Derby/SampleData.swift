@@ -1,27 +1,40 @@
 import Foundation
 
-// MADE-UP DATA. The gig-poster session from PRD §4 (same as extension/shared/demo.js).
-// Nothing here comes from a real chat. The app shows a "Made-up data" strip on every screen.
+// MADE-UP DATA. The gig-poster session from PRD §4 (same as extension/shared/demo.js), for screenshots only:
+// launch with `-demo 1`. Nothing here comes from a real chat, and those screens show the "Made-up data" strip.
 
 enum Service {
-    case claude, claudeCode, chatgpt, grok
+    case claude, claudeCode, chatgpt, grok, gemini, other
     var name: String {
         switch self {
         case .claude: return "Claude"
         case .claudeCode: return "Claude Code"
         case .chatgpt: return "ChatGPT"
         case .grok: return "Grok"
+        case .gemini: return "Gemini"
+        case .other: return "Chat"
+        }
+    }
+    /// The riders' file prefix (design/riders/<prefix>-…png).
+    var rider: String {
+        switch self {
+        case .claude, .claudeCode: return "claude"
+        case .chatgpt: return "chatgpt"
+        case .grok: return "grok"
+        case .gemini: return "gemini"
+        case .other: return "other"
         }
     }
 }
 
 enum TrackState {
-    case idle, working, yourTurn
+    case idle, working, yourTurn, unreadable
     var word: String {
         switch self {
         case .idle: return "Idle"
         case .working: return "Working…"
         case .yourTurn: return "Your turn"
+        case .unreadable: return "Can't read"
         }
     }
 }
@@ -40,7 +53,7 @@ enum Place {
         switch self {
         case .terminal: return "Terminal on your Mac"
         case .app: return "the \(s.name) app on your Mac"
-        case .browser: return "Arc on your Mac"
+        case .browser: return "a browser tab on your Mac"
         }
     }
 }
@@ -53,15 +66,48 @@ struct ChecklistItem: Identifiable {
 }
 
 struct Track: Identifiable {
-    let id: Int          // lane number; lanes never reorder
+    let key: String       // the lane's id on the board
+    var id: String { key }
+    let number: Int       // lane number; lanes never reorder
     let service: Service
     let name: String
     let state: TrackState
     let place: Place
-    let step: String
-    let detail: String?  // folder or tab, under "Where it lives"
-    let checklistTitle: String
-    let checklist: [ChecklistItem]
+    var since: Date? = nil        // when a working chat started its reply: the horse's spot is by time, never progress
+    var step: String? = nil
+    var detail: String? = nil     // folder or tab, under "Where it lives"
+    var checklistTitle: String? = nil
+    var checklist: [ChecklistItem] = []
+}
+
+extension Track {
+    /// A chat from the relay's board: name, service, state, place and reply start only.
+    init(lane l: BoardLane, number: Int) {
+        let place: Place = l.surface == "terminal" ? .terminal : l.surface == "app" ? .app : .browser
+        let service: Service = {
+            switch l.service {
+            case "claude": return place == .terminal ? .claudeCode : .claude
+            case "chatgpt": return .chatgpt
+            case "grok": return .grok
+            case "gemini": return .gemini
+            default: return .other
+            }
+        }()
+        let state: TrackState = l.state == "working" ? .working : l.state == "your_turn" ? .yourTurn : l.state == "unreadable" ? .unreadable : .idle
+        self.init(key: l.id, number: number, service: service, name: l.name, state: state, place: place,
+                  since: l.since.map { Date(timeIntervalSince1970: $0 / 1000) })
+    }
+
+    /// The line under the name: Claude Code's step when the sample has one, otherwise the state in words.
+    var stepLine: String {
+        if let step { return step }
+        switch state {
+        case .working: return "Working"
+        case .yourTurn: return "Reply ready"
+        case .idle: return "Waiting for your next prompt"
+        case .unreadable: return "Derby can't read this chat right now"
+        }
+    }
 }
 
 struct Receipt: Identifiable {
@@ -82,7 +128,7 @@ struct Receipt: Identifiable {
 
 enum Sample {
     static let tracks: [Track] = [
-        Track(id: 1, service: .claudeCode, name: "gig poster site", state: .working, place: .terminal,
+        Track(key: "sample-1", number: 1, service: .claudeCode, name: "gig poster site", state: .working, place: .terminal,
               step: "Editing poster.css", detail: "~/gig-poster-site",
               checklistTitle: "Claude's checklist",
               checklist: [
@@ -92,7 +138,7 @@ enum Sample {
                 .init(text: "Check the poster on a phone screen", status: .pending),
                 .init(text: "Add the show date and venue", status: .pending),
               ]),
-        Track(id: 2, service: .chatgpt, name: "color palette ideas", state: .yourTurn, place: .browser,
+        Track(key: "sample-2", number: 2, service: .chatgpt, name: "color palette ideas", state: .yourTurn, place: .browser,
               step: "Reply ready", detail: "chatgpt.com tab",
               checklistTitle: "Steps in this reply",
               checklist: [
@@ -100,7 +146,7 @@ enum Sample {
                 .init(text: "Searching the web", status: .done),
                 .init(text: "Writing the reply", status: .done),
               ]),
-        Track(id: 3, service: .claude, name: "print checklist", state: .working, place: .app,
+        Track(key: "sample-3", number: 3, service: .claude, name: "print checklist", state: .working, place: .app,
               step: "Searching the web", detail: nil,
               checklistTitle: "Steps in this reply",
               checklist: [
@@ -108,7 +154,7 @@ enum Sample {
                 .init(text: "Searching the web", status: .now),
                 .init(text: "Writing the reply", status: .pending),
               ]),
-        Track(id: 4, service: .claude, name: "set list blurb", state: .idle, place: .browser,
+        Track(key: "sample-4", number: 4, service: .claude, name: "set list blurb", state: .idle, place: .browser,
               step: "Waiting for your next prompt", detail: "claude.ai tab",
               checklistTitle: "Steps in the last reply",
               checklist: [
