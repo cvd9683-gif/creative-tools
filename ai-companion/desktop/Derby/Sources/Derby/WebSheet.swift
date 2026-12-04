@@ -15,6 +15,8 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
     private(set) var shown: Kind?
     /// The receipt's Make a handoff was pressed (the Mac opens the editor as a sheet).
     var onMakeHandoff: (() -> Void)?
+    /// The handoff editor closed (Download, Close, Esc, Cancel; hub/page/hub.js `handoffClosed`): back to the list.
+    var onHandoffClosed: (() -> Void)?
 
     /// Receipt-only mode: hide the lanes, status and notes the page also draws; Make a handoff goes to the Mac.
     private static let receiptOnly = """
@@ -49,6 +51,8 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
 
     /// Loads the page for this use, unless it's already showing it.
     func show(_ kind: Kind) { if shown != kind { load(kind) } }
+    /// Nothing showing: the next show loads fresh, even the same chat's handoff again (its editor closed itself).
+    func forget() { shown = nil }
 
     func load(_ kind: Kind) {
         shown = kind
@@ -76,6 +80,10 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         MainActor.assumeIsolated {
             if let body = message.body as? [String: Any], body["makeHandoff"] != nil { onMakeHandoff?(); return }
+            if let body = message.body as? [String: Any], body["handoffClosed"] != nil {
+                if case .handoff = shown { onHandoffClosed?() }
+                return
+            }
             if let body = message.body as? [String: Any], let h = body["height"] as? Double, h > 0, abs(CGFloat(h) - height) > 0.5 {
                 height = CGFloat(h)
             }

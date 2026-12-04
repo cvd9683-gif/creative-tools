@@ -48,20 +48,26 @@ struct TrackStrip: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
                     .offset(y: horseH - height)
 
-                    // Finish post: red-and-white, with the bulb on top.
-                    VStack(spacing: 2) {
-                        Circle()
-                            .fill(track.state == .yourTurn ? Palette.bulb : Palette.rule)
-                            .overlay(Circle().stroke(Color.black, lineWidth: 1))
-                            .shadow(color: track.state == .yourTurn ? Palette.bulb.opacity(0.8) : .clear, radius: 5)
-                            .frame(width: 9, height: 9)
+                    // Finish post: red-and-white with an ink edge, standing on the chalk line; the bulb sits on top.
+                    // Unlit = paper-sunk, lit = bulb with a flat ring (design/components/derby.css .track__bulb).
+                    let lit = track.state == .yourTurn
+                    ZStack(alignment: .top) {
                         VStack(spacing: 0) {
                             ForEach(0..<4, id: \.self) { i in
-                                Rectangle().fill(i % 2 == 0 ? Palette.awning : Palette.chalk).frame(width: 3, height: (horseH - 11) / 4)
+                                Rectangle().fill(i % 2 == 0 ? Palette.awning : Palette.chalk).frame(height: (horseH - 7) / 4)
                             }
                         }
+                        .frame(width: 5)
+                        .overlay(Rectangle().stroke(Color.black, lineWidth: 1))
+                        .padding(.top, 7)
+                        Circle()
+                            .fill(lit ? Palette.bulb : Palette.paperSunk)
+                            .overlay(Circle().stroke(Color.black, lineWidth: 1.2))
+                            .background(Circle().fill(Palette.bulb.opacity(lit ? 0.35 : 0)).padding(-3))
+                            .frame(width: 10, height: 10)
                     }
-                    .offset(x: finishX + 5, y: 0)
+                    .frame(width: 10, height: horseH)
+                    .offset(x: finishX - 2, y: 0)
 
                     if track.state != .unreadable {
                         RiderView(service: track.service, working: track.state == .working,

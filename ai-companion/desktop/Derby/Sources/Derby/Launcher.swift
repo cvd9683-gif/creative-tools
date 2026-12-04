@@ -515,11 +515,13 @@ final class LauncherController {
         // Print: every ready receipt, one after another, in the same spot. Ends nothing.
         dropdown.onPrint = { hub.act("print", []) }
         dropdown.onClearReady = { hub.act("clearReady", []) }
+        // the list again, with the receipt back in its slot if one was showing (the sheet publisher reloads it)
+        dropdown.web.onHandoffClosed = { [weak self] in self?.dropdown.sheet = nil }
         dropdown.web.onMakeHandoff = { [weak self] in if let id = hub.receiptLane { self?.dropdown.sheet = .handoff(id) } }
         // The one web view shows the handoff sheet if one is open, else the hub's open receipt under the rows.
         Publishers.CombineLatest(dropdown.$sheet, hub.$receiptOpen).sink { [weak self] sheet, receipt in
             guard let self else { return }
-            if let k = sheet ?? (receipt ? .receipt : nil) { self.dropdown.web.show(k) }
+            if let k = sheet ?? (receipt ? .receipt : nil) { self.dropdown.web.show(k) } else { self.dropdown.web.forget() }
             DispatchQueue.main.async { self.placeDropdown() }
         }.store(in: &bag)
         dropdown.web.$height.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)

@@ -25,6 +25,7 @@ enum Palette {
     static let ink = token("ink", 0xF3EBD8)
     static let inkMuted = token("ink-muted", 0xB9B199)
     static let rule = token("rule", 0x343A28)
+    static let paperSunk = token("paper-sunk", 0x0C0E08)
     static let bulb = token("bulb", 0xF5C400)
     static let onBulb = token("on-bulb", 0x1B1A17)
     static let turf = token("turf", 0x1F4A20)
