@@ -296,7 +296,7 @@ final class LauncherController {
             if !hub.muted { bell.ring() }
         }
         // the hub restarted: reload an open receipt or handoff
-        hub.onConnect = { [weak self] in if let self, let k = self.dropdown.sheet { self.dropdown.web.load(k) } }
+        hub.onConnect = { [weak self] in if let self, let k = self.dropdown.sheet ?? (hub.receiptOpen ? .receipt : nil) { self.dropdown.web.load(k) } }
         hub.objectWillChange.sink { [weak self] in
             self?.model.objectWillChange.send()
             DispatchQueue.main.async { self?.placeDropdown(); self?.afterChange() }   // after the change lands
@@ -315,7 +315,6 @@ final class LauncherController {
                 guard let self else { return }
                 if self.forced == "dropdown-todos" { self.dropdown.expanded = self.model.rows.first(where: { !($0.todos ?? []).isEmpty })?.id }
                 if self.forced == "dropdown-hover" { self.dropdown.hovered = self.model.rows.first(where: \.isWorking)?.id }
-                if self.forced == "dropdown-receipt" { self.dropdown.sheet = .receipt }
                 if self.forced == "dropdown-print" { self.dropdown.onPrint?() }
                 if self.forced == "dropdown-clear" { self.dropdown.onClearReady?() }
                 if let f = self.forced, f.hasPrefix("dropdown-open-"), let i = Int(f.dropFirst("dropdown-open-".count)),
@@ -509,20 +508,18 @@ final class LauncherController {
         p.isReleasedWhenClosed = false
         p.contentView = dropHost
         dropdown.onOpen = { lane in hub.open(lane) }
-        // End prints the receipt and Handoff opens the editor, both as a sheet in this same window
-        dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.dropdown.sheet = .receipt }
+        // End and Print: the receipt prints at the bottom of the main list (the hub opens it; nothing to switch to).
+        // Handoff opens the editor as a sheet in this same window.
+        dropdown.onEnd = { lane in hub.end(lane) }
         dropdown.onHandoff = { [weak self] lane in self?.dropdown.sheet = .handoff(lane.id) }
-        // End session: every closed chat's receipt prints, one after another, in the same sheet
-        // Print: every ready receipt, one after another, in the same sheet. Ends nothing.
-        dropdown.onPrint = { [weak self] in hub.act("print", []); self?.dropdown.sheet = .receipt }
+        // Print: every ready receipt, one after another, in the same spot. Ends nothing.
+        dropdown.onPrint = { hub.act("print", []) }
         dropdown.onClearReady = { hub.act("clearReady", []) }
-        dropdown.$sheet.sink { [weak self] kind in
+        dropdown.web.onMakeHandoff = { [weak self] in if let id = hub.receiptLane { self?.dropdown.sheet = .handoff(id) } }
+        // The one web view shows the handoff sheet if one is open, else the hub's open receipt under the rows.
+        Publishers.CombineLatest(dropdown.$sheet, hub.$receiptOpen).sink { [weak self] sheet, receipt in
             guard let self else { return }
-            // The receipt sheet closed some way other than Done (Back, clicked away, Esc, a permission prompt): if the
-            // hub still has it open, put it back on the ready list instead of leaving it where nobody sees it.
-            if self.lastSheet == .receipt, kind != .receipt, hub.receiptOpen { hub.act("receiptLater", []) }
-            self.lastSheet = kind
-            if let kind { self.dropdown.web.load(kind) }
+            if let k = sheet ?? (receipt ? .receipt : nil) { self.dropdown.web.show(k) }
             DispatchQueue.main.async { self.placeDropdown() }
         }.store(in: &bag)
         dropdown.web.$height.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
@@ -550,10 +547,13 @@ final class LauncherController {
         if takeKeyboard { dropPanel.makeKey() }
         placeDropdown()
     }
-    private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropdown.sheet = nil; dropPanel.orderOut(nil) }
+    /// Closing the dropdown while a receipt shows puts it back on the ready list: only Done takes a receipt away.
+    private func hideDropdown() {
+        if model.open, model.hub.receiptOpen { model.hub.act("receiptLater", []) }
+        model.open = false; dropdown.expanded = nil; dropdown.sheet = nil; dropPanel.orderOut(nil)
+    }
 
     /// After each hub update: the hover label, and a lane that newly needs permission opens by itself.
-    private var lastSheet: WebSheet.Kind?
     private var askedBefore: Set<String> = []
     private var autoOpened: String?
     private var wasLit = false
@@ -596,7 +596,6 @@ final class LauncherController {
     func endSession() {
         model.hub.act("endSession", [])
         showDropdown(takeKeyboard: true)
-        dropdown.sheet = .receipt
     }
 }
 

@@ -93,6 +93,10 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 - **Dec 4: the relay goes online** (Cathy: "lets do the relay"), for the iPhone and for cloud Claude Code sessions. Only names, services, states and steps pass through it, never chat text.
 
+- **Dec 4: the receipt prints at the bottom of the main list (Cathy).** It slides out of a slot under the rows like a ticket from a machine, with the lawn and rows still in view above it. No separate sheet and no "< Lanes". Buttons: Make a handoff and Done; only Done takes it away, and the next receipt prints in the same spot. Closing the dropdown while one shows puts it back on the receipts-ready list.
+
+- **Dec 4: the "Reopen the Claude app" line asks at most once a day.** Later lasts until 4 am, even if Derby restarts.
+
 ## Still to confirm with Cathy
 
 - **Your-turn dot:** fully yellow, or its silk color with a yellow glow.

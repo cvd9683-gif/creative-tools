@@ -2,30 +2,60 @@ import AppKit
 import SwiftUI
 import WebKit
 
-/// The hub page (`/?mac=1`) shown as a sheet inside the dropdown: receipts after End, the handoff editor after
-/// Handoff (`&handoff=<lane id>`). One Derby window: there is no separate full window any more (Cathy, Dec 3).
+/// The hub page (`/?mac=1`) inside the dropdown. Two uses of the one web view:
+/// - the receipt, printed at the bottom of the main list under the rows (`&receipt=1`: everything but the receipt is
+///   hidden by a style the Mac app adds, so hub/page stays as it is; Cathy, Dec 4)
+/// - the handoff editor, as a sheet (`&handoff=<lane id>`), from a row's Handoff or the receipt's Make a handoff.
 @MainActor
 final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     enum Kind: Equatable { case receipt, handoff(String) }
     @Published private(set) var height: CGFloat = 420
     let web: WKWebView
     private var wanted: URL?
+    private(set) var shown: Kind?
+    /// The receipt's Make a handoff was pressed (the Mac opens the editor as a sheet).
+    var onMakeHandoff: (() -> Void)?
+
+    /// Receipt-only mode: hide the lanes, status and notes the page also draws; Make a handoff goes to the Mac.
+    private static let receiptOnly = """
+    if (new URLSearchParams(location.search).has("receipt")) {
+      const st = document.createElement("style");
+      st.textContent = `
+        body.mac { padding: 0 0 10px !important; }
+        #foot, #note, #widget > :not(.widget-wrap), #widget .widget-wrap > :not(.receipt) { display: none !important; }
+        #widget .widget-wrap > .receipt { margin-top: 0 !important; }`;
+      document.documentElement.appendChild(st);
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest && e.target.closest(".receipt button");
+        if (b && b.textContent.trim() === "Make a handoff") {
+          e.stopPropagation(); e.preventDefault();
+          window.webkit.messageHandlers.derby.postMessage({ makeHandoff: true });
+        }
+      }, true);
+    }
+    """
 
     override init() {
         let config = WKWebViewConfiguration()
         let controller = WKUserContentController()
         config.userContentController = controller
-        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 460, height: 420), configuration: config)
+        controller.addUserScript(WKUserScript(source: Self.receiptOnly, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        web = FirstClickWebView(frame: NSRect(x: 0, y: 0, width: 460, height: 420), configuration: config)
         super.init()
         controller.add(self, name: "derby")
         web.navigationDelegate = self
         web.setValue(false, forKey: "drawsBackground")
     }
 
+    /// Loads the page for this use, unless it's already showing it.
+    func show(_ kind: Kind) { if shown != kind { load(kind) } }
+
     func load(_ kind: Kind) {
+        shown = kind
         var c = URLComponents()
         c.path = "/"
         c.queryItems = [URLQueryItem(name: "mac", value: "1")]
+        if kind == .receipt { c.queryItems?.append(URLQueryItem(name: "receipt", value: "1")) }
         // ?handoff=<lane id> opens the page straight into that chat's handoff editor (hub/page/hub.js)
         if case .handoff(let id) = kind { c.queryItems?.append(URLQueryItem(name: "handoff", value: id)) }
         wanted = c.url(relativeTo: Hub.base)
@@ -45,6 +75,7 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
     /// The page reports its height so the sheet can fit it.
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         MainActor.assumeIsolated {
+            if let body = message.body as? [String: Any], body["makeHandoff"] != nil { onMakeHandoff?(); return }
             if let body = message.body as? [String: Any], let h = body["height"] as? Double, h > 0, abs(CGFloat(h) - height) > 0.5 {
                 height = CGFloat(h)
             }
@@ -56,4 +87,10 @@ struct WebSheetView: NSViewRepresentable {
     let sheet: WebSheet
     func makeNSView(context: Context) -> WKWebView { sheet.web }
     func updateNSView(_ v: WKWebView, context: Context) {}
+}
+
+/// The dropdown is a panel that isn't focused until you click it: without this, the first click on Done or Make a
+/// handoff only focused the panel and did nothing (Dec 4).
+final class FirstClickWebView: WKWebView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

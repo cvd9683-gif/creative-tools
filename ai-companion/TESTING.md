@@ -358,6 +358,23 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2ad. The receipt prints at the bottom of the main list (Cathy, Dec 4; hub a1fbd7d)
+
+- **Where it shows:** the receipt shows whenever the hub has one open: under the rows, out of a slot like the web's `.widget__slot`, using the web's print slide-out. With a receipt showing, the lawn's scroll area is capped at 230 pt so the rows stay in view.
+- **How:** the same web view loads `/?mac=1&receipt=1`. A style the Mac app adds hides everything but the receipt, so `hub/page` is unchanged. The receipt's **Make a handoff** is caught and opens the handoff sheet for that chat. When you go back, the receipt is still there.
+- **What changed in the code:**
+  - End, Print and End session no longer switch to a sheet; the receipt follows the hub's `receipt`.
+  - Closing the dropdown while one shows sends `receiptLater`.
+  - The web view now accepts the first click (`FirstClickWebView`). Before, the first click on Done or Make a handoff only focused the panel.
+- **Checked Dec 4** on test hub 47898 (test copy's readers off):
+  - Print with 2 ready: receipt 1 under the rows, "Next receipt" (`design/riders/mac-receipt-in-list.png`, left).
+  - Done: receipt 2 in the same spot, with Done (right).
+  - Esc: dropdown closed, the receipt went back to waiting.
+  - Make a handoff: opened the handoff consent sheet. That took two clicks before the first-click fix; I didn't re-run it after the fix.
+  - After the fix, one click on Done removed the receipt.
+- **The Reopen line:** at most once a day. When it first shows, and when you press Later, it stays quiet until the next 4 am. Saved in `relaunchQuietUntil`, so a restart keeps it.
+  - Not seen live: Cathy's Claude app already runs with the flags, so the line had no reason to show. TEST-PLAN 6.4 has the command that brings it back for a test.
+
 ## 2ac. The pill's horse is the rider sprites (Cathy, Dec 4)
 
 - The pill's middle horse now uses `RiderView` (design/riders), the same as the lanes. The drawn `HorseView` is left only as a fallback for a bare `swift build` with no sprites.

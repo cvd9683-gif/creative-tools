@@ -14,19 +14,36 @@ final class ClaudeRelaunch: ObservableObject {
     @Published private(set) var ask: Ask = .none
     /// A reply is running in the Claude app (its Stop button was last seen): Reopen now waits until it ends.
     @Published private(set) var replyRunning = false
-    /// Later: no more asking until Derby starts again.
-    private var later = false
     private var flagged: [pid_t: Bool] = [:]
+
+    /// At most once a day (Cathy, Dec 4): when the banner first shows, and when you press Later, Derby stays quiet
+    /// until the next 4 am. Saved, so a restart doesn't ask again.
+    static let quietKey = "relaunchQuietUntil"
+    private var quietUntil: Date {
+        get { UserDefaults.standard.object(forKey: Self.quietKey) as? Date ?? .distantPast }
+        set { UserDefaults.standard.set(newValue, forKey: Self.quietKey) }
+    }
+    static func next4am(after now: Date = Date()) -> Date {
+        let cal = Calendar.current
+        let today4 = cal.date(bySettingHour: 4, minute: 0, second: 0, of: now)!
+        return today4 > now ? today4 : cal.date(byAdding: .day, value: 1, to: today4)!
+    }
 
     /// Called every couple of seconds while Derby runs.
     func check(following: Bool, replyRunning: Bool) {
         self.replyRunning = replyRunning
         guard ask != .reopening, ask != .failed else { return }
-        let want = following && !later && Self.running.map { !hasFlags($0) } == true
-        ask = want ? .ask : .none
+        let needed = following && Self.running.map { !hasFlags($0) } == true
+        if !needed { ask = .none; return }
+        if ask == .ask { return }                       // already showing today: it stays until Reopen or Later
+        guard Date() >= quietUntil else { return }      // asked today already, or Later
+        quietUntil = Self.next4am()
+        ask = .ask
+        dlog("asked to reopen the Claude app; next ask after \(quietUntil)")
     }
 
-    func dismiss() { later = true; ask = .none }
+    /// Later: quiet until the next 4 am, even if Derby restarts.
+    func dismiss() { quietUntil = Self.next4am(); ask = .none }
 
     /// Normal quit (so drafts are saved), wait up to 10 s, then open again with the flags.
     func reopen() {

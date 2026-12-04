@@ -91,9 +91,9 @@ Use a fresh `claude` in **Terminal 2**. Between tries, drag `~/Desktop/derby-tes
 | # | Do | Expect |
 | --- | --- | --- |
 | 6.1 | Quit the Claude app, open it from the Dock | Within 2 s the dropdown says Derby needs to reopen it once, with **Reopen now** and **Later** |
-| 6.2 | Press **Later** | The line goes and doesn't come back until Derby restarts |
-| 6.3 | Restart Derby, start a reply in Claude | Reopen now is hidden while the reply runs, back when it ends |
-| 6.4 | Press **Reopen now** | Claude quits normally and comes back, the line goes |
+| 6.2 | While the line shows, start a reply in Claude | Reopen now is hidden while the reply runs, back when it ends |
+| 6.3 | Press **Later**, then quit and reopen Derby | The line goes and stays gone until 4 am, even after the restart |
+| 6.4 | To see the line again today: quit Derby, run `defaults delete app.derby.mac relaunchQuietUntil`, open Derby. Press **Reopen now** | The line is back. Claude quits normally and comes back, the line goes |
 | 6.5 | New chat: `Write a 150-word story about a horse race.` | Row appears, working, then your turn with one bell |
 | 6.6 | Start another reply, move Claude to another desktop until it ends | Row goes to your turn with one bell, while you're still away |
 
@@ -116,15 +116,15 @@ End the Terminal 1 row with ✕.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| 8.1 | Press ✕ | Receipt: one bar (you vs Claude), one sentence, Try next time, Make a handoff, Details folded |
+| 8.1 | Press ✕ | The receipt slides out at the bottom of the list, under the rows; the lawn and rows stay in view above it. One bar (you vs Claude), one sentence, Try next time, Make a handoff, Details folded. No "< Lanes" |
 | 8.2 | Open **Details** | Token lines with ≈, rating buttons, the fine print |
 | 8.3 | Press **Find shorter prompts** | Consent first. After you agree: one prompt to try with Copy prompt, made by your own Claude Code. "What you wrote" folded underneath |
 | 8.4 | Press **Copy prompt**, paste in Notes | Just the new prompt |
 | 8.5 | Press **Make a handoff** | Consent, then six parts from the real chat, project set to `creative-tools` |
 | 8.6 | Copy, paste into Notes | Six parts paste cleanly |
-| 8.7 | End two more rows quickly | "Next receipt" appears instead of Done; the receipts come one after another |
+| 8.7 | End two more rows quickly | "Next receipt" appears instead of Done; after it, the next receipt prints in the same spot |
 | 8.8 | Press **Print** on the receipts-ready note | Every ready receipt prints, one after another (closed chats and ones you ended). Rows still running stay |
-| 8.9 | With 2 receipts ready, press Print, look at the first, then click away without Done | The note still shows both. Press Print, then Done on each: they're gone, and the note goes |
+| 8.9 | With 2 receipts ready, press Print, look at the first, then close the dropdown (click the pill or press Esc) without Done | The note still shows both. Press Print, then Done on each: they're gone, and the note goes |
 
 ## 9. Projects and handoffs that carry over
 
@@ -211,11 +211,13 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 | 14.16 | A closed Terminal's receipt was held with no sign | Same as 2.5 | The receipts-ready note shows, with Print |
 | 14.29 | Two notes at once, and End session ended every running chat | Have one chat you ended and one that closed by itself | One note, "2 receipts ready". Print leaves running chats alone |
 | 14.30 | A receipt left open behind a closed window blocked Print | Same as 8.9 | Print works |
-| 14.31 | build.sh said "Derby didn't quit" (Dec 4: its check also matched the iPhone Derby in the Simulator) | Open a receipt sheet, then run build.sh | Derby quits and the new build opens. The receipt is back in the "receipts ready" note |
+| 14.31 | build.sh said "Derby didn't quit" (Dec 4: its check also matched the iPhone Derby in the Simulator) | With a receipt showing in the dropdown, run build.sh | Derby quits and the new build opens. The receipt is back in the "receipts ready" note |
 | 14.32 | A chat that came back (porty) still showed as a receipt ready, and old receipts piled up | End a Grok bot's row, then send it a message again. Then press **Clear** on the note | The bot leaves the note while it runs again. Clear empties the note without printing |
 | 14.33 | The checklist stayed empty with Claude Code 2.1 (its to-do tool is now TaskCreate / TaskUpdate), and a step said "ToolSearch" | Same as 3.2 | Steps tick off; no step shows an internal tool name |
 | 14.34 | Every Terminal row was called "creative-tools" | Two Terminals in the same folder | Each row is named after its first message |
 | 14.35 | Print made you go through receipts you'd already looked at | Same as 8.9 | A receipt goes only when you press Done, and never prints again after that |
+| 14.37 | The receipt took two clicks: the first only focused the dropdown | Same as 8.1, press **Done** once | One click is enough, on Done, Next receipt and Make a handoff |
+| 14.38 | The Reopen line came back after every Derby restart | Same as 6.3 | Once a day at most; Later lasts until 4 am |
 | 14.36 | A cloud row said Idle and offered Open and Handoff | Start a cloud session in the creative-tools environment and send it a message | Row "creative-tools · cloud 1" works, then shows Your turn. Its card says it's a cloud session, with no Open or Handoff |
 | 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
 | 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |

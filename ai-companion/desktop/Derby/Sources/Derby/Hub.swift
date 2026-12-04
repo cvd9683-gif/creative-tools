@@ -13,8 +13,10 @@ final class Hub: ObservableObject {
     @Published private(set) var muted = false
     /// Receipts ready to print (held + waiting), by chat name, in the web's order (waiting, then held).
     @Published private(set) var ready: [String] = []
-    /// A receipt is open on the hub (not yet Done).
+    /// A receipt is open on the hub (not yet Done): it prints at the bottom of the dropdown's main list.
     @Published private(set) var receiptOpen = false
+    /// Its chat, for Make a handoff.
+    private(set) var receiptLane: String?
     @Published private(set) var projects: [HubState.ProjectRef] = []
     @Published private(set) var handoffIntoClaudeCode = false
     @Published private(set) var connected = false
@@ -138,7 +140,8 @@ final class Hub: ObservableObject {
         let ids = (snap.state.waiting ?? []) + (snap.state.held ?? [])
         let names = ids.map { id in snap.state.ended?[id]?.task ?? snap.state.lanes.first { $0.id == id }?.task ?? "Chat" }
         if names != ready { ready = names }
-        receiptOpen = snap.state.receipt != nil
+        receiptLane = snap.state.receipt?.laneId
+        if receiptOpen != (snap.state.receipt != nil) { receiptOpen = snap.state.receipt != nil }
         projects = snap.projects ?? []
         handoffIntoClaudeCode = snap.settings?.handoffIntoClaudeCode ?? false
         for l in snap.state.lanes {

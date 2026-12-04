@@ -81,6 +81,7 @@ struct DropdownView: View {
                 RelaunchBar(relaunch: launcher.relaunch)
                 if !launcher.ready.isEmpty { ReadyNote(names: launcher.ready, print: { model.onPrint?() }, clear: { model.onClearReady?() }) }
             }
+            let receipt = model.sheet == nil && launcher.hub.receiptOpen
             if model.sheet != nil {
                 Button { model.sheet = nil } label: {
                     HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold)); Text("Lanes") }
@@ -101,8 +102,15 @@ struct DropdownView: View {
                         .animation(launcher.reduceMotion ? nil : .easeOut(duration: 0.2), value: model.expanded)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 540)
+                .frame(maxHeight: receipt ? 230 : 540)   // the lawn stays in view above a printing receipt
                 .fixedSize(horizontal: false, vertical: true)
+            }
+            // The receipt prints at the bottom of the main list, out of a slot under the rows, like a ticket from a
+            // machine (the web's print animation). Only Done takes it away; the next one prints in the same spot.
+            if receipt {
+                ReceiptSlot()
+                if measuring { Color.clear.frame(height: min(web.height, 620)) }
+                else { WebSheetView(sheet: web).frame(height: min(web.height, 620)) }
             }
             if model.sheet == nil && launcher.unreadable > 0 { Footer(unreadable: launcher.unreadable) }
         }
@@ -110,6 +118,20 @@ struct DropdownView: View {
         .background(Carn.paper)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
+    }
+}
+
+/// The machine's slot the receipt comes out of (web `.widget__slot`): a sunk band with a dark slit.
+private struct ReceiptSlot: View {
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Carn.sunk
+            UnevenRoundedRectangle(topLeadingRadius: 2, topTrailingRadius: 2).fill(Color(hex: 0x1B1A17))
+                .frame(height: 4).padding(.horizontal, 20).padding(.bottom, 3)
+        }
+        .frame(height: 14)
+        .overlay(alignment: .top) { Rectangle().fill(Carn.line).frame(height: 2) }
+        .accessibilityHidden(true)
     }
 }
 
