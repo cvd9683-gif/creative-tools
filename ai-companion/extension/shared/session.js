@@ -123,9 +123,10 @@ export class Session {
   /** "Print" on the one "receipts ready" note (Cathy, Dec 4): every waiting receipt prints, one after another, both
       chats you ended while a receipt showed and chats that closed on their own. Running chats are left alone. */
   print() {
-    const ready = [...(this.s.held || []), ...this.s.waiting];
+    const showing = this.s.receipt && this.s.receipt.laneId;
+    const ready = [...new Set([...this.s.queue, ...(this.s.held || []), ...this.s.waiting])].filter((id) => id !== showing && this.s.ended[id]);
     this.s.held = []; this.s.waiting = [];
-    this.s.queue.push(...ready);
+    this.s.queue = ready;
     if (!this.s.receipt) this.s.receipt = this.s.queue.length ? { laneId: this.s.queue.shift(), state: "consent" } : null;
     this.emit();
   }
@@ -138,12 +139,13 @@ export class Session {
     this.emit();
   }
 
-  /** The receipt was closed without Done (its window shut): it goes back to the front of the ready list, so it's
-      never left open where nobody can see it, holding up the others. */
+  /** The receipt was closed without Done (Back, clicked away, Derby quit). The one on screen counts as looked at and
+      doesn't come back (Cathy, Dec 4: Print made her go through ones she'd already seen). The ones not shown yet go
+      back to the ready list, so none is left open where nobody can see it, holding up the others. */
   receiptLater() {
     if (!this.s.receipt) return;
     const rest = this.s.queue.splice(0);
-    this.s.waiting = [this.s.receipt.laneId, ...rest, ...this.s.waiting];
+    this.s.waiting = [...new Set([...rest, ...this.s.waiting])].filter((id) => id !== this.s.receipt.laneId);
     this.s.receipt = null;
     this.emit();
   }
