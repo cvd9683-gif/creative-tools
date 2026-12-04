@@ -358,6 +358,22 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2z. Grok Bot run, Dec 3, 23:17 → Dec 4, 00:03 (reader log + file watcher)
+
+**Part 1, Grok Bot on this desktop.** The reader followed each label change within about 1 s:
+- porty: Working (23:44:10), Working + Unread activity, Unread activity, cleared (23:45:30), Working again (23:45:32).
+- A second bot, Claude + Codex Connector: Working at 23:49:18, done at 23:54:11. It got its own row (joined, sent 1).
+- Both rows ended at 00:01:56 and 00:02:47 from End session, which left a receipt plus 2 queued. Then porty worked again and got a new row.
+- **Not confirmed:** the yellow and the bell on Cathy's screen. The log shows the states, not the sound.
+
+**Part 2, files** (`~/Library/Application Support/Grok Bot/sand-client-persistence/`, names and times only):
+- `send-journal` changes the moment a message is sent (23:48:38: 42 → 1754 → 42 bytes in under a second).
+- `transcript.replicas.<conversation id>` is written several times while a bot works (e.g. 23:44:12, 23:48:39 to 23:49:08, 23:54:06 to 23:54:29).
+- At 23:03:56, with the window away, nine transcripts were rewritten at once and all shrank. That looks like storage tidying, not a reply.
+- **Not answered yet:** whether the writes continue while Grok Bot is on another desktop. Grok Bot left this desktop only for a few seconds at a time in this run.
+- **Tying a file to a bot:** the file names carry a conversation id, not the bot's name. Mapping ids to bots would mean reading the roster file's contents, which we don't do. Timing alone is ambiguous: one transcript changed while both porty and the Connector were working.
+- **Next:** a run with Grok Bot on another desktop for 2 minutes while a bot replies. Then decide whether "a transcript is being written" is enough of a working signal off-desktop, even without knowing which bot.
+
 ## 2y. Gallop option D (Cathy, Dec 4; matches web 4471f2f)
 
 - **Frames:** 100 ms each, 0.4 s a stride (was 130 / 0.52). The per-lane offset is now (number × 137 ms) mod 400.
