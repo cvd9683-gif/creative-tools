@@ -89,7 +89,7 @@ final class Hub: ObservableObject {
 
     private func launchHub() {
         guard let root, let node = Self.nodePath() else {
-            NSLog("[derby] can't start the hub: \(root == nil ? "no DerbyRoot" : "node not found")")
+            dlog("can't start the hub: \(root == nil ? "no DerbyRoot" : "node not found")")
             return
         }
         let p = Process()
@@ -107,7 +107,7 @@ final class Hub: ObservableObject {
         try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: log.path, contents: nil)
         if let h = try? FileHandle(forWritingTo: log) { p.standardOutput = h; p.standardError = h }
-        do { try p.run(); child = p } catch { NSLog("[derby] hub didn't start: \(error)") }
+        do { try p.run(); child = p } catch { dlog("hub didn't start: \(error)") }
     }
 
     /// Follows /api/events (server-sent events; every message is a full snapshot). Reconnects forever.

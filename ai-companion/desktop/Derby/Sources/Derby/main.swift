@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         SingleCopy.listen { [weak self] in self?.launcher?.showPinned() }
         Fonts.register()
+        dlog("Derby started, Accessibility trusted: \(AppReader.allowed ? "yes" : "no")")
         hub.start()
         launcher = LauncherController(hub: hub, bell: bell)
         for r in readers.values { r.onAway = { [weak self] _ in self?.updateAway() } }

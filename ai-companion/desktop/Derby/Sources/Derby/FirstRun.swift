@@ -153,7 +153,7 @@ final class FirstRunModel: ObservableObject {
         let fm = FileManager.default, dst = Self.extensionCopy
         try? fm.createDirectory(at: dst.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? fm.removeItem(at: dst)
-        do { try fm.copyItem(at: src, to: dst) } catch { NSLog("[derby] couldn't copy the extension: \(error)"); return }
+        do { try fm.copyItem(at: src, to: dst) } catch { dlog("couldn't copy the extension: \(error)"); return }
         NSWorkspace.shared.activateFileViewerSelecting([dst])
     }
 }

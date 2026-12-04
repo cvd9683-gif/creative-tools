@@ -358,6 +358,22 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2v. Accessibility that sticks, one Derby, reader logs (Dec 4)
+
+- **Why the bundle-id requirement didn't help at first:** the only Accessibility entry was the 21:37 grant, tied to that build's cdhash. Cathy's later re-adds didn't save, and TCC.db didn't change after 21:37, likely because System Settings keeps one row per bundle id. TCC stores the requirement of the build you grant, so the new rule only counts once a build signed with it is granted.
+- **Fix:**
+  - `tccutil reset Accessibility app.derby.mac`, which cleared every Derby entry.
+  - Cathy granted /Applications/Derby.app once, at 22:21:44. TCC now stores `identifier "app.derby.mac"`.
+- **Carry-over checked:** a rebuild at 22:37 got a new cdhash (`2a9ba728…`). It still logs "trusted: yes", and the TCC row is unchanged (22:21:44). **No Developer ID needed.**
+- **One Derby:** `build.sh` quits Derby, installs into /Applications/Derby.app, removes `build/Derby.app` (unregistered from Launch Services), and opens the installed copy. Only `build/Derby.zip` stays in `build/`.
+- **Logs:** `/usr/bin/log show --predicate 'process == "Derby"' --last 5m`. Use the full path, because `log` is a shell function in Cathy's zsh.
+  - Lines go through `os.Logger` and are marked public. NSLog text showed as `<private>`.
+  - At start: "Derby started, Accessibility trusted: yes/no" and "Grok reader on, trusted: …, Grok Bot running: yes (pid)".
+  - When the reader sets `AXManualAccessibility` on a new Grok Bot pid.
+  - Each sidebar change: the button count and every bot with Working or Unread activity. Bot names and states only.
+  - At 22:37:01: "33 sidebar buttons; porty: Working".
+- **Pill:** permission prompts, then working chats (newest reply first), then your turn (newest first), then the rest. A chat that just started working always gets a place, and the oldest your-turn goes to "+N".
+
 ## 2t. Reopen the Claude app with the desktop flags (Cathy OK'd, Dec 4)
 
 Built in `Relaunch.swift`. A check every 2 s: Follow the Claude app on, Accessibility allowed, Claude running, its command line (`ps -ww -o command=`) missing any of the three flags, and Later not pressed this run → one line at the top of the dropdown with Reopen now and Later.

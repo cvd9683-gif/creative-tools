@@ -41,7 +41,7 @@ final class ClaudeRelaunch: ObservableObject {
             c.arguments = Self.flags
             c.activates = false
             _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: c)
-            NSLog("[derby] reopened the Claude app with the desktop flags")
+            dlog("reopened the Claude app with the desktop flags")
             ask = .none
         }
     }

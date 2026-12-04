@@ -17,6 +17,7 @@ import Foundation
 final class AppReader {
     struct Profile {
         let name: String              // for the log
+        let appName: String           // the app as it's called on the Mac, for the log
         let bundleId: String
         let service: String           // hub service: claude | grok
         let keyPrefix: String         // hub key: "<prefix><page path>"
@@ -30,7 +31,7 @@ final class AppReader {
     }
 
     static let claude = Profile(
-        name: "Claude app", bundleId: "com.anthropic.claudefordesktop", service: "claude", keyPrefix: "claude-app:",
+        name: "Claude app", appName: "Claude", bundleId: "com.anthropic.claudefordesktop", service: "claude", keyPrefix: "claude-app:",
         stopLabels: ["Stop response"],
         // chats are /chat/<id>. Claude Code sessions in the app (/epitaxy/session_<id>) are left to the
         // Claude Code hooks: there the bubble count jumped 4 → 14 in 15 s and no "Stop response" showed (Dec 3).
@@ -41,7 +42,7 @@ final class AppReader {
     /// Grok Bot, Cathy's Grok app (`osascript -e 'id of app "Grok Bot"'`, Dec 4). A multi-bot app with no chat URL
     /// and no Stop button: each bot's sidebar button says whether it's working or has something new.
     static let grok = Profile(
-        name: "Grok app", bundleId: "com.anysphere.sand", service: "grok", keyPrefix: "grok-app:",
+        name: "Grok app", appName: "Grok Bot", bundleId: "com.anysphere.sand", service: "grok", keyPrefix: "grok-app:",
         stopLabels: [], isChat: { _ in false }, userBubble: nil, titleSuffix: "",
         sidebar: true)
 
@@ -69,6 +70,10 @@ final class AppReader {
     }
 
     func start() {
+        if timer == nil {
+            let app = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == profile.bundleId }
+            dlog("\(profile.name == "Grok app" ? "Grok" : profile.name) reader on, trusted: \(Self.allowed ? "yes" : "no"), \(profile.appName) running: \(app.map { "yes (\($0.processIdentifier))" } ?? "no")")
+        }
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -86,14 +91,16 @@ final class AppReader {
         let root = AXUIElementCreateApplication(app.processIdentifier)
         if axPid != app.processIdentifier {
             // Electron builds its accessibility tree only when asked
-            AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            let r = AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
             axPid = app.processIdentifier
+            dlog("\(profile.appName) pid \(app.processIdentifier): asked it to build its accessibility tree (\(r == .success ? "ok" : "AX error \(r.rawValue)"))")
         }
         // The window list only covers the current desktop, so "no usable window" = can't see it right now.
         let wins = ((Self.attr(root, kAXWindowsAttribute) as? [AXUIElement]) ?? [])
             .filter { Self.str($0, kAXSubroleAttribute) == "AXStandardWindow" && (Self.attr($0, kAXMinimizedAttribute) as? Bool) != true }
         guard let win = wins.max(by: { Self.area($0) < Self.area($1) }) else {
             // keep the chats we know about, but say we can't see them; send nothing stale
+            if lastSidebar != "no window" && profile.sidebar { dlog("Grok sidebar: no \(profile.appName) window on this desktop (or minimized)"); lastSidebar = "no window" }
             setAway(Set(last.keys).union(bots.keys.map { profile.keyPrefix + $0 })); return
         }
         if profile.sidebar { readSidebar(win); return }
@@ -130,7 +137,8 @@ final class AppReader {
     // MARK: sidebar apps (Grok Bot)
 
     private struct Bot: Equatable { var working = false; var unread = false; var count = 0 }
-    private var bots: [String: Bot] = [:]   // bots that have worked at least once this run
+    private var bots: [String: Bot] = [:]
+    private var lastSidebar = ""   // bots that have worked at least once this run
     static let working = "Working", unread = "Unread activity"
 
     /// "porty, Unread activity, Working" → ("porty", working, unread). Nil if the label carries no state words and
@@ -148,6 +156,11 @@ final class AppReader {
     private func readSidebar(_ win: AXUIElement) {
         var labels: [String] = []
         collectButtons(win, 0, &labels)
+        // log only when something changes: how many sidebar buttons, and each bot whose label carries a state
+        let states = labels.map(Self.parse).filter { $0.working || $0.unread }
+            .map { "\($0.name): \([$0.working ? "Working" : nil, $0.unread ? "Unread activity" : nil].compactMap { $0 }.joined(separator: " + "))" }
+        let line = "\(labels.count) sidebar buttons" + (states.isEmpty ? ", no bot working or unread" : "; " + states.joined(separator: "; "))
+        if line != lastSidebar { dlog("Grok sidebar: " + line); lastSidebar = line }
         var seen: [String: (working: Bool, unread: Bool)] = [:]
         for l in labels {
             let p = Self.parse(l)
@@ -203,7 +216,7 @@ final class AppReader {
     private func setAway(_ keys: Set<String>) {
         guard keys != away else { return }
         away = keys
-        NSLog("[derby] %@: can't see %d chat(s) right now", profile.name, keys.count)
+        dlog("\(profile.name): can't see \(keys.count) chat(s) right now")
         onAway?(keys)
     }
 
