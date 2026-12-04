@@ -63,7 +63,9 @@ if (handoffFor) {
   st.textContent = `#widget, #foot, #note { display: none !important; }
     #overlay { position: static; }
     #overlay .scrim { position: static; background: none; display: block; padding: 0; overflow: visible; }
-    #overlay .sheet { max-width: none; border: 0; box-shadow: none; border-radius: 0; padding: 16px; }`;
+    #overlay .sheet { max-width: none; max-height: none; overflow: visible; border: 0; box-shadow: none; border-radius: 0; padding: 16px; }`;
+  // (max-height: none: the Mac window starts small and grows to the height the page reports, so the sheet can't be
+  // capped by the window's own height)
   document.head.appendChild(st);
   $("#page").appendChild($("#overlay")); // the Mac window fits #page's height, so the handoff has to be inside it
   (async () => {
