@@ -47,6 +47,7 @@ Takes about 75 minutes. Use real chats only. Do the sections in order: later one
 | 2.3 | Press ↗ on a Terminal row | Terminal comes to the front |
 | 2.4 | Open full Derby (right-click › Open Derby) | Dark window that matches the dropdown: same green, same riders |
 | 2.5 | Quit `claude` in Terminal 2 (`/exit`) | Row goes, **no receipt pops up**. Window shows "1 chat closed. Its receipt is ready when you end the session" with End session. Pill shows a ticket badge |
+| 2.6 | Look at the riders in the dropdown while a chat works | Legs move through the gallop, three white streaks behind, lanes not in step |
 
 ## 3. Claude Code lanes
 
@@ -241,7 +242,6 @@ Still a known limit, not a bug to fix by Tuesday: **Grok Bot on another desktop 
 
 ## Known not done yet
 
-- **Real gallop on the Mac lanes:** the web lanes use the four stride frames; the Mac session is adding them.
-- **Grok Bot off-desktop:** shows "can't see". The read-only file experiment comes after the Grok test.
-- **Dark dropdown and closed-chats badge:** with the Mac session.
+- **Grok Bot off-desktop:** shows "can't see". The file watcher (recording until about 23:55 on Dec 4) uses your Grok run in section 7 to see if the files show the change.
+- **Set up Derby and first-run panels are dark now too.** Say if they should stay light.
 - **iPhone app:** after Tuesday.
