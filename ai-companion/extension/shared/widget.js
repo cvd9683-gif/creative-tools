@@ -257,7 +257,8 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
       if (t === "Done") { b.onclick = close; b.focus(); }
       else if (t === "Copy") b.onclick = async () => { try { await navigator.clipboard.writeText(r.text); toast("Copied"); } catch (e) { toast("Copy isn't allowed here. The file is in " + (r.folder || "Downloads") + ".", { kind: "error" }); } };
       else if (t === "Show in Finder") b.onclick = () => host.reveal(r.path);
-      else if (t === "Write a summary with AI") b.onclick = () => { close(); aiHandoff(laneId); };
+      // the next sheet replaces this one without an empty moment (the Mac app takes an empty overlay as "closed")
+      else if (t === "Write a summary with AI") b.onclick = () => { document.removeEventListener("keydown", onKey, true); aiHandoff(laneId); };
     }
   }
 
