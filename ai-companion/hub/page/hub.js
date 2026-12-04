@@ -91,14 +91,13 @@ setInterval(() => mode === "live" && status(), 5000);
 function foot() {
   if (mode === "live") status();
   const has = mode === "live" && (rowsOf(store.state()).length || (store.state().held || []).length);
-  const on = !!live.settings().handoffIntoClaudeCode;
-  $("#foot").innerHTML = (has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "") +
-    (mode === "live" ? '<label class="small foot__setting"><input type="checkbox" data-act="cc-handoff"' + (on ? " checked" : "") + '> Start Claude Code with the project\'s last handoff</label>' : "");
+  // "Start Claude Code with the project's last handoff" lives only in Settings (right-click the horse) now: it's set
+  // once, so it doesn't belong under the lawn (Cathy, Dec 4)
+  $("#foot").innerHTML = has ? Derby.Button({ label: "End session", variant: "quiet", attrs: ' data-act="endall"' }) : "";
 }
 $("#foot").addEventListener("click", async (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "endall") { await store.do("endSession"); widget.render(); foot(); }
-  if (act === "cc-handoff") { await live.project({ action: "setting", key: "handoffIntoClaudeCode", value: e.target.checked }); widget.toast(e.target.checked ? "New Claude Code sessions start with the project's last handoff" : "Claude Code starts fresh"); }
 });
 addEventListener("pointerdown", () => unlockBell(), { once: true });
 foot();
