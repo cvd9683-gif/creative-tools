@@ -16,7 +16,7 @@ final class DropdownModel: ObservableObject {
     var onEnd: ((Lane) -> Void)?
     var onOpen: ((Lane) -> Void)?
     var onHandoff: ((Lane) -> Void)?
-    var onEndSession: (() -> Void)?
+    var onPrint: (() -> Void)?
     var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
     var onAssign: ((Lane, String?, String?) -> Void)?   // project id, or a new project's name
     init(launcher: LauncherModel) { self.launcher = launcher }
@@ -78,7 +78,7 @@ struct DropdownView: View {
             Awning()
             if model.sheet == nil {
                 RelaunchBar(relaunch: launcher.relaunch)
-                if launcher.held > 0 { ClosedNote(count: launcher.held) { model.onEndSession?() } }
+                if !launcher.ready.isEmpty { ReadyNote(names: launcher.ready) { model.onPrint?() } }
             }
             if model.sheet != nil {
                 Button { model.sheet = nil } label: {
@@ -529,20 +529,37 @@ private struct IconButton: View {
     }
 }
 
-/// Chats that closed on their own wait here: their receipts print only when you press End session (PRD F1, F6).
-private struct ClosedNote: View {
-    let count: Int
-    let endSession: () -> Void
+/// One note for every receipt that's ready (Cathy, Dec 4; web `readyNote`): chats you ended while a receipt showed,
+/// and chats that closed on their own. Same names are counted, not repeated. Print shows them one after another and
+/// ends nothing: running chats stay. End session lives only in the right-click menu.
+private struct ReadyNote: View {
+    let names: [String]
+    let print: () -> Void
+
+    static func list(_ names: [String]) -> String {
+        var count: [String: Int] = [:], order: [String] = []
+        for raw in names {
+            let n = raw.replacingOccurrences(of: #" · (Terminal|Codex)$"#, with: "", options: .regularExpression)
+            if count[n] == nil { order.append(n) }
+            count[n, default: 0] += 1
+        }
+        return order.map { count[$0]! > 1 ? "\($0) (\(count[$0]!))" : $0 }.joined(separator: ", ")
+    }
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(count == 1 ? "1 chat closed. Its receipt is ready when you end the session"
-                            : "\(count) chats closed. Their receipts are ready when you end the session")
-                .font(Fonts.label(12)).foregroundStyle(Carn.ink)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(names.count == 1 ? "Receipt ready" : "\(names.count) receipts ready")
+                    .font(Fonts.label(12, .bold)).foregroundStyle(Carn.ink)
+                Text(Self.list(names))
+                    .font(Fonts.label(12)).foregroundStyle(Carn.muted)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: 0)
-            Button("End session", action: endSession).buttonStyle(Outline())
+            Button("Print", action: print).buttonStyle(Outline())
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
     }
 }
 

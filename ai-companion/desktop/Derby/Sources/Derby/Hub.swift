@@ -11,8 +11,10 @@ final class Hub: ObservableObject {
 
     @Published private(set) var lanes: [Lane] = []
     @Published private(set) var muted = false
-    /// Chats that closed on their own; their receipts print when you press End session.
-    @Published private(set) var held = 0
+    /// Receipts ready to print (held + waiting), by chat name, in the web's order (waiting, then held).
+    @Published private(set) var ready: [String] = []
+    /// A receipt is open on the hub (not yet Done).
+    @Published private(set) var receiptOpen = false
     @Published private(set) var projects: [HubState.ProjectRef] = []
     @Published private(set) var handoffIntoClaudeCode = false
     @Published private(set) var connected = false
@@ -133,7 +135,10 @@ final class Hub: ObservableObject {
     private func apply(_ snap: HubState) {
         if !connected { connected = true; onConnect?() }
         muted = snap.state.muted ?? false
-        held = snap.state.held?.count ?? 0
+        let ids = (snap.state.waiting ?? []) + (snap.state.held ?? [])
+        let names = ids.map { id in snap.state.ended?[id]?.task ?? snap.state.lanes.first { $0.id == id }?.task ?? "Chat" }
+        if names != ready { ready = names }
+        receiptOpen = snap.state.receipt != nil
         projects = snap.projects ?? []
         handoffIntoClaudeCode = snap.settings?.handoffIntoClaudeCode ?? false
         for l in snap.state.lanes {

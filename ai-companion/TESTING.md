@@ -358,6 +358,20 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2aa. One "receipts ready" note with Print (Cathy, Dec 4; hub 7d3748d)
+
+- **The note:** `ClosedNote` and End session are gone from the dropdown. In their place is one note, "Receipt ready" or "N receipts ready", counting waiting + held.
+  - Names are grouped like the web's `readyNote`: " · Terminal" and " · Codex" dropped, same name counted ("creative-tools (2)").
+  - **Print** sends `hub.act("print")` and opens the receipt sheet. It ends nothing.
+- **receiptLater:** when the receipt sheet closes any way except Done (Back, clicking away, Esc, a permission prompt opening) while the hub still has a receipt open, Derby sends `receiptLater`, so the receipt goes back on the ready list. That's what blocked the receipts at 00:02.
+- **Pill:** a paper ticket with notched sides and the count, inside the left bend, while waiting + held > 0. The spoken label adds "N receipts ready".
+- **End session** is only in the right-click menu, under Open Derby. It ends every chat and opens the receipt sheet.
+- **Checked Dec 4,** test copy on test hub 47898 (`DERBY_FORCE=dropdown-print` presses Print):
+  - Before: one running row, held 2, from two closed "creative-tools · Terminal" chats. The note read "2 receipts ready · creative-tools (2)" and the pill showed the ticket with 2.
+  - After Print: the running row stayed, with held 0, queue 1 and a receipt open.
+  - After Esc (key sent to the test copy): receipt closed, waiting 2, queue 0.
+  - Screenshots: `design/riders/mac-ready-note.png` and `design/pill/pill-ticket.png`.
+
 ## 2z. Grok Bot run, Dec 3, 23:17 → Dec 4, 00:03 (reader log + file watcher)
 
 **Part 1, Grok Bot on this desktop.** The reader followed each label change within about 1 s:

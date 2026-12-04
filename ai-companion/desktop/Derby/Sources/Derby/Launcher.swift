@@ -33,14 +33,14 @@ final class LauncherModel: ObservableObject {
         return picked.map { rows[$0] }
     }
     var waiting: Int { seen.filter(\.isYourTurn).count }
-    var held: Int { hub.held }
+    var ready: [String] { hub.ready }
     var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
 
     var spoken: String {
         var parts: [String] = []
         if running > 0 { parts.append("\(running) running") }
         if waiting > 0 { parts.append("\(waiting) your turn") }
-        if held > 0 { parts.append("\(held) \(held == 1 ? "receipt" : "receipts") waiting") }
+        if !ready.isEmpty { parts.append("\(ready.count) \(ready.count == 1 ? "receipt" : "receipts") ready") }
         if parts.isEmpty { return rows.isEmpty ? "Derby: no chats yet" : "Derby: nothing running" }
         return "Derby: " + parts.joined(separator: ", ")
     }
@@ -125,14 +125,11 @@ struct LauncherButton: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.trailing, 13)
             }
-            // closed chats' receipts are waiting for End session: a small ticket inside the left bend
-            if model.held > 0 {
-                Image(systemName: "ticket.fill")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Carn.white)
-                    .rotationEffect(.degrees(-12))
+            // receipts ready to print: a paper ticket with notched sides and the count, inside the left bend
+            if !model.ready.isEmpty {
+                TicketBadge(count: model.ready.count)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 13)
+                    .padding(.leading, 10)
             }
             PulseRing(token: model.pulse, shape: Capsule())
         }
@@ -310,9 +307,10 @@ final class LauncherController {
                 if self.forced == "dropdown-todos" { self.dropdown.expanded = self.model.rows.first(where: { !($0.todos ?? []).isEmpty })?.id }
                 if self.forced == "dropdown-hover" { self.dropdown.hovered = self.model.rows.first(where: \.isWorking)?.id }
                 if self.forced == "dropdown-receipt" { self.dropdown.sheet = .receipt }
+                if self.forced == "dropdown-print" { self.dropdown.onPrint?() }
                 if let f = self.forced, f.hasPrefix("dropdown-open-"), let i = Int(f.dropFirst("dropdown-open-".count)),
                    i < self.model.rows.count { self.dropdown.expanded = self.model.rows[i].id }
-                self.showDropdown()
+                self.showDropdown(takeKeyboard: self.forced == "dropdown-print")
             }
         }
         if FirstRunModel.shouldShow {
@@ -505,9 +503,14 @@ final class LauncherController {
         dropdown.onEnd = { [weak self] lane in hub.end(lane); self?.dropdown.sheet = .receipt }
         dropdown.onHandoff = { [weak self] lane in self?.dropdown.sheet = .handoff(lane.id) }
         // End session: every closed chat's receipt prints, one after another, in the same sheet
-        dropdown.onEndSession = { [weak self] in hub.act("endSession", []); self?.dropdown.sheet = .receipt }
+        // Print: every ready receipt, one after another, in the same sheet. Ends nothing.
+        dropdown.onPrint = { [weak self] in hub.act("print", []); self?.dropdown.sheet = .receipt }
         dropdown.$sheet.sink { [weak self] kind in
             guard let self else { return }
+            // The receipt sheet closed some way other than Done (Back, clicked away, Esc, a permission prompt): if the
+            // hub still has it open, put it back on the ready list instead of leaving it where nobody sees it.
+            if self.lastSheet == .receipt, kind != .receipt, hub.receiptOpen { hub.act("receiptLater", []) }
+            self.lastSheet = kind
             if let kind { self.dropdown.web.load(kind) }
             DispatchQueue.main.async { self.placeDropdown() }
         }.store(in: &bag)
@@ -539,6 +542,7 @@ final class LauncherController {
     private func hideDropdown() { model.open = false; dropdown.expanded = nil; dropdown.sheet = nil; dropPanel.orderOut(nil) }
 
     /// After each hub update: the hover label, and a lane that newly needs permission opens by itself.
+    private var lastSheet: WebSheet.Kind?
     private var askedBefore: Set<String> = []
     private var autoOpened: String?
     private var wasLit = false
@@ -577,6 +581,12 @@ final class LauncherController {
 
     /// From the menu bar: open Derby.
     func showPinned() { showDropdown(takeKeyboard: true) }
+    /// End session (right-click menu only): ends every chat and prints all their receipts, one after another.
+    func endSession() {
+        model.hub.act("endSession", [])
+        showDropdown(takeKeyboard: true)
+        dropdown.sheet = .receipt
+    }
 }
 
 /// One line pointing at the pill, the first time Derby opens: a new person doesn't know the pill is the app.
@@ -610,3 +620,27 @@ struct PillHint: View {
     }
 }
 
+
+/// A paper ticket: notched sides, the count of ready receipts on it.
+struct TicketBadge: View {
+    let count: Int
+    var body: some View {
+        ZStack {
+            TicketShape().fill(Carn.white, style: FillStyle(eoFill: true))
+            Text("\(count)").font(Fonts.wordmark(10)).foregroundStyle(Carn.onBulb)
+        }
+        .frame(width: 20, height: 13)
+        .rotationEffect(.degrees(-10))
+        .accessibilityHidden(true)
+    }
+}
+
+struct TicketShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path(roundedRect: r, cornerRadius: 1.5)
+        let n = r.height * 0.22   // notch radius, a half circle cut from each side
+        p.addEllipse(in: CGRect(x: r.minX - n, y: r.midY - n, width: 2 * n, height: 2 * n))
+        p.addEllipse(in: CGRect(x: r.maxX - n, y: r.midY - n, width: 2 * n, height: 2 * n))
+        return p
+    }
+}
