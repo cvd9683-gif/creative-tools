@@ -301,6 +301,13 @@ Cathy: "This tool would be dumb if everything had to exist on one desktop." The 
 - **Verdict so far: partly.** The flags keep some updates flowing where run 2 had none, but this run can't show that "done" is seen off-desktop.
 - **Next run:** a regular chat with a short reply (about 20 s). Leave the desktop as soon as it starts, stay away 2 min, and watch whether Stop goes away while still off-desktop.
 - **Claude app, run 4 (a regular chat):** not caught yet. During a reply, the window left the desktop for only about 1 s.
+- **Claude app, run 5, with flags** (`ax-watch.swift 1200 Claude`, 21:18 → 21:38, Dec 4): **the done signal reached Derby off-desktop twice.**
+  - Off-desktop from 21:21:08 with Stop showing, Stop was gone at **21:23:44** while still off-desktop (LiveRegion and Title events with it).
+  - Again: off at 21:33:45 with Stop showing, gone at **21:34:02**, still off-desktop.
+  - In run 2 (no flags) nothing changed for 15 min.
+  - **Verdict for the Claude app: the flags work for "done"**, though ValueChanged stays quiet off-desktop, so the reply text itself may not update.
+  - Not recorded: whether those were chats or Code sessions.
+  - **Grok Bot (run 2 above):** still nearly frozen with the flags.
 
 **Grok Bot, Dec 4, without flags** (`ax-watch.swift 900 "Grok Bot"`, grabbed 20:39:16):
 - **On this desktop** (67 s): 884 notifications, with activity in 43 of those seconds. The node count grew 356 → 436.
