@@ -42,3 +42,23 @@ test("hub: Claude Code chats in the same folder get different names, and keep th
     assert.equal((await lanes())[2].task, "Greeting in five words");
   } finally { h.kill(); }
 });
+
+test("hub: Claude Code's TaskCreate / TaskUpdate fill the checklist, and steps never show internal tool names", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "task-"));
+  const PORT = 47874;
+  const h = spawn("node", ["hub/server.mjs"], { env: { ...process.env, DERBY_PORT: String(PORT), DERBY_STATE: path.join(dir, "s.json"), CODEX_HOME: dir }, stdio: "ignore" });
+  const post = (b) => fetch(`http://127.0.0.1:${PORT}/api/claude-code`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ session_id: "k", cwd: "/x/p" }, b)) });
+  const lane = async () => (await (await fetch(`http://127.0.0.1:${PORT}/api/state`)).json()).state.lanes[0];
+  try {
+    for (let i = 0; i < 40; i++) { try { await lane(); break; } catch { await new Promise((r) => setTimeout(r, 150)); } }
+    await post({ hook_event_name: "UserPromptSubmit", prompt: "Count the hub files" });
+    await post({ hook_event_name: "PreToolUse", tool_name: "ToolSearch", tool_input: { query: "select:TaskCreate" } });
+    assert.equal((await lane()).steps.at(-1).label, "Getting ready");
+    await post({ hook_event_name: "PreToolUse", tool_name: "SomethingNew" });
+    assert.equal((await lane()).steps.at(-1).label, "Working");
+    for (const subject of ["List the files", "Count them", "Tell the count"]) await post({ hook_event_name: "PostToolUse", tool_name: "TaskCreate", tool_input: { subject, description: subject } });
+    await post({ hook_event_name: "PostToolUse", tool_name: "TaskUpdate", tool_input: { taskId: "1", status: "completed" } });
+    await post({ hook_event_name: "PostToolUse", tool_name: "TaskUpdate", tool_input: { taskId: "2", status: "in_progress" } });
+    assert.deepEqual((await lane()).todos.map((t) => [t.content, t.status]), [["List the files", "completed"], ["Count them", "in_progress"], ["Tell the count", "pending"]]);
+  } finally { h.kill(); }
+});

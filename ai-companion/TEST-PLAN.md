@@ -56,7 +56,7 @@ Send in **Terminal 1**.
 | # | Prompt | Expect |
 | --- | --- | --- |
 | 3.1 | `Read the files in this folder and tell me in two sentences what this project is.` | Row named after your message ("Read the files in this folder…"), step like "Reading files", then your turn with one bell |
-| 3.2 | `Make a 3-step plan first. Then do it: 1) list the files in ai-companion/hub 2) count them 3) tell me the count.` | The row's checklist shows 3 steps that tick off one by one |
+| 3.2 | `Use your todo list tool for this. Make a todo list with 3 items, then do them one at a time, marking each done as you go: 1) list the files in ai-companion/hub 2) count them 3) tell me the count.` | The row's checklist shows 3 steps that tick off one by one |
 | 3.3 | `Before doing anything else, ask me a multiple choice question: red or blue? Wait for my answer.` | Your turn while it waits. Answer in Terminal: back to working |
 | 3.4 | `Say hi in five words.` | Quick run, then your turn. Bell once, not twice |
 
@@ -213,6 +213,8 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 | 14.30 | A receipt left open behind a closed window blocked Print | Same as 8.9 | Print works |
 | 14.31 | build.sh said "Derby didn't quit" (Dec 4: its check also matched the iPhone Derby in the Simulator) | Open a receipt sheet, then run build.sh | Derby quits and the new build opens. The receipt is back in the "receipts ready" note |
 | 14.32 | A chat that came back (porty) still showed as a receipt ready, and old receipts piled up | End a Grok bot's row, then send it a message again. Then press **Clear** on the note | The bot leaves the note while it runs again. Clear empties the note without printing |
+| 14.33 | The checklist stayed empty with Claude Code 2.1 (its to-do tool is now TaskCreate / TaskUpdate), and a step said "ToolSearch" | Same as 3.2 | Steps tick off; no step shows an internal tool name |
+| 14.34 | Every Terminal row was called "creative-tools" | Two Terminals in the same folder | Each row is named after its first message |
 | 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
 | 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |
 | 14.19 | "undefined sent this session" | Open any receipt's Details | Every line has a real name or number |

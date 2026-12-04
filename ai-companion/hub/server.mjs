@@ -65,8 +65,36 @@ const TOOL_STEP = {
   Bash: "Running a command", Edit: "Editing files", MultiEdit: "Editing files", Write: "Writing a file", NotebookEdit: "Editing a notebook",
   Read: "Reading files", Grep: "Searching the code", Glob: "Looking for files", WebSearch: "Searching the web", WebFetch: "Reading a web page",
   Task: "Running a helper", Agent: "Running a helper", TodoWrite: "Planning",
+  TaskCreate: "Planning", TaskUpdate: "Planning", TaskList: "Planning", TaskGet: "Planning", TaskStop: "Stopping a helper",
+  ToolSearch: "Getting ready", Skill: "Using a skill", NotebookRead: "Reading a notebook", LS: "Looking for files",
 };
-const stepFor = (tool) => TOOL_STEP[tool] || (/(^|__)update_plan$/.test(tool || "") ? "Planning" : null) || (tool && tool.startsWith("mcp__") ? "Using " + tool.split("__")[1] : tool || "Working");
+// Unknown tools say "Working" rather than an internal name (Cathy saw "ToolSearch", Dec 4)
+const stepFor = (tool) => TOOL_STEP[tool] || (/(^|__)update_plan$/.test(tool || "") ? "Planning" : null) || (tool && tool.startsWith("mcp__") ? "Using " + tool.split("__")[1].replace(/_/g, " ") : "Working");
+
+/* Claude Code's newer to-do tools (TaskCreate / TaskUpdate, v2.1): one task per call instead of the whole list.
+   TaskCreate {subject, description, activeForm?} adds a pending task; TaskUpdate {taskId, status?, subject?,
+   activeForm?} changes one. Task ids count up from 1 in a session, so a task without an id in the tool's reply gets
+   the next number. Only applied on PostToolUse, so nothing counts twice. */
+function applyTask(todos, tool, input, response) {
+  const list = Array.isArray(todos) ? todos.map((t) => Object.assign({}, t)) : [];
+  const i = input || {};
+  if (tool === "TaskCreate") {
+    const r = response && typeof response === "object" ? response : {};
+    const id = String(r.task?.id ?? r.taskId ?? r.id ?? (list.length + 1));
+    if (list.some((t) => t.id === id)) return list;
+    list.push({ id, content: String(i.subject || i.description || "Task").slice(0, 200), status: "pending", activeForm: i.activeForm ? String(i.activeForm).slice(0, 200) : undefined });
+    return list.slice(-30);
+  }
+  if (tool === "TaskUpdate") {
+    const t = list.find((x) => x.id === String(i.taskId));
+    if (!t) return list;
+    if (i.status === "deleted") return list.filter((x) => x !== t);
+    if (STATUSES.includes(i.status)) t.status = i.status;
+    if (i.subject) t.content = String(i.subject).slice(0, 200);
+    if (i.activeForm) t.activeForm = String(i.activeForm).slice(0, 200);
+  }
+  return list;
+}
 
 const STATUSES = ["pending", "in_progress", "completed"];
 const cleanTodos = (list) => list.slice(0, 30).map((t) => ({ content: String(t?.content ?? "").slice(0, 200), status: STATUSES.includes(t?.status) ? t.status : "pending", activeForm: t?.activeForm ? String(t.activeForm).slice(0, 200) : undefined }));
@@ -144,6 +172,7 @@ function claudeCode(p) {
       // a full list {items: [{content, status}]}, or short updates {start, done: [n]} / {advance: true} that change the
       // list sent earlier. Only applied once (PostToolUse) so an update isn't counted twice.
       if (p.hook_event_name === "PostToolUse" && /(^|__)update_plan$/.test(p.tool_name || "")) lane.todos = applyPlan(lane.todos, p.tool_input);
+      if (p.hook_event_name === "PostToolUse" && (p.tool_name === "TaskCreate" || p.tool_name === "TaskUpdate")) lane.todos = applyTask(lane.todos, p.tool_name, p.tool_input, p.tool_response);
       if (p.hook_event_name === "PostToolUse") settleFor(key, null); // a tool ran, so any prompt was answered in Terminal
       const steps = (lane.steps || []).map((s) => s.label);
       const label = stepFor(p.tool_name);
