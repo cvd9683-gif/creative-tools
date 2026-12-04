@@ -470,17 +470,21 @@ const server = http.createServer(async (req, res) => {
         const t = l.transcriptPath ? readTranscript(l.transcriptPath, l.cwd) : null;
         const turns = t && t.turns.length ? t.turns : l.turns || [], files = t ? t.files : null;
         const text = handoffDoc(l, { turns, files });
+        const name = handoffFileName(l);
+        // First call: the preview, and it becomes the project's last handoff. {save: true}: Download writes the file.
+        if (b.save !== true) {
+          const p = projects.of(l.key || l.id);
+          if (p) projects.saveHandoff(p.id, { fields: handoffFieldsFrom(l, { turns, files }), markdown: text, task: l.task, service: l.service, chatUrl: l.chatUrl });
+          broadcast();
+          return json(res, 200, { ok: true, name, text, project: p ? p.name : null });
+        }
         const dir = process.env.DERBY_DOWNLOADS || path.join(os.homedir(), "Downloads");
-        const base = handoffFileName(l);
-        let file = path.join(dir, base);
-        for (let n = 2; fs.existsSync(file) && n < 100; n++) file = path.join(dir, base.replace(/\.md$/, "-" + n + ".md"));
+        let file = path.join(dir, name);
+        for (let n = 2; fs.existsSync(file) && n < 100; n++) file = path.join(dir, name.replace(/\.md$/, "-" + n + ".md"));
         try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, text); }
         catch (e) { return json(res, 500, { error: "Couldn't save to " + dir + ": " + e.message }); }
         madeFiles.add(file);
-        const p = projects.of(l.key || l.id);
-        if (p) projects.saveHandoff(p.id, { fields: handoffFieldsFrom(l, { turns, files }), markdown: text, task: l.task, service: l.service, chatUrl: l.chatUrl });
-        broadcast();
-        return json(res, 200, { ok: true, path: file, name: path.basename(file), folder: dir === path.join(os.homedir(), "Downloads") ? "Downloads" : dir, text, project: p ? p.name : null });
+        return json(res, 200, { ok: true, path: file, name: path.basename(file), folder: dir === path.join(os.homedir(), "Downloads") ? "Downloads" : dir, text });
       }
       if (url.pathname === "/api/reveal") {
         if (!madeFiles.has(b.path)) return json(res, 400, { error: "only a handoff file Derby just saved" });

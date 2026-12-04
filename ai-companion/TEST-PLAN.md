@@ -219,7 +219,7 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 | 14.36 | A cloud row said Idle and offered Open and Handoff | Start a cloud session in the creative-tools environment and send it a message | Row "creative-tools · cloud 1" works, then shows Your turn. Its card says it's a cloud session, with no Open or Handoff |
 | 14.37 | The receipt took two clicks: the first only focused the dropdown | Same as 8.1, press **Done** once | One click is enough, on Done, Next receipt and Make a handoff |
 | 14.38 | The Reopen line came back after every Derby restart | Same as 6.3 | Once a day at most; Later lasts until 4 am |
-| 14.39 | Make a handoff showed a "Send this chat" screen, with no file to take to the next AI | In a Claude Code chat that edited a file, press ✕, then **Make a handoff** | "Handoff saved" right away, no send screen. The .md file is in Downloads, with the first message as the goal, Claude's replies, the files it changed, and the checklist. Show in Finder opens it |
+| 14.39 | Make a handoff showed a "Send this chat" screen, with no file to take to the next AI | In a Claude Code chat that edited a file, press **Handoff** | The handoff shows right away, no send screen: the first message as the goal, Claude's replies, the files it changed, the checklist. Nothing is saved yet. Press **Download**: the .md file is in Downloads and the button becomes **Show in Finder** |
 | 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
 | 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |
 | 14.19 | "undefined sent this session" | Open any receipt's Details | Every line has a real name or number |

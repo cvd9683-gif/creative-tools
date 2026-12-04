@@ -63,7 +63,7 @@ test("hub: Claude Code's TaskCreate / TaskUpdate fill the checklist, and steps n
   } finally { h.kill(); }
 });
 
-test("hub: Make a handoff saves a .md file copied from Claude Code's transcript, and keeps it for the project", async () => {
+test("hub: Make a handoff shows a .md file copied from Claude Code's transcript, and keeps it for the project", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hofile-"));
   const PORT = 47875, cwd = "/Users/c/proj";
   const tr = path.join(dir, "t.jsonl");
@@ -83,7 +83,11 @@ test("hub: Make a handoff saves a .md file copied from Claude Code's transcript,
     await api("/api/claude-code", { hook_event_name: "UserPromptSubmit", session_id: "h1", cwd, prompt: "Fix the login bug", transcript_path: tr });
     await api("/api/claude-code", { hook_event_name: "Stop", session_id: "h1", cwd, transcript_path: tr });
     const lane = (await state()).lanes[0];
-    const r = await api("/api/handoff-file", { laneId: lane.id });
+    const preview = await api("/api/handoff-file", { laneId: lane.id });
+    assert.equal(preview.path, undefined, "nothing is saved until Download");
+    assert.equal(fs.existsSync(downloads), false);
+    assert.equal(preview.project, "proj");
+    const r = await api("/api/handoff-file", { laneId: lane.id, save: true });
     assert.match(r.name, /^fix-the-login-bug-handoff-\d{4}-\d{2}-\d{2}\.md$/);
     const text = fs.readFileSync(path.join(downloads, r.name), "utf8");
     assert.match(text, /## Goal\n> Fix the login bug/);
@@ -91,8 +95,7 @@ test("hub: Make a handoff saves a .md file copied from Claude Code's transcript,
     assert.match(text, /## Files changed\n- `auth\.js`/);
     assert.match(text, /- Ran: Run the tests/);
     assert.doesNotMatch(text, /system-reminder/);
-    assert.equal(r.project, "proj");
-    const again = await api("/api/handoff-file", { laneId: lane.id });
+    const again = await api("/api/handoff-file", { laneId: lane.id, save: true });
     assert.notEqual(again.name, r.name, "a second handoff the same day doesn't overwrite the first");
     assert.equal((await api("/api/reveal", { path: "/etc/passwd" })).error, "only a handoff file Derby just saved");
   } finally { h.kill(); }

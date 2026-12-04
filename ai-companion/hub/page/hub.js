@@ -38,8 +38,8 @@ const host = {
   writer: async () => (await (await fetch("/api/writer")).json()).writer,
   get projects() { return mode === "demo" ? null : () => live.projects(); },
   saveHandoff: (lane, o) => live.project(Object.assign({ action: "saveHandoff", laneId: lane.id }, o)),
-  // Make a handoff: the hub saves the .md file to Downloads (Claude Code chats include their full transcript)
-  handoffFile: async (lane) => (await fetch("/api/handoff-file", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ laneId: lane.id }) })).json(),
+  // Make a handoff: the hub makes the .md file; Download (save) writes it to Downloads (Claude Code chats include their full transcript)
+  handoffFile: async (lane, save) => (await fetch("/api/handoff-file", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ laneId: lane.id, save: !!save }) })).json(),
   reveal: (file) => fetch("/api/reveal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: file }) }),
   onRender: () => foot(),
 };
