@@ -263,10 +263,11 @@
     var img = function (href, extra) { return '<image class="lrider' + (extra || "") + '" href="' + href + '" x="0" y="0" width="120" height="80" preserveAspectRatio="xMidYMax meet"/>'; };
     var body;
     if (state === "working") {
-      var off = Math.round((y * 37) % 520);
-      body = '<g class="streaks"><path d="M-6 30h-34M-2 44h-46M-8 56h-28"/></g>' + [1, 2, 3, 4].map(function (f) {
-        return img(riderSrc(service, state, f), ' gf gf' + f + '" style="animation-delay:-' + (off + (5 - f) % 4 * 130) + 'ms');
-      }).join("");
+      /* 4 leg frames at 100 ms each, plus a soft lift over the stride (option D, Cathy, Dec 4). Lanes start at different points */
+      var off = Math.round((y * 37) % 400);
+      body = '<g class="streaks"><path d="M-6 30h-34M-2 44h-46M-8 56h-28"/></g><g class="lbob" style="animation-delay:-' + off + 'ms">' + [1, 2, 3, 4].map(function (f) {
+        return img(riderSrc(service, state, f), ' gf gf' + f + '" style="animation-delay:-' + (off + (5 - f) % 4 * 100) + 'ms');
+      }).join("") + '</g>';
     } else body = img(riderSrc(service, state));
     return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ')">' + body + '</g>';
   }

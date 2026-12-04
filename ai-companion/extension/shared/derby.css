@@ -381,6 +381,9 @@
 .gf { animation: gf var(--dur-gallop) linear infinite; }
 /* each frame stays up a moment past its turn, so two frames never fade at once (that showed as a blink) */
 @keyframes gf { 0%, 27% { opacity: 1; } 27.01%, 100% { opacity: 0; } }
+/* the rider rises through the stride and settles: up 6 at 35%, still up 4 at 60%, down by the end (sprite px, 120x80 box) */
+.lbob { animation: lbob var(--dur-gallop) linear infinite; }
+@keyframes lbob { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-6px); } 60% { transform: translateY(-4px); } }
 .lrow { transition: opacity var(--dur-sheet) var(--ease-ui); }
 .lrun { animation: runin var(--dur-run-in) var(--ease-run) both; }
 @keyframes runin { from { transform: translateX(var(--run)); } }
@@ -414,7 +417,7 @@
 .step .dots i { font-style: normal; animation: dot 1.2s infinite; } .step .dots i:nth-child(2) { animation-delay: .2s; } .step .dots i:nth-child(3) { animation-delay: .4s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gf, .streaks path, .lrow--enter, .lrow--leave, .lrun, .step .dots i { animation: none; }
+  .gf, .lbob, .streaks path, .lrow--enter, .lrow--leave, .lrun, .step .dots i { animation: none; }
   .gf1 { opacity: 1; }
 }
 

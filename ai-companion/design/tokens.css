@@ -170,7 +170,7 @@
   --horse-width: 60px;
   --tap-min: 32px;
   --report-max: 1120px;
-  --dur-gallop: 520ms;
+  --dur-gallop: 400ms;
   --dur-run-in: 700ms;
   --dur-stripe: 1600ms;
   --dur-quick: 140ms;
