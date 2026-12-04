@@ -357,28 +357,40 @@
       '<div class="swap__was">' + o.was.map(function (w) { return '<p>“' + esc(w) + '”</p>'; }).join("") + '</div>' +
       '<div class="swap__arrow" aria-hidden="true">' + icon("arrow") + '</div>' +
       '<div class="swap__label">Could be</div><div class="swap__try"><p>' + esc(o.try) + '</p></div>' +
-      '<div class="swap__foot"><span>' + esc(o.saves) + '</span>' + ProvenanceTag({ kind: "estimate" }) + '<span style="margin-left:auto">' + Button({ label: "Copy prompt", icon: "copy" }) + '</span></div>' +
+      '<div class="swap__foot"><span>' + esc(o.saves) + '</span>' + (/fewer/.test(o.saves || "") ? ProvenanceTag({ kind: "estimate" }) : "") + '<span style="margin-left:auto">' + Button({ label: "Copy prompt", icon: "copy" }) + '</span></div>' +
       (o.why ? '<p class="swap__why">' + esc(o.why) + '</p>' : "") + '</div>';
   }
 
-  /** Receipt({service, task, date, prompts, replies, promptTokens, replyTokens, total, swaps[], state: "consent"|"done", rating}) */
+  /** Receipt({service, task, date, prompts, replies, promptTokens, replyTokens, total, swaps[], state: "consent"|"loading"|"done", rating})
+      The calm receipt (Dec 3): one bar, one sentence, one prompt to try, Make a handoff. The numbers fold into Details. */
   function Receipt(o) {
-    var pt = o.promptTokensN || 1, rt = o.replyTokensN || 1, pct = (pt / (pt + rt) * 100).toFixed(1);
+    var svc = esc(SERVICE[o.service] || o.service);
+    var pt = o.promptTokensN || 0, rt = o.replyTokensN || 0, seen = pt + rt > 0;
+    var you = seen ? (pt / (pt + rt) * 100) : 50;
+    var bar = '<div class="rbar2" role="img" aria-label="' + (seen ? (pt >= rt ? "Your prompts are most of this chat" : svc + "’s replies are most of this chat") : "No text seen") + '">' +
+      '<span class="rbar2__you" style="flex-basis:' + you.toFixed(1) + '%"></span><span class="rbar2__ai" data-service="' + esc(o.service) + '"></span></div>' +
+      '<div class="rbar2__keys"><span><i class="rkey rkey--you"></i>You ' + esc(o.promptTokens) + '</span><span>' + svc + ' ' + esc(o.replyTokens) + '<i class="rkey" data-service="' + esc(o.service) + '"></i></span></div>';
+    var first = (o.swaps || [])[0];
     var sug = o.state === "loading" ? '<div class="receipt__ask" role="status"><p>Reading this chat…</p></div>'
-      : (o.state !== "consent" && !(o.swaps || []).length) ? '<p class="receipt__note">Nothing to suggest for this one. The chat was short and clear.</p>'
       : o.state === "consent"
-      ? '<div class="receipt__ask"><p>Derby can suggest prompts that would have used fewer tokens. To do that it sends this chat to its suggestion service (Claude API), only when you press:</p>' + Button({ label: "Find shorter prompts", variant: "primary", icon: "eye" }) + '</div>'
-      : (o.swaps || []).map(PromptSwap).join("");
-    return '<article class="receipt' + (o.print ? " receipt--print" : "") + '" aria-labelledby="rc-t"><header class="receipt__head"><h2 id="rc-t" class="receipt__title">Receipt</h2>' +
-      '<p class="receipt__chat"><span class="svc" data-service="' + esc(o.service) + '">' + esc(SERVICE[o.service] || o.service) + '</span><b>' + esc(o.task) + '</b></p><p class="receipt__date">' + esc(o.date) + '</p></header>' +
-      '<section class="receipt__sec"><h3 class="receipt__h">Tokens ' + ProvenanceTag({ kind: "estimate" }) + '</h3>' +
-      rline("Your " + o.prompts + " prompts", o.promptTokens) + rline(esc(SERVICE[o.service] || o.service) + "'s " + o.replies + " replies", o.replyTokens) +
-      '<div class="rbar" role="img" aria-label="Your prompts are ' + Math.round(pct) + ' percent of the tokens"><span style="width:' + pct + '%"></span></div>' +
-      rline("Total", o.total, true) + (o.note ? '<p class="receipt__note">' + esc(o.note) + '</p>' : "") + '</section>' +
+      ? '<div class="receipt__ask"><p>Want one shorter prompt to try next time? Derby reads this chat only when you press.</p>' + Button({ label: "Find shorter prompts", icon: "eye" }) + '</div>'
+      : first ? '<div class="swap swap--calm"><div class="swap__try"><p>' + esc(first.try) + '</p></div>' +
+          (first.why ? '<p class="swap__why">' + esc(first.why) + '</p>' : "") +
+          '<div class="swap__foot">' + (/fewer/.test(first.saves || "") ? '<span>' + esc(first.saves) + '</span>' + ProvenanceTag({ kind: "estimate" }) : "") +
+          '<span style="margin-left:auto">' + Button({ label: "Copy prompt", icon: "copy" }) + '</span></div>' +
+          '<details class="swap__orig"><summary>What you wrote <span class="field__cite">' + esc(first.cite) + '</span></summary><div class="swap__was">' + (first.was || []).map(function (w) { return '<p>“' + esc(w) + '”</p>'; }).join("") + '</div></details></div>'
+      : '<p class="receipt__note">Nothing to change. The prompts were short and clear.</p>';
+    var details = '<details class="receipt__more2"><summary>Details</summary><div class="receipt__more2-body">' +
+      rline("Your " + o.prompts + " prompts", o.promptTokens) + rline(svc + "’s " + o.replies + " replies", o.replyTokens) + rline("Total", o.total, true) +
+      '<div class="receipt__sec--row"><span>Was this chat useful?</span><span class="rate" role="group" aria-label="Was it useful?">' + [["yes", "check", "Yes"], ["partly", "partly", "Partly"], ["no", "cross", "No"]].map(function (r) { return '<button type="button" aria-pressed="' + (o.rating === r[0]) + '" aria-label="' + r[2] + '">' + icon(r[1]) + '</button>'; }).join("") + '</span></div>' +
+      '<p class="receipt__fine">≈ is a guess from text length, about 4 characters a token.</p></div></details>';
+    return '<article class="receipt receipt--calm' + (o.print ? " receipt--print" : "") + '" aria-labelledby="rc-t"><header class="receipt__head"><h2 id="rc-t" class="receipt__title">Receipt</h2>' +
+      '<p class="receipt__chat"><span class="svc" data-service="' + esc(o.service) + '">' + svc + '</span><b>' + esc(o.task) + '</b></p><p class="receipt__date">' + esc(o.date) + '</p></header>' +
+      '<section class="receipt__sec"><h3 class="receipt__h">Who wrote this chat ' + ProvenanceTag({ kind: "estimate" }) + '</h3>' + bar +
+      (o.note ? '<p class="receipt__line">' + esc(o.note) + '</p>' : "") + '</section>' +
       '<section class="receipt__sec"><h3 class="receipt__h">Try next time</h3>' + sug + '</section>' +
-      '<section class="receipt__sec receipt__sec--row"><span>Was this chat useful?</span>' + '<span class="rate" role="group" aria-label="Was it useful?">' + [["yes", "check", "Yes"], ["partly", "partly", "Partly"], ["no", "cross", "No"]].map(function (r) { return '<button type="button" aria-pressed="' + (o.rating === r[0]) + '" aria-label="' + r[2] + '">' + icon(r[1]) + '</button>'; }).join("") + '</span></section>' +
-      '<footer class="receipt__foot">' + Button({ label: "Make a handoff", icon: "handoff" }) + Button({ label: "Done", variant: "quiet" }) +
-      '<p class="receipt__fine">≈ is a guess from text length (about 4 characters a token).</p></footer></article>';
+      '<footer class="receipt__foot">' + Button({ label: "Make a handoff", icon: "handoff", variant: "primary" }) + Button({ label: "Done", variant: "quiet" }) + '</footer>' +
+      details + '</article>';
   }
 
   window.Derby = { icon: icon, Horse: Horse, Track: Track, StateLabel: StateLabel, ProvenanceTag: ProvenanceTag, Button: Button, Badge: Badge, Lane: Lane, ErrorLane: ErrorLane,

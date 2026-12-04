@@ -310,6 +310,26 @@
 .receipt__foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .receipt__fine { margin: 0; width: 100%; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 
+/* calm receipt (Dec 3): one bar, one sentence, one prompt, one button */
+.rbar2 { display: flex; height: 14px; border-radius: var(--radius-pill); overflow: hidden; background: var(--paper-sunk); }
+.rbar2__you { background: var(--ink); }
+.rbar2__ai { flex: 1; background: var(--silk); }
+.rbar2__keys { display: flex; justify-content: space-between; gap: 8px; font: 500 13px/16px var(--font-mono); color: var(--ink-muted); }
+.rbar2__keys span { display: inline-flex; align-items: center; gap: 6px; }
+.rkey { width: 10px; height: 10px; border-radius: 3px; background: var(--silk); display: inline-block; }
+.rkey--you { background: var(--ink); }
+.receipt__line { margin: 2px 0 0; font-size: 15px; line-height: 21px; }
+.receipt--calm .receipt__foot { padding-top: 2px; }
+.receipt__more2 { font-size: 14px; }
+.swap--calm { padding-top: 0; }
+.swap__orig > summary { cursor: pointer; font-size: 13px; color: var(--ink-muted); display: inline-flex; gap: 6px; align-items: baseline; }
+.swap__orig[open] > summary { margin-bottom: 6px; }
+.receipt__more2 > summary { cursor: pointer; color: var(--ink-muted); font-weight: 600; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+.receipt__more2 > summary::-webkit-details-marker { display: none; }
+.receipt__more2 > summary::before { content: "›"; display: inline-block; transition: transform 160ms var(--ease-ui); }
+.receipt__more2[open] > summary::before { transform: rotate(90deg); }
+.receipt__more2-body { display: grid; gap: 6px; padding-top: 10px; }
+.receipt__more2 .receipt__sec--row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
 .swap { display: grid; gap: 6px; padding-top: 4px; }
 .swap + .swap { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .swap__label { display: flex; justify-content: space-between; align-items: baseline; font: 700 13px/16px var(--font-sans); }

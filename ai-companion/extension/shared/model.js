@@ -43,7 +43,7 @@ export function receiptProps(lane, { now = Date.now() } = {}) {
     prompts: prompts || lane.sent || 0, replies: replies || 0,
     promptTokens: fmtTokens(pt), replyTokens: fmtTokens(rt), total: fmtTokens(pt + rt),
     promptTokensN: pt, replyTokensN: rt,
-    note: pt + rt === 0 ? "Derby didn't see any text in this chat." : rt >= pt ? "Most of it is " + svc + "’s replies." : "Most of it is your prompts.",
+    note: pt + rt === 0 ? "Derby didn't see any text in this chat." : rt >= pt ? "Most of this chat is " + svc + "’s replies. Asking for shorter answers saves the most." : "Most of this chat is your prompts. Shorter prompts save the most.",
   };
 }
 
