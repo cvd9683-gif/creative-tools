@@ -27,7 +27,7 @@ test("Claude Code: prompt → working with a step → your turn → session end 
   hook({ session_id: "a", hook_event_name: "PostToolUse", cwd: "/x/poster", tool_name: "Bash" });
   let s = await state();
   let lane = s.state.lanes.find((l) => l.key === "claude-code:a");
-  assert.equal(lane.task, "poster · Terminal");
+  assert.equal(lane.task, "Make it bigger"); // named after the first prompt, not the folder
   assert.equal(lane.surface, "terminal");
   assert.equal(lane.state, "working");
   assert.deepEqual(lane.steps.map((x) => x.label), ["Running a command"]);

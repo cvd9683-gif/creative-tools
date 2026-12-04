@@ -18,7 +18,10 @@ export function boardOf(lanes, { hideNames = false } = {}) {
     n[l.service] = (n[l.service] || 0) + 1;
     return {
       id: String(l.id),
-      name: hideNames ? (SERVICE_NAME[l.service] || "AI") + " chat " + n[l.service] : String(l.task || "Chat").slice(0, 80),
+      // A name made from your own first message (Claude Code, Codex) stays on the Mac: the phone gets the folder instead
+      name: hideNames ? (SERVICE_NAME[l.service] || "AI") + " chat " + n[l.service]
+        : l.namedFromPrompt ? (l.cwd ? String(l.cwd).split("/").filter(Boolean).pop() : (SERVICE_NAME[l.service] || "AI") + " chat " + n[l.service]).slice(0, 80)
+        : String(l.task || "Chat").slice(0, 80),
       service: l.service,
       state: PHONE_STATES[l.state] || "idle",
       surface: l.surface || (l.chatUrl ? "browser" : "app"),

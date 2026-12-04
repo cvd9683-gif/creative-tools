@@ -55,7 +55,7 @@ test("codex: through the hub, a turn becomes a working row, then your turn", asy
     fs.appendFileSync(f, [line("user_message", { message: "make a poster" }), line("task_started")].join("\n") + "\n");
     const lane = await wait(async () => (await state()).find((l) => l.state === "working"));
     assert.equal(lane.service, "codex");
-    assert.equal(lane.task, "poster · Codex");
+    assert.equal(lane.task, "make a poster");
     assert.equal(lane.surface, "terminal");
     fs.appendFileSync(f, [line("agent_message", { message: "Here it is." }), line("task_complete")].join("\n") + "\n");
     const done = await wait(async () => (await state()).find((l) => l.state !== "working"));

@@ -91,10 +91,22 @@ function applyPlan(todos, input) {
   return list;
 }
 
+/** A chat's name (Cathy, Dec 4: three Terminals all said "creative-tools"): Claude Code's own title if it sends one,
+    else the first words of the first thing you asked, else the folder. The folder is the chat's project either way. */
+function chatName(own, firstPrompt, cwd, fallback) {
+  if (own) return String(own).slice(0, 60);
+  const words = String(firstPrompt || "").replace(/\s+/g, " ").trim().replace(/^[\/#>*-]+\s*/, "");
+  if (words) { const cut = words.length > 40 ? words.slice(0, 40).replace(/\s+\S*$/, "") + "…" : words; return cut.replace(/[.?!:,;]+$/, ""); }
+  return cwd ? path.basename(cwd) : fallback;
+}
+
 function claudeCode(p) {
   if (!p || typeof p.session_id !== "string" || !p.hook_event_name) return { ok: false, error: "not a Claude Code hook payload" };
   const key = "claude-code:" + p.session_id;
-  const title = p.session_title || (p.cwd ? path.basename(p.cwd) : "Claude Code") + " · Terminal";
+  const known = session.s.lanes.find((l) => l.key === "claude-code:" + p.session_id);
+  const first = (known?.turns?.[0]?.prompt) || (p.hook_event_name === "UserPromptSubmit" ? p.prompt : "");
+  const title = chatName(p.session_title, first, p.cwd, "Claude Code");
+  const fromPrompt = !p.session_title && !!first;
   let lane = session.s.lanes.find((l) => l.key === key);
   const ensure = () => {
     if (!lane) {
@@ -104,6 +116,7 @@ function claudeCode(p) {
       projects.forFolder(key, p.cwd);
     }
     // the Terminal tab it runs in (from the hook), for Open
+    lane.namedFromPrompt = fromPrompt; // the phone never gets these names (hub/relay.mjs)
     if (typeof p.derby_tty === "string" && /^\/dev\/ttys?\d+$/.test(p.derby_tty)) lane.tty = p.derby_tty;
     if (typeof p.derby_term === "string" && p.derby_term) lane.term = p.derby_term.slice(0, 40);
     return lane;
@@ -171,7 +184,8 @@ function codex(id, ev, primed) {
   const at = codexCwd.get(id);
   if (ev.cwd) codexCwd.set(id, ev.cwd);
   const cwd = ev.cwd || at;
-  const title = (cwd ? path.basename(cwd) : "Codex") + " · Codex";
+  const title = chatName(null, (lane?.turns?.[0]?.prompt) || (ev.kind === "user" ? ev.text : ""), cwd, "Codex");
+  if (lane) lane.namedFromPrompt = title !== (cwd ? path.basename(cwd) : "Codex");
   const totals = (turns) => ({ promptChars: turns.reduce((n, t) => n + t.prompt.length, 0), replyChars: turns.reduce((n, t) => n + t.reply.length, 0) });
   if (!primed) { codexLast.set(id, ev.kind); return; }
   const ensure = () => {

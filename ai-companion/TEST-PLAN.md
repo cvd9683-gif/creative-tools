@@ -55,7 +55,7 @@ Send in **Terminal 1**.
 
 | # | Prompt | Expect |
 | --- | --- | --- |
-| 3.1 | `Read the files in this folder and tell me in two sentences what this project is.` | Row named after the folder, step like "Reading files", then your turn with one bell |
+| 3.1 | `Read the files in this folder and tell me in two sentences what this project is.` | Row named after your message ("Read the files in this folder…"), step like "Reading files", then your turn with one bell |
 | 3.2 | `Make a 3-step plan first. Then do it: 1) list the files in ai-companion/hub 2) count them 3) tell me the count.` | The row's checklist shows 3 steps that tick off one by one |
 | 3.3 | `Before doing anything else, ask me a multiple choice question: red or blue? Wait for my answer.` | Your turn while it waits. Answer in Terminal: back to working |
 | 3.4 | `Say hi in five words.` | Quick run, then your turn. Bell once, not twice |
