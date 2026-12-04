@@ -312,6 +312,11 @@ Cathy: "This tool would be dumb if everything had to exist on one desktop." The 
   - The sidebar has one button per bot, and **its label carries the state**: `<bot>, Working` while it replies, `<bot>, Unread activity` when there's something new, both at once, or just `<bot>` at rest.
   - There's **no Stop button**. The composer shows "Send message".
   - **So the Grok reader reads the sidebar,** not the open chat. It follows every bot at once: Working → working, Working gone → done (your turn), Unread activity → your turn until you open it. The key is `grok-app:<bot name>`. That replaces the placeholder profile (`stopLabels`, `isChat`).
+- **Sidebar reader built** (`AppReader`, Grok profile `sidebar: true`, bundle `com.anysphere.sand`, checked with `osascript -e 'id of app "Grok Bot"'`):
+  - Reads only sidebar button labels and posts `grok-app:<bot>` (service grok, surface app, title = the bot's name).
+  - A bot gets a row only after its first Working. Working → working. Working gone → done, sent with `tabFocused` = no Unread activity: your turn if there's something new, otherwise idle, since you're looking at it. Unread activity gone → idle.
+  - **Checked Dec 4, 21:25,** on a test hub (47898), run from Terminal (which has Accessibility), with Grok Bot on this desktop. A bot that started working on its own got one row, working and joined (sent 1, base 0). No idle bots were added. It was still working 4 min later.
+  - **Not checked yet:** working → your turn with one bell, opening the bot clearing your turn, and off-desktop with flags (run 2).
 - **Earlier note:** relaunched at 20:55 with the three flags. They reached the main process, and a renderer shows `--disable-background-timer-throttling`. The same watch is waiting for its window.
 
 ## 3. Class test (Dec 5)

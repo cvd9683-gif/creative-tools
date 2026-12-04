@@ -24,6 +24,9 @@ final class AppReader {
         let isChat: (String) -> Bool  // which page paths are chats Derby follows
         let userBubble: String?       // AXDOMClassList class on your messages (counted, never read)
         let titleSuffix: String       // removed from the page title, e.g. " - Claude"
+        /// Read the app's sidebar instead of the open chat: one button per bot, its label carrying the state
+        /// ("<bot>", "<bot>, Working", "<bot>, Unread activity"). Grok Bot works this way (TESTING §2r).
+        var sidebar = false
     }
 
     static let claude = Profile(
@@ -35,14 +38,12 @@ final class AppReader {
         userBubble: "bg-[var(--cds-bg-user-message)]",
         titleSuffix: #"\s+[-–—]\s+Claude$"#)
 
-    /// The Grok desktop app. Bundle id, Stop label and chat paths still to confirm with desktop/ax-probe.swift
-    /// while a Grok reply is being written (Dec 4): until then these are the probe's best guesses.
+    /// Grok Bot, Cathy's Grok app (`osascript -e 'id of app "Grok Bot"'`, Dec 4). A multi-bot app with no chat URL
+    /// and no Stop button: each bot's sidebar button says whether it's working or has something new.
     static let grok = Profile(
-        name: "Grok app", bundleId: "ai.x.grok", service: "grok", keyPrefix: "grok-app:",
-        stopLabels: ["Stop", "Stop generating", "Stop response"],
-        isChat: { $0.count > 1 },
-        userBubble: nil,
-        titleSuffix: #"\s+[-–—|]\s+Grok$"#)
+        name: "Grok app", bundleId: "com.anysphere.sand", service: "grok", keyPrefix: "grok-app:",
+        stopLabels: [], isChat: { _ in false }, userBubble: nil, titleSuffix: "",
+        sidebar: true)
 
     let profile: Profile
     init(_ profile: Profile) { self.profile = profile }
@@ -72,7 +73,7 @@ final class AppReader {
     }
     func stop() { timer?.invalidate(); timer = nil }
     /// Switched off: drop what we knew, so no lane keeps saying "can't see".
-    func forget() { last = [:]; setAway([]) }
+    func forget() { last = [:]; bots = [:]; setAway([]) }
 
     private func tick() {
         guard Self.allowed,
@@ -90,8 +91,9 @@ final class AppReader {
             .filter { Self.str($0, kAXSubroleAttribute) == "AXStandardWindow" && (Self.attr($0, kAXMinimizedAttribute) as? Bool) != true }
         guard let win = wins.max(by: { Self.area($0) < Self.area($1) }) else {
             // keep the chats we know about, but say we can't see them; send nothing stale
-            setAway(Set(last.keys)); return
+            setAway(Set(last.keys).union(bots.keys.map { profile.keyPrefix + $0 })); return
         }
+        if profile.sidebar { readSidebar(win); return }
         var scan = Scan()
         walk(win, 0, &scan)
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
@@ -120,6 +122,79 @@ final class AppReader {
             last[key] = sent
         }
     }
+
+    // MARK: sidebar apps (Grok Bot)
+
+    private struct Bot: Equatable { var working = false; var unread = false; var count = 0 }
+    private var bots: [String: Bot] = [:]   // bots that have worked at least once this run
+    static let working = "Working", unread = "Unread activity"
+
+    /// "porty, Unread activity, Working" → ("porty", working, unread). Nil if the label carries no state words and
+    /// isn't a bot we already follow. Only the label is read, never message text.
+    static func parse(_ label: String) -> (name: String, working: Bool, unread: Bool) {
+        var parts = label.components(separatedBy: ", ")
+        var w = false, u = false
+        while let last = parts.last, parts.count > 1, last == working || last == unread {
+            if last == working { w = true } else { u = true }
+            parts.removeLast()
+        }
+        return (parts.joined(separator: ", "), w, u)
+    }
+
+    private func readSidebar(_ win: AXUIElement) {
+        var labels: [String] = []
+        collectButtons(win, 0, &labels)
+        var seen: [String: (working: Bool, unread: Bool)] = [:]
+        for l in labels {
+            let p = Self.parse(l)
+            // a bot gets a row only after its first Working, so idle bots don't fill the list
+            guard p.working || bots[p.name] != nil else { continue }
+            let prev = seen[p.name]
+            seen[p.name] = ((prev?.working ?? false) || p.working, (prev?.unread ?? false) || p.unread)
+        }
+        setAway([])
+        for (name, now) in seen {
+            let key = profile.keyPrefix + name
+            var b = bots[name] ?? Bot()
+            let first = bots[name] == nil
+            if first {
+                // a new row: a quiet first post sets the baseline, so the working post below counts as a sent message
+                postBot(key: key, name: name, state: "idle", count: 0, extra: [:])
+            }
+            if now.working && !b.working {
+                b.count += 1
+                postBot(key: key, name: name, state: "working", count: b.count, extra: [:])
+            } else if !now.working && b.working {
+                // done: your turn if it has something new for you, otherwise you're already looking at it
+                postBot(key: key, name: name, state: "done", count: b.count, extra: ["tabFocused": !now.unread])
+            } else if !now.working && b.unread && !now.unread {
+                postBot(key: key, name: name, state: "idle", count: b.count, extra: [:])   // you opened it
+            }
+            b.working = now.working; b.unread = now.unread
+            bots[name] = b
+        }
+    }
+
+    private func collectButtons(_ el: AXUIElement, _ depth: Int, _ out: inout [String]) {
+        if out.count > 400 || depth > 90 { return }
+        if Self.str(el, kAXRoleAttribute) == "AXButton" {
+            for k in [kAXTitleAttribute, kAXDescriptionAttribute] { if let t = Self.str(el, k), t.count < 120 { out.append(t); break } }
+        }
+        if let kids = Self.attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids { collectButtons(k, depth + 1, &out) } }
+    }
+
+    private func postBot(key: String, name: String, state: String, count: Int, extra: [String: Any]) {
+        var update: [String: Any] = ["service": profile.service, "title": name, "userMessageCount": count, "state": state]
+        update.merge(extra) { $1 }
+        var req = URLRequest(url: Hub.base.appendingPathComponent("api/chat"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["key": key, "surface": "app", "update": update])
+        // one after another: the quiet first post must reach the hub before the working one
+        let prev = chain
+        chain = Task { _ = await prev?.value; _ = try? await URLSession.shared.data(for: req) }
+    }
+    private var chain: Task<Void, Never>?
 
     private func setAway(_ keys: Set<String>) {
         guard keys != away else { return }
