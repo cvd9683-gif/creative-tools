@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Derby icon</title>
+<link rel="stylesheet" href="../tokens.css">
+<script src="../components/derby.js"></script>
+<style>html,body{margin:0;background:transparent}:root{--silk:#c3341f}</style>
+<div id="i"></div>
+<script>
+/* Derby app icon, 1024 x 1024 in Apple's macOS grid: an 824 tile with a soft drop shadow.
+   A galloping horse in Claude-red silks heads for a lit finish bulb, under the carnival awning. */
+const strip = Derby.Horse({ pose: "gallop" });
+const g = strip.match(/<svg[^>]*>([\s\S]*)<\/svg>/)[1];   // four gallop frames side by side, 120 wide each
+const stripes = Array.from({ length: 9 }, (_, k) => `<rect x="${100 + k * 92}" y="100" width="46" height="150" fill="#e5322d"/>`).join("");
+const scallops = Array.from({ length: 18 }, (_, k) => `<circle cx="${123 + k * 46}" cy="250" r="23" fill="${k % 2 ? "#fffdf8" : "#e5322d"}" stroke="#1b1a17" stroke-width="8"/>`).join("");
+const turf = Array.from({ length: 9 }, (_, k) => `<rect x="${100 + k * 92}" y="640" width="46" height="284" fill="#4a9645"/>`).join("");
+document.getElementById("i").innerHTML = `
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+ <defs>
+  <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".28"/></filter>
+  <clipPath id="f1"><rect x="0" y="0" width="120" height="80"/></clipPath>
+ </defs>
+ <rect x="100" y="100" width="824" height="824" rx="185" fill="#f6f3ec" filter="url(#sh)"/>
+ <g clip-path="url(#tile)">
+  <rect x="100" y="100" width="824" height="824" fill="#e4ece3"/>
+  <path d="M100 560 C260 500 380 530 520 548 C690 570 800 500 924 530 V660 H100Z" fill="#b6d39c"/>
+  <rect x="100" y="640" width="824" height="284" fill="#3d8738"/>${turf}
+  <rect x="100" y="628" width="824" height="18" fill="#fffdf8"/><rect x="100" y="644" width="824" height="6" fill="#1b1a17" opacity=".25"/>
+  <rect x="100" y="100" width="824" height="150" fill="#fffdf8"/>${stripes}
+  <rect x="100" y="244" width="824" height="8" fill="#1b1a17"/>${scallops}
+  <g transform="translate(742 420)">
+   <rect x="0" y="40" width="26" height="260" rx="6" fill="#fffdf8" stroke="#1b1a17" stroke-width="8"/>
+   <circle cx="13" cy="26" r="62" fill="#f2b705" opacity=".28"/>
+   <circle cx="13" cy="26" r="36" fill="#f2b705" stroke="#1b1a17" stroke-width="8"/>
+   <circle cx="2" cy="14" r="9" fill="#fffdf8" opacity=".8"/>
+  </g>
+  <g transform="translate(150 392) scale(4.9)"><g clip-path="url(#f1)">${g}</g></g>
+ </g>
+ <rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#1b1a17" stroke-width="10"/>
+</svg>`;
+</script>
