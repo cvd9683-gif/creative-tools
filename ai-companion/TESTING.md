@@ -358,6 +358,16 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2ac. The pill's horse is the rider sprites (Cathy, Dec 4)
+
+- The pill's middle horse now uses `RiderView` (design/riders), the same as the lanes. The drawn `HorseView` is left only as a fallback for a bare `swift build` with no sprites.
+- **Whose silks:** the chat that most recently started working (largest `replyStartedAt`).
+  - While anything works, it gallops with gallop D (100 ms frames, lift per stride, no cross-fade), without the lane speed streaks. The rim streaks are unchanged.
+  - When nothing works, it shows that chat's your-turn pose, standing.
+  - Before any chat has worked: Claude's your-turn pose at 50% opacity.
+  - Reduce Motion: frame 1, no lift.
+- **Checked Dec 4** on test hub 47898, with the test copy's Claude app and Grok readers off so real chats stayed out: idle → Claude Code and a Grok chat working (Grok newest: Grok silks, two different frames) → both done (Grok standing) → Reduce Motion while working (frame 1). Screenshots: `design/pill/pill-riders.png`, top to bottom in that order.
+
 ## 2ab. Clear on the receipts-ready note (hub 2eb8982)
 
 - **Clear** sits after Print as a quiet text button and sends `hub.act("clearReady")`. The ready list empties without printing; the chats stay in `ended`, for handoffs.
