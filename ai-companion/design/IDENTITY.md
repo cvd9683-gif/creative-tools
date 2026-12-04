@@ -56,4 +56,4 @@ One idea per motion, all off with Reduce Motion:
 
 ## App icon
 
-`design/icon/derby-icon-1024.png`, from `design/icon/icon.html`: the horse in Claude-red silks with the star, galloping on chartreuse turf under a sky toward the yellow bulb, with speed streaks and grain. Mac build: `sips` to the iconset sizes, `iconutil -c icns`, `CFBundleIconFile`.
+The Mac app icon shows a cream horse head and a jockey in red star silks on a pine-green tile. The build uses `design/icon/derby-icon-1024.png` to generate `Derby.icns`. Open `design/icon/icon.html` to preview the source PNG.
