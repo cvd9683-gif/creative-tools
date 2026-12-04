@@ -167,7 +167,7 @@ End the Terminal 1 row with ✕.
 
 ## Known not done yet
 
-- **Real gallop:** the design agent is drawing stride frames. Web lanes rock as a stand-in; the Mac lanes glide.
+- **Real gallop on the Mac lanes:** the web lanes use the four stride frames; the Mac session is adding them.
 - **Grok Bot off-desktop:** shows "can't see". The read-only file experiment comes after the Grok test.
 - **Dark dropdown and closed-chats badge:** with the Mac session.
 - **iPhone app:** after Tuesday.
