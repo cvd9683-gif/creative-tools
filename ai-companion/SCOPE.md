@@ -32,8 +32,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
    - Make a handoff saves it to the project.
    - Next time a chat starts in that project, Derby offers the last handoff: Claude Code gets it at start through the SessionStart hook (off until Cathy switches it on once in Settings; Cathy, Dec 3); web and app chats get "Copy last handoff".
 10. **First-run screen:** Derby opens once with "Want web chats too? Add the browser extension" and a button. Until the extension is on the Chrome Web Store (needs Cathy's OK and a $5 account), the button opens short steps for loading it.
-12. **Desktop apps on any desktop** (Cathy, Dec 4: "this tool would be dumb if everything had to exist on one desktop"). Try relaunching the Claude app and Grok Bot with Chromium's backgrounding switches off so their windows keep updating on other desktops (TESTING.md has the freeze this has to beat). If an app ignores the switches, say so plainly and keep "can't see this chat right now" for it.
-11. **No Node needed:** Derby.app carries its own Node inside, so classmates can run it on Sat Dec 5 without installing anything.
+11. **Desktop apps on any desktop** (Cathy, Dec 4: "this tool would be dumb if everything had to exist on one desktop"). Try relaunching the Claude app and Grok Bot with Chromium's backgrounding switches off so their windows keep updating on other desktops (TESTING.md has the freeze this has to beat). If an app ignores the switches, say so plainly and keep "can't see this chat right now" for it.
+12. **No Node needed:** Derby.app carries its own Node inside, so classmates can run it on Sat Dec 5 without installing anything.
 
 ### Should (only after every must works)
 - App icon and menu bar icon (horse in a silk color, yellow bulb).
