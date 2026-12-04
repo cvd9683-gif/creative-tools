@@ -42,6 +42,8 @@
   --on-silk-grok: #fbf6ea;
   --silk-imported: #ef7fb0;
   --on-silk-imported: #24201a;
+  --silk-codex: #ef7fb0; /* Codex runs in the 'other' silks (pink, white sash) until it has its own */
+  --on-silk-codex: #24201a;
   --horse-coat: #b05a2c;
   --horse-coat-far: #73361a;
   --prov-counted: #1b1a17;
@@ -89,6 +91,8 @@
     --on-silk-grok: #24201a;
     --silk-imported: #ef7fb0;
     --on-silk-imported: #24201a;
+    --silk-codex: #ef7fb0; /* Codex runs in the 'other' silks (pink, white sash) until it has its own */
+    --on-silk-codex: #24201a;
     --horse-coat: #b9652f;
     --horse-coat-far: #7d3c1c;
     --prov-counted: #f3eee2;
@@ -136,6 +140,8 @@
   --on-silk-grok: #24201a;
   --silk-imported: #ef7fb0;
   --on-silk-imported: #24201a;
+  --silk-codex: #ef7fb0; /* Codex runs in the 'other' silks (pink, white sash) until it has its own */
+  --on-silk-codex: #24201a;
   --horse-coat: #b9652f;
   --horse-coat-far: #7d3c1c;
   --prov-counted: #f3eee2;

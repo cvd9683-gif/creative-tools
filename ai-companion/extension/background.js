@@ -57,6 +57,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     await ready;
     if (msg.type === "chat" && sender.tab) {
       const tabId = sender.tab.id;
+      if (jumping.has(tabId)) return reply({ ok: true }); // a tab Derby is about to close (see "Open from the Mac" below)
       // this tab moved on to another chat: its old row ends (receipt waits in the slot)
       session.s.lanes.filter((l) => l.tabId === tabId && l.key !== msg.key).forEach((l) => session.end(l.id, { tabClosed: true }));
       const u = Object.assign({ service: "claude" }, msg.update, { tabId }) // each site reader sends its own service;
@@ -117,7 +118,34 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true; // keep the channel open for the async reply
 });
 
+/* Open from the Mac: Derby for Mac can't reach into the browser, so it opens the chat's address with #derby-open on
+   the end. If that chat is already open in a tab, this goes to that tab and closes the new one; if not, the new tab
+   stays, without the marker. Only claude.ai, chatgpt.com and grok.com addresses (host permissions). */
+const JUMP = "#derby-open";
+const jumping = new Set();
+const bare = (u) => String(u || "").split("#")[0].replace(/\/$/, "");
+async function jumpFrom(tab, url) {
+  if (!url || !url.endsWith(JUMP) || jumping.has(tab.id)) return;
+  jumping.add(tab.id);
+  try {
+    const want = bare(url);
+    const all = await chrome.tabs.query({ url: ["https://claude.ai/*", "https://chatgpt.com/*", "https://grok.com/*"] });
+    const have = all.find((t) => t.id !== tab.id && bare(t.url) === want);
+    if (have) {
+      await chrome.tabs.update(have.id, { active: true });
+      await chrome.windows.update(have.windowId, { focused: true });
+      await chrome.tabs.remove(tab.id);
+      return; // stays in `jumping`, so its close doesn't end the chat
+    }
+    await chrome.tabs.update(tab.id, { url: want });
+  } catch (e) { /* tab already gone */ }
+  jumping.delete(tab.id);
+}
+chrome.tabs.onCreated.addListener((tab) => jumpFrom(tab, tab.pendingUrl || tab.url));
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info.url) jumpFrom(tab, info.url); });
+
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  if (jumping.delete(tabId)) return; // a duplicate tab Derby closed itself
   await ready;
   const lanes = session.s.lanes.filter((l) => l.tabId === tabId);
   if (!lanes.length) return;

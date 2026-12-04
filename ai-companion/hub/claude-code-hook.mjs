@@ -11,10 +11,25 @@ const PORT = Number(process.env.DERBY_PORT) || 47800;
 let input = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (c) => (input += c));
+// Which Terminal tab this is, so Derby's Open can bring that exact tab forward (not just the Terminal app).
+// Only on the two events that start or continue a chat, to keep the rest fast.
+async function whereAmI(event) {
+  if (event !== "SessionStart" && event !== "UserPromptSubmit") return {};
+  const out = { derby_term: process.env.TERM_PROGRAM || "" };
+  try {
+    const { execFileSync } = await import("node:child_process");
+    const tty = execFileSync("ps", ["-o", "tty=", "-p", String(process.pid)], { encoding: "utf8", timeout: 500 }).trim();
+    if (/^ttys?\d+$/.test(tty)) out.derby_tty = "/dev/" + (tty.startsWith("tty") ? tty : "tty" + tty);
+  } catch (e) { /* no terminal: leave it out */ }
+  return out;
+}
+
 process.stdin.on("end", async () => {
   try {
+    let body = input || "{}";
+    try { const p = JSON.parse(body); body = JSON.stringify(Object.assign(p, await whereAmI(p.hook_event_name))); } catch (e) { /* send as is */ }
     await fetch(`http://127.0.0.1:${PORT}/api/claude-code`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: input || "{}", signal: AbortSignal.timeout(1000),
+      method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(1000),
     });
   } catch (e) { /* hub not running: nothing to do */ }
   process.exit(0);

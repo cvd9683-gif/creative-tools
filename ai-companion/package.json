@@ -9,7 +9,8 @@
     "hub": "node hub/server.mjs",
     "set-key": "node hub/set-key.mjs",
     "phone": "node hub/phone.mjs",
-    "relay": "node relay/server.mjs"
+    "relay": "node relay/server.mjs",
+    "codex-check": "node hub/codex-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0"

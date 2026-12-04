@@ -16,7 +16,7 @@ export function fmtTokens(n, { approx = true } = {}) {
 export const clock = (d) => new Date(d).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 export const day = (d) => new Date(d).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 
-export const SERVICE_NAME = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", grok: "Grok", imported: "Imported" };
+export const SERVICE_NAME = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini", grok: "Grok", codex: "Codex", imported: "Imported" };
 
 /** Character totals for a lane's turns. */
 export function charTotals(turns = []) {

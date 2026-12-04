@@ -20,6 +20,7 @@ import crypto from "node:crypto";
 import { Session, emptyState } from "../extension/shared/session.js";
 import { createProjects } from "./projects.mjs";
 import { createPhoneLink } from "./relay.mjs";
+import { createCodexWatcher } from "./codex.mjs";
 
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -102,6 +103,9 @@ function claudeCode(p) {
       lane.cwd = p.cwd;
       projects.forFolder(key, p.cwd);
     }
+    // the Terminal tab it runs in (from the hook), for Open
+    if (typeof p.derby_tty === "string" && /^\/dev\/ttys?\d+$/.test(p.derby_tty)) lane.tty = p.derby_tty;
+    if (typeof p.derby_term === "string" && p.derby_term) lane.term = p.derby_term.slice(0, 40);
     return lane;
   };
   const totals = (turns) => ({ promptChars: turns.reduce((n, t) => n + t.prompt.length, 0), replyChars: turns.reduce((n, t) => n + t.reply.length, 0) });
@@ -157,6 +161,55 @@ function claudeCode(p) {
   }
   return { ok: true };
 }
+
+// ---------- Codex (hub/codex.mjs reads the session files Codex writes; read-only) ----------
+// Same rules as Claude Code: a row appears once you send a message, works until the turn ends, then it's your turn.
+// On start the hub skips old history: only sessions that are mid-turn right now get a row.
+function codex(id, ev, primed) {
+  const key = "codex:" + id;
+  let lane = session.s.lanes.find((l) => l.key === key);
+  const at = codexCwd.get(id);
+  if (ev.cwd) codexCwd.set(id, ev.cwd);
+  const cwd = ev.cwd || at;
+  const title = (cwd ? path.basename(cwd) : "Codex") + " · Codex";
+  const totals = (turns) => ({ promptChars: turns.reduce((n, t) => n + t.prompt.length, 0), replyChars: turns.reduce((n, t) => n + t.reply.length, 0) });
+  if (!primed) { codexLast.set(id, ev.kind); return; }
+  const ensure = () => {
+    if (!lane) {
+      lane = session.updateChat(key, { service: "codex", title, userMessageCount: 0, state: "idle" });
+      lane.surface = "terminal";
+      lane.cwd = cwd;
+      if (cwd) projects.forFolder(key, cwd);
+    }
+    return lane;
+  };
+  switch (ev.kind) {
+    case "user": {
+      ensure();
+      const turns = (lane.turns || []).concat([{ prompt: String(ev.text || ""), reply: "" }]);
+      session.updateChat(key, Object.assign({ title, state: "working", turns, userMessageCount: turns.length, lastPrompt: turns[turns.length - 1].prompt, lastPromptIndex: turns.length, steps: [], tabFocused: false }, totals(turns)));
+      break;
+    }
+    case "start": if (lane) session.updateChat(key, { state: "working", tabFocused: false }); break;
+    case "reply": {
+      if (!lane) break;
+      const turns = (lane.turns || []).slice();
+      if (turns.length) turns[turns.length - 1] = { prompt: turns[turns.length - 1].prompt, reply: (turns[turns.length - 1].reply ? turns[turns.length - 1].reply + "\n\n" : "") + ev.text };
+      session.updateChat(key, Object.assign({ turns }, totals(turns)));
+      break;
+    }
+    case "ask": if (lane) session.updateChat(key, { state: "done", steps: (lane.steps || []).concat("Waiting for your OK in Terminal").slice(-6), tabFocused: false }); break;
+    case "end": if (lane) session.updateChat(key, { state: "done", tabFocused: false }); break;
+  }
+}
+const codexCwd = new Map(), codexLast = new Map();
+const codexWatch = createCodexWatcher({ onEvent: (id, ev) => codex(id, ev, codexPrimed) });
+let codexPrimed = false;
+try { codexWatch.poll(); } catch (e) { console.error("[derby] codex:", e.message); }
+// sessions mid-turn when the hub started: give them a row now
+for (const [id, kind] of codexLast) if (kind === "user" || kind === "start") codex(id, { kind: "user", text: "" }, true);
+codexPrimed = true;
+setInterval(() => { try { codexWatch.poll(); } catch (e) { console.error("[derby] codex:", e.message); } }, 2000).unref();
 
 // ---------- Allow / Deny from the Mac app (Claude Code's PermissionRequest hook) ----------
 // hub/claude-code-permission.mjs posts the request and waits. The lane shows it (lane.permission) until the Mac app
