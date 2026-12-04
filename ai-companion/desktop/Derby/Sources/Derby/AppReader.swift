@@ -57,6 +57,9 @@ final class AppReader {
     private var axPid: pid_t = 0
     private var quietTicks = 0
     private var last: [String: Sent] = [:]          // per chat key: what we last told the hub
+    /// The window's Stop button, as last seen. Kept while the window is out of sight, so Derby never assumes a
+    /// reply has ended just because it can't see it.
+    private(set) var replyRunning = false
     private struct Sent: Equatable { var title: String; var working: Bool; var count: Int }
 
     /// Accessibility is a Mac privacy setting: Derby asks for it only when Cathy turns this on from the menu.
@@ -97,6 +100,7 @@ final class AppReader {
         var scan = Scan()
         walk(win, 0, &scan)
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
+        replyRunning = scan.working
         guard scan.isChat, let path = scan.chatPath else { setAway(Set(last.compactMap { $0.value.working ? $0.key : nil })); return }
 
         // "Stop response" can blink while a reply renders: call it done only after it's gone for 2 s

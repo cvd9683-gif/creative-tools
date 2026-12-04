@@ -30,17 +30,10 @@ enum Carn {
     static let turf = Color(hex: 0x3D8738), stripe = Color(hex: 0x4A9645), rail = Color(hex: 0x2A6527)
     static let lip = Color(hex: 0x7CC96B), riser = Color(hex: 0x2C6F29)
     static let sky = Color(hex: 0xE4ECE3), hill = Color(hex: 0xB6D39C)
-    /// Silks on paper (light theme): numbers on the placards.
-    static func silk(_ service: String) -> Color {
-        switch service {
-        case "claude": return Color(hex: 0xC3341F)
-        case "chatgpt": return Color(hex: 0x3B2CFF)
-        case "gemini": return Color(hex: 0xF2B705)
-        case "grok": return Color(hex: 0x1B1A17)
-        default: return Color(hex: 0xC41D78)
-        }
-    }
-    static func onSilk(_ service: String) -> Color { service == "gemini" ? ink : white }
+    /// Silks on paper (light surfaces): design/IDENTITY.md. Grok is ink here; on black it's light (Palette.silk).
+    static func silk(_ service: String) -> Color { Palette.identitySilk(service) ?? Color(hex: 0x24201A) }
+    /// Text on a silk: ink on the light ones (yellow, pink), white otherwise.
+    static func onSilk(_ service: String) -> Color { ["claude", "chatgpt", "grok"].contains(service) ? white : ink }
 }
 
 /// The red and white awning across the top of every carnival panel.
@@ -78,6 +71,7 @@ struct DropdownView: View {
         let rows = launcher.rows
         VStack(alignment: .leading, spacing: 0) {
             Awning()
+            if model.sheet == nil { RelaunchBar(relaunch: launcher.relaunch) }
             if model.sheet != nil {
                 Button { model.sheet = nil } label: {
                     HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold)); Text("Lanes") }

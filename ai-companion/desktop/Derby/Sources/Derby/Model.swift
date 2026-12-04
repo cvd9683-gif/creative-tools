@@ -94,14 +94,16 @@ enum Palette {
     static let ink = Color(hex: 0xF3EEE2)
     static let inkMuted = Color(hex: 0xB3AB99)
     static let track = Color.white.opacity(0.14)
-    static func silk(_ service: String) -> Color {
+    /// Silks on black surfaces (the pill). Same as design/IDENTITY.md, except Grok: its ink silk disappears on black.
+    static func silk(_ service: String) -> Color { identitySilk(service) ?? Color(hex: 0xF3EEE2) }
+    /// The identity silks (design/IDENTITY.md); nil for Grok, whose colour depends on the surface.
+    static func identitySilk(_ service: String) -> Color? {
         switch service {
-        // the pill's silks on black (design/pill/pill-options.html, option E)
         case "claude": return Color(hex: 0xE2412D)
         case "chatgpt": return Color(hex: 0x3346B8)
         case "gemini": return Color(hex: 0xF5C400)
-        case "grok": return Color(hex: 0xF3EEE2)
-        default: return Color(hex: 0xFF6FB5)
+        case "grok": return nil
+        default: return Color(hex: 0xEF7FB0)
         }
     }
     static func serviceName(_ service: String) -> String {

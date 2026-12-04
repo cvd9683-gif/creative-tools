@@ -350,6 +350,20 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
   - **Caveat:** the "1 working" frame comes from the first pass, before the silks changed, so its streak is the older salmon. The other two use the final colours.
 - **Not checked:** Reduce Motion, +N past 4 chats, and a can't-see chat, all on screen.
 
+## 2t. Reopen the Claude app with the desktop flags (Cathy OK'd, Dec 4)
+
+Built in `Relaunch.swift`. A check every 2 s: Follow the Claude app on, Accessibility allowed, Claude running, its command line (`ps -ww -o command=`) missing any of the three flags, and Later not pressed this run → one line at the top of the dropdown with Reopen now and Later.
+- **Reopen now** is hidden while the Claude app's Stop button shows. That's the last value seen, and it's kept while the window is out of sight. Any page counts, Code sessions included.
+- **Reopen:** `terminate()` (the app's normal quit) and up to 10 s for it to exit, then `openApplication` with the flags, in the background. If it doesn't quit in time: "The Claude app didn't quit within 10 seconds, so Derby left it open", with OK.
+- **Grok Bot** is never reopened.
+- **Checked Dec 4:** the running Claude app (pid 2591, opened with the flags earlier) reads as flagged through `ps`, so no line shows.
+- **Still to run on Cathy's Mac:**
+  1. Quit the Claude app and open it normally from the Dock or Finder. The line should show in the dropdown within 2 s.
+  2. Start a reply. Reopen now should hide, and come back when the reply ends.
+  3. Click Reopen now. Claude should quit normally and reopen, and the line should go away.
+  4. Start a regular chat reply and move Claude to another desktop until it finishes. The row should go to your turn with one bell.
+  5. Later: quit and reopen Claude normally again, then click Later. It shouldn't ask again until Derby restarts.
+
 ## 3. Class test (Dec 5)
 
 Follow PRD §14. Record what people said and did, not scores.

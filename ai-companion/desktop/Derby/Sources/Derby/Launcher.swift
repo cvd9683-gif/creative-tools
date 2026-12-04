@@ -14,6 +14,7 @@ final class LauncherModel: ObservableObject {
     }
     @Published var open = false
     let hub: Hub
+    let relaunch = ClaudeRelaunch()
     init(hub: Hub) { self.hub = hub }
 
     var rows: [Lane] { hub.lanes.filter(\.isRow) }
@@ -499,6 +500,7 @@ final class LauncherController {
         dropdown.onAnswer = { lane, decision in hub.answer(lane, decision) }
         dropdown.onAssign = { lane, id, name in hub.assign(lane, projectId: id, name: name) }
         dropdown.$expanded.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
+        model.relaunch.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
     }
 
     private func placeDropdown() {

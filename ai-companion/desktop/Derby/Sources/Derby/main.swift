@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub = Hub()
     let bell = Bell()
     /// Desktop chat apps Derby can follow through Accessibility, each switched on by you.
+    private var relaunchTimer: Timer?
     let readers: [String: AppReader] = ["claude": AppReader(AppReader.claude), "grok": AppReader(AppReader.grok)]
     static func followKey(_ app: String) -> String { app == "claude" ? "followClaudeApp" : "follow\(app.capitalized)App" }
     func following(_ app: String) -> Bool { UserDefaults.standard.bool(forKey: Self.followKey(app)) }
@@ -33,6 +34,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let env = ProcessInfo.processInfo.environment["DERBY_FOLLOW"] ?? ""
         let forced = Set((env == "1" ? "claude" : env).split(separator: ",").map(String.init))
         for (app, r) in readers where (following(app) || forced.contains(app)) && AppReader.allowed { r.start() }
+        // Claude app opened without the desktop flags while Follow is on: ask (in the dropdown) to reopen it once
+        relaunchTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let l = self.launcher, let r = self.readers["claude"] else { return }
+                l.model.relaunch.check(following: (self.following("claude") || forced.contains("claude")) && AppReader.allowed,
+                                       replyRunning: r.replyRunning)
+            }
+        }
         buildMenu()
         launcher?.contextMenu = { [weak self] in self?.buttonMenu() ?? NSMenu() }
         launcher?.afterFirstRun = { [weak self] in if SetupModel.shouldShow { self?.showSetup() } }
