@@ -311,6 +311,7 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     const endB = e.target.closest("[data-end]");
     if (endB) { const l = laneAt(+endB.dataset.end); if (l && !l._ghost) endLane(l.id); return; }
     if (e.target.closest("[data-print]")) { await store.do("print"); render(); return; }
+    if (e.target.closest("[data-clearready]")) { await store.do("clearReady"); render(); host.onRender && host.onRender(store.state()); return; }
     if (e.target.closest("[data-endall]")) { await store.do("endSession"); render(); host.onRender && host.onRender(store.state()); return; }
     const hit = e.target.closest(".lawn__hit");
     if (hit) { const i = +hit.dataset.idx; if (ui.pinned && ui.open === i) { ui.pinned = false; ui.open = null; } else { ui.pinned = true; ui.open = i; } render(); return; }

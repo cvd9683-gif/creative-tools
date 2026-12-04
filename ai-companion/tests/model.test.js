@@ -225,3 +225,18 @@ test("session: a receipt closed without Done goes back to the ready list instead
   s.print();
   assert.equal(s.state.receipt.laneId, a.id);
 });
+
+test("session: a chat that comes back leaves the ready list; Clear empties it without printing", () => {
+  const s = new Session();
+  s.updateChat("grok:porty", { service: "grok", title: "porty", userMessageCount: 0 });
+  s.updateChat("grok:porty", { userMessageCount: 1, state: "working" });
+  const old = s.state.lanes[0];
+  s.end(old.id, { tabClosed: true });
+  assert.deepEqual(s.state.held, [old.id]);
+  s.updateChat("grok:porty", { title: "porty", userMessageCount: 2, state: "working" }); // porty works again
+  assert.deepEqual(s.state.held, []);
+  assert.ok(s.state.ended[old.id]); // still there for a handoff
+  const a = s.addLane({ task: "a" }); s.end(a.id, { tabClosed: true });
+  s.clearReady();
+  assert.deepEqual(s.state.held, []); assert.equal(s.state.receipt, null);
+});

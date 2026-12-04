@@ -446,6 +446,9 @@
 .stub b { font-weight: 700; }
 .stub--held + .stub, .stub + .stub--held { margin-top: 6px; }
 .stub__go { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.stub button { font: inherit; color: inherit; background: none; border: 0; padding: 4px 2px; cursor: pointer; }
+.stub__clear { opacity: .7; }
+div.stub { cursor: default; }
 .stub:focus-visible { outline: var(--border-strong) solid var(--focus); }
 @media (prefers-reduced-motion: reduce) { .stub { animation: none; } }
 

@@ -53,6 +53,12 @@ export class Session {
     if (!lane) {
       if (u.state === "closed") return null;
       lane = this.addLane({ key, service: u.service || "claude", task: u.title || "New chat", sent: u.userMessageCount || 0, baseSent: u.userMessageCount || 0, chatUrl: u.chatUrl, tabId: u.tabId, state: "idle", joined: false });
+      // The chat came back (Cathy, Dec 4: porty showed as "receipt ready" while it was running again). Its old receipt
+      // leaves the ready list; the chat itself stays in `ended` so a handoff can still be made from it.
+      const back = (id) => (this.s.ended[id] || {}).key === key;
+      this.s.held = (this.s.held || []).filter((id) => !back(id));
+      this.s.waiting = this.s.waiting.filter((id) => !back(id));
+      this.s.queue = this.s.queue.filter((id) => !back(id));
     }
     const was = lane.state;
     if (u.title && !lane.renamed) lane.task = u.title;
@@ -121,6 +127,14 @@ export class Session {
     this.s.held = []; this.s.waiting = [];
     this.s.queue.push(...ready);
     if (!this.s.receipt) this.s.receipt = this.s.queue.length ? { laneId: this.s.queue.shift(), state: "consent" } : null;
+    this.emit();
+  }
+
+  /** "Clear" on the receipts-ready note: the ready receipts go without printing (old ones you don't need). The chats
+      stay in `ended`, and leave into their project at 4 am like everything else. */
+  clearReady() {
+    this.s.held = []; this.s.waiting = [];
+    if (!this.s.receipt) this.s.queue = [];
     this.emit();
   }
 

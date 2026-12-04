@@ -360,7 +360,8 @@
     var n = {}, order = [];
     names.forEach(function (x) { x = String(x).replace(/ · (Terminal|Codex)$/, ""); if (!n[x]) order.push(x); n[x] = (n[x] || 0) + 1; });
     var list = order.map(function (x) { return x + (n[x] > 1 ? " (" + n[x] + ")" : ""); }).join(", ");
-    return '<button type="button" class="stub" data-print="1">' + icon("ticket") + '<span><b>' + (names.length === 1 ? "Receipt ready" : names.length + " receipts ready") + '</b> ' + esc(list) + '</span><span class="stub__go">Print</span></button>';
+    return '<div class="stub" role="group" aria-label="Receipts ready">' + icon("ticket") + '<span><b>' + (names.length === 1 ? "Receipt ready" : names.length + " receipts ready") + '</b> ' + esc(list) + '</span>' +
+      '<button type="button" class="stub__go" data-print="1">Print</button><button type="button" class="stub__clear" data-clearready="1">Clear</button></div>';
   }
 
   /** RaceStack({races, count, open, muted, demo, receipt, waiting: string[] of task labels whose receipts are ready}) — the whole widget. */
