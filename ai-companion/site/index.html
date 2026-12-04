@@ -5,103 +5,160 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Derby for Mac</title>
 <meta name="description" content="Derby shows every AI chat you have going as a horse on a race track, and rings a bell when it's your turn.">
+<link rel="icon" href="icon-256.png">
 <link rel="stylesheet" href="../design/tokens.css">
 <link rel="stylesheet" href="../design/components/derby.css">
 <script src="../design/components/derby.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--font-sans)}
+/* VOICE occasion: a product launch page, confident and warm
+   IDEA a county-fair race card: awning, turf, a starting bell
+   PICTURE Derby's own race lawn, live and playable, in the hero
+   COLOUR paper ground, ink, awning red leads, turf green supports, bulb yellow marks "your turn"
+   TYPE Big Shoulders display + Atkinson Hyperlegible Next text
+   LAYOUT laptop: headline left, live race right; phone: headline, race, controls */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--font-sans);overflow-x:clip}
 a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-.top{position:sticky;top:0;z-index:5;background:var(--paper)}
-.top .awning{height:14px}
-.nav{display:flex;align-items:center;justify-content:space-between;padding:14px 24px}
-.brand{font:800 30px/1 var(--font-display);text-transform:uppercase;letter-spacing:.03em;text-decoration:none}
-.nav nav{display:flex;gap:22px;align-items:center;font-weight:700;font-size:15px}
-.nav nav a{text-decoration:none}
-.nav nav a:not(.cta):hover{text-decoration:underline}
-.cta{display:inline-flex;align-items:center;gap:10px;background:var(--awning);color:var(--on-red-ink);border:2px solid var(--ink);border-radius:12px;padding:14px 22px;font:700 18px/1 var(--font-sans);text-decoration:none;box-shadow:0 4px 0 var(--ink);transition:transform .1s,box-shadow .1s}
-.cta:hover{transform:translateY(1px);box-shadow:0 3px 0 var(--ink)}
-.cta:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
-.cta:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-.cta--sm{padding:9px 14px;font-size:15px;border-radius:10px;box-shadow:0 3px 0 var(--ink)}
-.cta--light{background:var(--paper-raised);color:var(--ink)}
-.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center;padding:64px 24px 80px}
-.kicker{display:inline-block;font:500 13px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;background:var(--bulb);border:2px solid var(--ink);border-radius:6px;padding:6px 8px;margin-bottom:18px}
-h1{font:800 clamp(52px,8vw,92px)/.88 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0 0 20px;font-variation-settings:'opsz' 72}
-h1 em{font-style:normal;color:var(--awning)}
-.lead{font-size:20px;line-height:1.5;margin:0 0 28px;max-width:30em}
-.fine{font-size:14px;color:var(--ink-muted);margin:14px 0 0}
-.show{position:relative}
-.show .widget-wrap{transform:rotate(1.2deg);filter:drop-shadow(0 18px 30px rgba(27,26,23,.22))}
-.show .mini{display:none}
-.show__tag{position:absolute;left:-10px;bottom:-18px;transform:rotate(-4deg);background:var(--paper-raised);border:2px solid var(--ink);border-radius:8px;padding:6px 10px;font:500 13px var(--font-mono);box-shadow:0 3px 0 var(--ink)}
-section{padding:72px 0;border-top:2px solid var(--ink)}
-h2{font:800 clamp(38px,5vw,56px)/.92 var(--font-display);text-transform:uppercase;margin:0 0 12px;font-variation-settings:'opsz' 72}
-.sub{font-size:19px;margin:0 0 40px;max-width:34em;color:var(--ink-muted)}
-.steps,.install{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;list-style:none;padding:0;margin:0}
-.install{margin-bottom:36px}
-.card{background:var(--paper-raised);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:22px;box-shadow:0 4px 0 var(--ink)}
-.num{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);font:800 22px/1 var(--font-display);margin-bottom:14px;background:var(--bulb);color:var(--on-bulb)}
-.card h3{font:700 20px/1.25 var(--font-sans);margin:0 0 8px}
-.card p{margin:0;font-size:16px;color:var(--ink-muted)}
+.wrap{max-width:1140px;margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.is-scrolled{border-bottom-color:var(--rule)}
+.top .awning{height:8px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;font:800 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.03em;text-decoration:none}
+.brand img{width:34px;height:34px}
+.nav nav{display:flex;gap:26px;align-items:center;font-weight:600;font-size:15px}
+.nav nav a:not(.btn-cta){text-decoration:none;opacity:.75;transition:opacity .15s}
+.nav nav a:not(.btn-cta):hover{opacity:1}
+.btn-cta{display:inline-flex;align-items:center;gap:10px;background:var(--awning);color:#fff;border:0;border-radius:999px;padding:15px 26px;font:700 17px/1 var(--font-sans);text-decoration:none;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 20px -8px color-mix(in srgb,var(--awning) 80%,transparent);transition:transform .15s,box-shadow .15s,background .15s}
+.btn-cta:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 14px 28px -10px color-mix(in srgb,var(--awning) 90%,transparent)}
+.btn-cta:active{transform:translateY(0)}
+.btn-cta:focus-visible,.btn-ghost:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.btn-cta--sm{padding:10px 18px;font-size:15px}
+.btn-cta--light{background:#fffdf8;color:#1b1a17;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.btn-ghost{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:13px 22px;font:600 16px/1 var(--font-sans);cursor:pointer;text-decoration:none;transition:border-color .15s,background .15s}
+.btn-ghost:hover{border-color:var(--ink);background:var(--paper-raised)}
+.btn-ghost[aria-pressed=true]{background:var(--bulb-tint);border-color:var(--bulb)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:64px;align-items:center;padding-block:72px 88px}
+h1{font:800 clamp(56px,7.4vw,96px)/.86 var(--font-display);text-transform:uppercase;letter-spacing:.005em;margin:0 0 22px;font-variation-settings:'opsz' 72}
+.lead{font-size:20px;line-height:1.5;margin:0 0 30px;max-width:30em;color:var(--ink-muted)}
+.lead b{color:var(--ink);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.fine{font-size:14px;color:var(--ink-muted);margin:16px 0 0}
+.stage{position:relative}
+.stage .widget-wrap{filter:drop-shadow(0 30px 40px rgba(27,26,23,.18))}
+.stage .mini{display:none}
+.stage .widget__head .btn--icon[aria-label*="Settings"]{display:none}
+.pill{position:absolute;right:8px;top:-54px;display:flex;gap:7px;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:#151412;box-shadow:0 10px 24px -8px rgba(0,0,0,.45);transition:width .3s}
+.pill i{width:10px;height:10px;border-radius:50%;display:block;transition:box-shadow .3s,transform .3s}
+.pill i.work{animation:breathe 1.4s ease-in-out infinite}
+.pill i.turn{box-shadow:0 0 0 2.5px #f2b705,0 0 12px #f2b705}
+@keyframes breathe{50%{transform:translateY(-2px)}}
+.pill__arrow{position:absolute;right:150px;top:-50px;font:500 14px var(--font-hand,'Shantell Sans'),cursive;color:var(--ink-muted);white-space:nowrap}
+.try{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:22px}
+.try small{font-size:13px;color:var(--ink-muted)}
+.toast{position:absolute;left:50%;bottom:-18px;transform:translate(-50%,8px);opacity:0;background:#1b1a17;color:#fffdf8;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.is-on{opacity:1;transform:translate(-50%,0)}
+.works{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding-block:28px;border-block:1px solid var(--rule)}
+.works span:first-child{flex-basis:100%;text-align:center;font-size:14px;color:var(--ink-muted);margin-bottom:4px}
+.chip{border:1.5px solid var(--rule);border-radius:999px;padding:7px 15px;font-weight:600;font-size:15px;background:var(--paper-raised)}
+.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.chip--soon{border-style:dashed;color:var(--ink-muted);font-weight:500;background:transparent}
+main>section{padding-block:96px}
+h2{font:800 clamp(40px,5vw,62px)/.9 var(--font-display);text-transform:uppercase;margin:0 0 14px;font-variation-settings:'opsz' 72}
+.sub{font-size:19px;margin:0 0 48px;max-width:34em;color:var(--ink-muted)}
+.track{position:relative;height:56px;margin-bottom:8px}
+.track::before{content:"";position:absolute;left:0;right:0;bottom:10px;border-top:2px dashed var(--line);opacity:.6}
+.track .runner{position:absolute;bottom:6px;left:0;animation:lap 9s linear infinite}
+.track .runner .horse{transform:scale(.9);transform-origin:bottom left}
+@keyframes lap{0%{left:-70px}100%{left:100%}}
+.steps,.install{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;list-style:none;padding:0;margin:0}
+.card{background:var(--paper-raised);color:var(--ink);border:1.5px solid var(--rule);border-radius:20px;padding:26px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);border-color:var(--line);box-shadow:0 18px 36px -18px rgba(27,26,23,.35)}
+.num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font:800 20px/1 var(--font-display);margin-bottom:18px;background:var(--bulb);color:var(--on-bulb)}
 .s1 .num{background:var(--silk-claude);color:var(--on-silk-claude)}
 .s3 .num{background:var(--silk-chatgpt);color:var(--on-silk-chatgpt)}
-.features{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
-.feat{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
-.ico-big{width:46px;height:46px;border-radius:12px;border:2px solid var(--ink);display:grid;place-items:center;background:var(--paper-sunk)}
-.ico-big svg{width:22px;height:22px}
-.works{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.chip{border:2px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;background:var(--paper-raised)}
-.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;border:1.5px solid var(--ink);vertical-align:-1px}
-.chip--soon{border-style:dashed;color:var(--ink-muted);font-weight:500}
-.turf{background:repeating-linear-gradient(90deg,var(--turf) 0 48px,var(--turf-stripe) 48px 96px);border-top:4px solid #fffdf8;box-shadow:0 -2px 0 var(--ink)}
+.card h3{font:700 20px/1.25 var(--font-sans);margin:0 0 8px}
+.card p{margin:0;font-size:16px;color:var(--ink-muted)}
+.features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.feat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.ico-big{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--paper-sunk);transition:transform .3s,background .3s}
+.ico-big svg{width:24px;height:24px}
+.feat:hover .ico-big{transform:rotate(-8deg) scale(1.06);background:var(--bulb-tint)}
+.feat:hover [data-icon=bell] svg{animation:ring .6s ease-in-out}
+@keyframes ring{20%{transform:rotate(16deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-3deg)}}
+.turf{background:repeating-linear-gradient(90deg,var(--turf) 0 56px,var(--turf-stripe) 56px 112px);background-size:112px 100%;animation:turf-run 6s linear infinite;border-top:6px solid #fffdf8}
+@keyframes turf-run{to{background-position-x:-112px}}
 .turf h2,.turf .sub{color:#fffdf8}
-.privacy{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
-.privacy ul{margin:0;padding:0;list-style:none;display:grid;gap:16px}
-.privacy li{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:17px}
-.tick{width:24px;height:24px;border-radius:50%;background:var(--turf);border:2px solid var(--ink);display:grid;place-items:center;color:#fffdf8;font-weight:800;font-size:13px}
-.end{text-align:center;padding:84px 0}
-.end h2{margin-bottom:24px}
-footer{border-top:2px solid var(--ink);padding:24px 0 40px;font-size:14px;color:var(--ink-muted)}
+.turf .sub{opacity:.85}
+.turf .card{border-color:transparent}
+.install{margin-bottom:40px}
+.privacy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+.privacy ul{margin:0;padding:0;list-style:none;display:grid;gap:20px}
+.privacy li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
+.tick{width:26px;height:26px;border-radius:50%;background:var(--turf);display:grid;place-items:center;color:#fffdf8;font-weight:800;font-size:13px;margin-top:1px}
+.end{text-align:center;padding-block:110px;border-top:1px solid var(--rule)}
+.end img{width:120px;height:120px;margin:0 auto 22px;display:block;animation:bob-big 3s ease-in-out infinite}
+@keyframes bob-big{50%{transform:translateY(-8px)}}
+.end h2{margin-bottom:28px}
+footer{border-top:1px solid var(--rule);padding-block:26px 40px;font-size:14px;color:var(--ink-muted)}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-@media (max-width:860px){
-  .hero,.privacy{grid-template-columns:1fr;gap:40px}
-  .steps,.install,.features{grid-template-columns:1fr}
-  .nav nav a:not(.cta){display:none}
-  .show .widget-wrap{transform:none}
+@media (max-width:900px){
+  .hero,.privacy{grid-template-columns:minmax(0,1fr);gap:72px}
+  .steps,.install,.features{grid-template-columns:minmax(0,1fr)}
+  .nav nav a:not(.btn-cta){display:none}
+  .pill__arrow{display:none}
 }
-@media (prefers-reduced-motion:reduce){.cta{transition:none}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
-<header class="top">
+<header class="top" id="top">
   <div class="awning" aria-hidden="true"></div>
-  <div class="nav">
-    <a class="brand" href="#">Derby</a>
-    <nav aria-label="Main"><a href="#how">How it works</a><a href="#install">Install</a><a href="#privacy">Privacy</a><a class="cta cta--sm" href="#" data-download>Download</a></nav>
+  <div class="wrap nav">
+    <a class="brand" href="#"><img src="icon-256.png" alt="">Derby</a>
+    <nav aria-label="Main"><a href="#how">How it works</a><a href="#features">Features</a><a href="#install">Install</a><a href="#privacy">Privacy</a><a class="btn-cta btn-cta--sm" href="#" data-download>Download</a></nav>
   </div>
 </header>
 
 <main>
   <div class="wrap hero">
     <div>
-      <span class="kicker">For Mac</span>
-      <h1>Every AI chat,<br>one <em>race</em>.</h1>
-      <p class="lead">Derby gives each chat you have going in Claude Code, Claude and ChatGPT its own lane. The horse runs while the AI works. A bell rings when it's your turn.</p>
-      <a class="cta" href="#" data-download><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download Derby for Mac</a>
-      <p class="fine">macOS 14 or later. Not on the App Store; see <a href="#install">Install</a> for the one extra click.</p>
+      <h1>Every AI chat,<br>one race.</h1>
+      <p class="lead">Derby puts each chat you have going in <b>Claude Code, Claude and ChatGPT</b> on its own lane. The horse runs while the AI works. A bell rings when it's your turn.</p>
+      <div class="row">
+        <a class="btn-cta" href="#" data-download><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Mac</a>
+        <a class="btn-ghost" href="#how">How it works</a>
+      </div>
+      <p class="fine">Free. macOS 14 or later.</p>
     </div>
-    <div class="show">
+    <div class="stage">
+      <span class="pill__arrow" aria-hidden="true">Derby lives here →</span>
+      <div class="pill" id="pill" aria-hidden="true"></div>
       <div id="race"></div>
-      <span class="show__tag">Illustration</span>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="try">
+        <button type="button" class="btn-ghost" id="send">Send a test message</button>
+        <small>Demo with made-up chats. Click a lane to open it.</small>
+      </div>
     </div>
+  </div>
+
+  <div class="wrap works" aria-label="Works with">
+    <span>Follows your chats in</span>
+    <span class="chip"><i style="background:var(--silk-claude)"></i>Claude Code</span>
+    <span class="chip"><i style="background:var(--silk-claude)"></i>Claude app</span>
+    <span class="chip"><i style="background:var(--silk-claude)"></i>claude.ai</span>
+    <span class="chip"><i style="background:var(--silk-chatgpt)"></i>chatgpt.com</span>
+    <span class="chip chip--soon">Grok app, in progress</span>
   </div>
 
   <section id="how">
     <div class="wrap">
       <h2>How it works</h2>
       <p class="sub">Derby lives in a small button on your screen. You keep chatting where you already do.</p>
+      <div class="track" aria-hidden="true"><span class="runner" id="runner"></span></div>
       <ol class="steps">
         <li class="card s1"><span class="num">1</span><h3>Send a message</h3><p>Any chat you send a message in gets its own lane. Nothing to set up per chat.</p></li>
         <li class="card"><span class="num">2</span><h3>Watch the race</h3><p>The horse runs while the AI works and shows its current step. Claude Code's checklist ticks off as it goes.</p></li>
@@ -110,7 +167,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     </div>
   </section>
 
-  <section>
+  <section id="features" style="background:var(--paper-raised);border-block:1px solid var(--rule)">
     <div class="wrap">
       <h2>Made for juggling</h2>
       <p class="sub">For when you have three chats going and lose track of which one is waiting on you.</p>
@@ -119,13 +176,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
         <div class="feat card"><span class="ico-big" data-icon="check"></span><div><h3>Allow or deny from Derby</h3><p>When Claude Code asks to run a command, answer from its lane. Derby shows the command, never your files.</p></div></div>
         <div class="feat card"><span class="ico-big" data-icon="ticket"></span><div><h3>A receipt when you're done</h3><p>End a chat to see how much was your writing and how much the AI's, plus a shorter prompt to try next time.</p></div></div>
         <div class="feat card"><span class="ico-big" data-icon="handoff"></span><div><h3>Handoffs that carry over</h3><p>Save where you left off to the project. Next time, Claude Code starts with it, or you copy it into a new chat.</p></div></div>
-      </div>
-      <div class="works" aria-label="Works with">
-        <span class="chip"><i style="background:var(--silk-claude)"></i>Claude Code</span>
-        <span class="chip"><i style="background:var(--silk-claude)"></i>Claude app</span>
-        <span class="chip"><i style="background:var(--silk-claude)"></i>claude.ai</span>
-        <span class="chip"><i style="background:var(--silk-chatgpt)"></i>chatgpt.com</span>
-        <span class="chip chip--soon"><i style="background:var(--silk-grok)"></i>Grok app, in progress</span>
       </div>
     </div>
   </section>
@@ -139,7 +189,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
         <li class="card"><span class="num">2</span><h3>Open it once</h3><p>macOS says it can't check the developer. Go to <b>System Settings › Privacy &amp; Security</b>, scroll down, and click <b>Open Anyway</b>. Only the first time.</p></li>
         <li class="card"><span class="num">3</span><h3>Pick what to follow</h3><p>Derby asks which chats to follow: Claude Code, the Claude app, and web chats through a small add-on for Chrome, Arc and other Chromium browsers.</p></li>
       </ol>
-      <a class="cta cta--light" href="#" data-download>Download Derby for Mac</a>
+      <a class="btn-cta btn-cta--light" href="#" data-download>Download for Mac</a>
     </div>
   </section>
 
@@ -149,7 +199,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <ul>
         <li><span class="tick">✓</span><span><b>Read-only.</b> Derby never types, clicks or sends anything in your chats.</span></li>
         <li><span class="tick">✓</span><span><b>On your Mac.</b> Your chats are read and kept on your own computer.</span></li>
-        <li><span class="tick">✓</span><span><b>Only when you ask.</b> Receipts and handoffs use the Claude API with your own key, and only after you press the button and agree.</span></li>
+        <li><span class="tick">✓</span><span><b>Only when you ask.</b> Handoffs and shorter prompts are written by your own Claude Code, or by the chat itself, and only after you press the button.</span></li>
         <li><span class="tick">✓</span><span><b>No made-up numbers.</b> Every number says where it came from: counted, estimated, or not available.</span></li>
       </ul>
     </div>
@@ -157,35 +207,92 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="end">
     <div class="wrap">
+      <img src="icon-256.png" alt="">
       <h2>And they're off.</h2>
-      <a class="cta" href="#" data-download>Download Derby for Mac</a>
+      <a class="btn-cta" href="#" data-download>Download Derby for Mac</a>
     </div>
   </section>
 </main>
 
 <footer><div class="wrap"><span>Derby for Mac</span><span>macOS 14 or later</span></div></footer>
 
-<script>
-  // The hero is an illustration of the app, drawn with Derby's own components.
-  document.getElementById("race").innerHTML = Derby.RaceStack({
-    races: [
-      { n: 1, service: "claude", task: "creative-tools", state: "working", elapsed: 40 },
-      { n: 2, service: "chatgpt", task: "Trip planning", state: "your_turn" },
-      { n: 3, service: "claude", task: "Essay draft", state: "working", elapsed: 12 }
-    ]
+<script type="module">
+import { unlockBell, ringBell } from "../extension/shared/bell.js";
+{
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SILK = { claude: "#ff7a63", chatgpt: "#9b93ff" };
+
+  // The hero race: made-up chats on a loop, drawn with Derby's own components. Each lane works for a while,
+  // reaches the finish (your turn, bell if sound is on), rests, then runs again.
+  const lanes = [
+    { n: 1, service: "claude", task: "creative-tools", work: 14, rest: 6, t: 9, prompt: "Add a settings screen with three switches", steps: ["Read the setup code", "Add the switches", "Run the tests"] },
+    { n: 2, service: "chatgpt", task: "Trip planning", work: 9, rest: 8, t: 11, prompt: "Plan two days in Lisbon on a budget", steps: [] },
+    { n: 3, service: "claude", task: "Essay draft", work: 18, rest: 5, t: 3, prompt: "Tighten the second paragraph", steps: [] },
+  ];
+  let sound = false, open = null, toastTimer;
+  const stateOf = (l) => (l.t < l.work ? "working" : "your_turn");
+  const toast = (msg) => { const el = $("toast"); el.textContent = msg; el.classList.add("is-on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("is-on"), 2600); };
+
+  function race(l, i) {
+    const st = stateOf(l);
+    const done = Math.min(l.steps.length, Math.floor((l.t / l.work) * l.steps.length));
+    return { n: i + 1, service: l.service, task: l.task, state: st, elapsed: st === "working" ? l.t * 3 : null, drift: reduce ? null : 1,
+      arrive: l.justArrived && !reduce, enter: l.entering && !reduce, prompt: l.prompt, cite: "#1",
+      steps: l.steps.map((t, k) => ({ t, done: st === "your_turn" || k < done })) };
+  }
+  function render() {
+    $("race").innerHTML = Derby.RaceStack({ races: lanes.map(race), open, muted: !sound });
+    $("pill").innerHTML = lanes.map((l) => `<i class="${stateOf(l) === "working" ? "work" : "turn"}" style="background:${SILK[l.service]}"></i>`).join("");
+    lanes.forEach((l) => { l.justArrived = false; l.entering = false; });
+  }
+  function tick() {
+    for (const l of lanes) {
+      const was = stateOf(l);
+      l.t += 1;
+      if (l.t >= l.work + l.rest) { if (l.once) { lanes.splice(lanes.indexOf(l), 1); if (open != null) open = null; continue; } l.t = 0; }
+      if (was === "working" && stateOf(l) === "your_turn") { l.justArrived = true; if (sound) ringBell(); if (l.once) toast("Your turn: " + l.task); }
+    }
+    render();
+  }
+
+  $("race").addEventListener("click", (e) => {
+    const bell = e.target.closest('button[aria-label^="Bell"]');
+    if (bell) { sound = !sound; if (sound) { unlockBell(); ringBell({ force: true }); } toast(sound ? "Bell on" : "Bell off"); render(); return; }
+    if (e.target.closest(".lawn__end")) { toast("In Derby, End prints this chat's receipt"); return; }
+    const hit = e.target.closest(".lawn__hit");
+    if (hit) { const i = +hit.dataset.idx; open = open === i ? null : i; render(); }
   });
-  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = Derby.icon(el.dataset.icon); });
+  document.addEventListener("click", (e) => { if (open != null && !e.target.closest("#race")) { open = null; render(); } });
+  $("send").addEventListener("click", () => {
+    if (!sound) { sound = true; unlockBell(); }
+    const mine = lanes.find((l) => l.once);
+    if (mine) { mine.t = 0; toast("Sent again"); render(); return; }
+    lanes.push({ service: "claude", task: "Your test chat", work: 6, rest: 10, t: 0, once: true, entering: true, prompt: "Write a haiku about a horse race", steps: [] });
+    toast("Sent. Watch your lane."); render();
+  });
+
+  render();
+  setInterval(tick, 1000);
+
+  // small touches
+  $("runner").innerHTML = Derby.Horse({ pose: reduce ? "still" : "gallop" });
+  document.querySelectorAll("[data-icon]").forEach((el) => { el.innerHTML = Derby.icon(el.dataset.icon); });
+  const top = $("top");
+  addEventListener("scroll", () => top.classList.toggle("is-scrolled", scrollY > 8), { passive: true });
+
   // Set once the release is online (with Cathy's OK). Until then the buttons say so.
   const DOWNLOAD_URL = "";
-  document.querySelectorAll("[data-download]").forEach(a => {
-    if (DOWNLOAD_URL) a.href = DOWNLOAD_URL;
-    else a.addEventListener("click", e => {
+  document.querySelectorAll("[data-download]").forEach((a) => {
+    if (DOWNLOAD_URL) { a.href = DOWNLOAD_URL; return; }
+    a.addEventListener("click", (e) => {
       e.preventDefault();
       if (a.dataset.was) return;
       a.dataset.was = a.innerHTML; a.textContent = "Not published yet";
       setTimeout(() => { a.innerHTML = a.dataset.was; delete a.dataset.was; }, 2200);
     });
   });
+}
 </script>
 </body>
 </html>
