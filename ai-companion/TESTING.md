@@ -300,7 +300,13 @@ Cathy: "This tool would be dumb if everything had to exist on one desktop." The 
   - So it's unclear whether the reply ended while away (and the tree didn't show it), or after return.
 - **Verdict so far: partly.** The flags keep some updates flowing where run 2 had none, but this run can't show that "done" is seen off-desktop.
 - **Next run:** a regular chat with a short reply (about 20 s). Leave the desktop as soon as it starts, stay away 2 min, and watch whether Stop goes away while still off-desktop.
-- **Grok Bot without flags, then with flags:** not run yet. Its window wasn't on the current desktop when the watch started.
+- **Claude app, run 4 (a regular chat):** not caught yet. During a reply, the window left the desktop for only about 1 s.
+
+**Grok Bot, Dec 4, without flags** (`ax-watch.swift 900 "Grok Bot"`, grabbed 20:39:16):
+- **On this desktop** (67 s): 884 notifications, with activity in 43 of those seconds. The node count grew 356 → 436.
+- **On another desktop** (79 samples over about 12 min, 20:41:57 → 20:54:16): **zero notifications**, and the node count stayed at 400. **Frozen, like the Claude app in run 2.**
+- No button with "stop" in its label showed on this desktop. Either no reply ran while it was here, or Grok labels it differently (to find with `grokwatch.swift`).
+- **Next:** relaunched at 20:55 with the three flags. They reached the main process, and a renderer shows `--disable-background-timer-throttling`. The same watch is waiting for its window.
 
 ## 3. Class test (Dec 5)
 
