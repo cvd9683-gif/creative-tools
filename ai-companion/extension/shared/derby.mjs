@@ -331,7 +331,7 @@
     return '<div class="lawn">' + svg + hits + card + '</div>';
   }
 
-  /** RaceCard({n, service, task, state, prompt, cite, steps:[{t, done}]}) — what the chat is doing right now. No tokens here: they come at the end, on the receipt. */
+  /** RaceCard({n, service, task, state, prompt, cite, cloud, steps:[{t, done}]}) — what the chat is doing right now. No tokens here: they come at the end, on the receipt. */
   function RaceCard(o) {
     var st = o.state || "idle", svc = SERVICE[o.service] || o.service;
     var head = '<div class="racecard__head"><span class="svc" data-service="' + esc(o.service) + '">' + esc(svc) + '</span><b>' + esc(o.task) + '</b>' + StateLabel({ state: st }) + '</div>';
@@ -345,12 +345,13 @@
     var lead = st === "your_turn" ? "Reply ready. It's your turn." : st === "idle" ? "Waiting for your next prompt." : "";
     var hint = st === "working" ? '<p class="racecard__hint">The further the horse, the longer it has been working. It can\'t tell how close the reply is to done.</p>' : "";
     return '<div class="racecard" id="' + esc(o.id || "") + '" role="region" aria-label="' + esc(o.task) + ' details">' + head +
-      '<div class="racecard__sec"><span class="racecard__label">' + (st === "working" ? "Working on" : "Your last prompt") + ' <span class="field__cite">' + esc(o.cite || "") + '</span></span><p class="racecard__prompt">“' + esc(o.prompt || "") + '”</p></div>' +
+      (o.cloud ? '<p class="racecard__note">A cloud session. Derby gets its state and step, never its text, so there\'s no prompt, handoff or receipt here.</p>'
+        : '<div class="racecard__sec"><span class="racecard__label">' + (st === "working" ? "Working on" : "Your last prompt") + ' <span class="field__cite">' + esc(o.cite || "") + '</span></span><p class="racecard__prompt">“' + esc(o.prompt || "") + '”</p></div>') +
       (o.lastTime ? '<div class="racecard__sec racecard__last"><span class="racecard__label">Last time in ' + esc(o.lastTime.project) + '</span><p class="racecard__note">' + (o.lastTime.nextStep ? "Next step: " + esc(o.lastTime.nextStep) : "A handoff is saved for this project.") + '</p></div>' : "") +
       (steps ? '<div class="racecard__sec"><span class="racecard__label">Steps</span><ol class="rsteps">' + steps + '</ol>' + (lead ? '<p class="racecard__lead">' + esc(lead) + '</p>' : "") + hint + '</div>' : (lead ? '<p class="racecard__lead">' + esc(lead) + '</p>' : "") + hint) +
-      '<div class="racecard__actions">' + Button({ label: "Open", icon: "open", variant: st === "your_turn" ? "primary" : "secondary" }) + Button({ label: "Handoff", icon: "handoff" }) +
+      (o.cloud ? "" : '<div class="racecard__actions">' + Button({ label: "Open", icon: "open", variant: st === "your_turn" ? "primary" : "secondary" }) + Button({ label: "Handoff", icon: "handoff" }) +
       (o.lastTime ? Button({ label: "Copy last handoff", icon: "copy", variant: "quiet" }) : "") +
-      Button({ label: "End + receipt", icon: "ticket", variant: "quiet" }) + '</div></div>';
+      Button({ label: "End + receipt", icon: "ticket", variant: "quiet" }) + '</div>') + '</div>';
   }
 
   /** One note for every receipt that's ready (Cathy, Dec 4): chats you ended while a receipt showed, and chats that

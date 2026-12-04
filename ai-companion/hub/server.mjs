@@ -69,7 +69,10 @@ function cloudSessions(list) {
     const title = String(c.name || "Cloud session") + " · cloud " + cloudNum.get(key);
     const state = c.state === "working" ? "working" : c.state === "your_turn" ? "done" : "idle";
     // the hook only reports after a message was sent, so a new cloud session joins the lawn at once
-    if (!session.s.lanes.some((l) => l.key === key)) { const l0 = session.updateChat(key, { service: "claude", title, userMessageCount: 0 }); if (l0) l0.surface = "cloud"; }
+    const fresh = !session.s.lanes.some((l) => l.key === key);
+    if (fresh) { const l0 = session.updateChat(key, { service: "claude", title, userMessageCount: 0 }); if (l0) l0.surface = "cloud"; }
+    // a session first seen while already waiting (hub just started, or it finished between polls) is your turn
+    if (fresh && state === "done") session.updateChat(key, { title, state: "working" });
     session.updateChat(key, { title, userMessageCount: c.prompts || 0, state, steps: c.step ? [c.step] : undefined, tabFocused: false });
   }
   for (const l of session.s.lanes.filter((l) => l.key?.startsWith("cloud:") && !ids.has(l.key))) session.end(l.id, { tabClosed: true });
