@@ -6,7 +6,7 @@
             getTranscript(lane) -> lane with turns, swaps(lane, transcript), handoff(lane, transcript), ringHere } */
 
 import Derby from "./derby.mjs";
-import { rowsOf, unreadableCount, toRace, receiptProps, swapProps, transcriptLines, transcriptForApi, charTotals, HANDOFF_FIELDS, handoffMarkdown, SERVICE_NAME, handoffRequest, swapRequest } from "./model.js";
+import { rowsOf, unreadableCount, toRace, receiptProps, swapProps, transcriptLines, transcriptForApi, charTotals, HANDOFF_FIELDS, handoffMarkdown, handoffDoc, handoffFileName, SERVICE_NAME, handoffRequest, swapRequest } from "./model.js";
 import { ringBell, unlockBell } from "./bell.js";
 
 const D = Derby;
@@ -220,7 +220,50 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
   }
 
   /* ---------- handoff editor (F7) ---------- */
+  /* Make a handoff (Cathy, Dec 4: "it should just create an md file … the whole point is context"). Saves a .md file
+     right away, copied from the chat, so the next AI can pick the work up. Nothing is sent anywhere, so there's no
+     consent step. The hub saves it to Downloads (with Claude Code's full transcript); elsewhere the browser downloads
+     it. "Write a summary with AI" is the older six-point note, kept as a second choice. */
   async function handoff(laneId) {
+    const lane = store.lane(laneId); if (!lane) return;
+    let r;
+    try {
+      if (host.handoffFile && !lane.demo) r = await host.handoffFile(lane);
+      else {
+        const full = (await host.getTranscript(lane)) || lane;
+        const text = handoffDoc(full), name = handoffFileName(full);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" })); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        r = { name, text, folder: "Downloads" };
+      }
+      if (!r || r.error) throw new Error(r && r.error);
+    } catch (e) { toast(e.message || "Derby couldn't save the handoff.", { kind: "error" }); return; }
+    const prevFocus = document.activeElement;
+    overlay.innerHTML = '<div class="scrim' + (innerWidth > 560 ? " scrim--center" : "") + '"><div class="sheet handoff" role="dialog" aria-modal="true" aria-labelledby="ho-t">' +
+      '<div class="handoff__head"><h2 id="ho-t">Handoff saved</h2><span class="svc" data-service="' + esc(lane.service) + '">' + esc(SERVICE_NAME[lane.service] || lane.service) + '</span></div>' +
+      (lane.demo ? '<p class="handoff__demo">' + D.ProvenanceTag({ kind: "na", text: "MADE-UP DATA" }) + ' A sample handoff for the made-up chat.</p>' : "") +
+      '<p class="body"><b>' + esc(r.name) + '</b> is in your ' + esc(r.folder || "Downloads") + ' folder. Give it to your next AI chat and say "pick up from this handoff".</p>' +
+      (r.project ? '<p class="small">Also kept as the last handoff for <b>' + esc(r.project) + '</b>.</p>' : "") +
+      '<pre class="ask__text handoff__file">' + esc(r.text) + '</pre>' +
+      '<div class="sheet__actions">' + D.Button({ label: "Write a summary with AI", variant: "quiet" }) + D.Button({ label: "Copy", icon: "copy" }) +
+      (r.path && host.reveal ? D.Button({ label: "Show in Finder", icon: "open" }) : "") + D.Button({ label: "Done", variant: "primary" }) + '</div></div></div>';
+    const close = () => { overlay.innerHTML = ""; document.removeEventListener("keydown", onKey, true); prevFocus && prevFocus.focus && prevFocus.focus(); };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    document.addEventListener("keydown", onKey, true);
+    for (const b of overlay.querySelectorAll(".sheet__actions button")) {
+      const t = b.textContent.trim();
+      if (t === "Done") { b.onclick = close; b.focus(); }
+      else if (t === "Copy") b.onclick = async () => { try { await navigator.clipboard.writeText(r.text); toast("Copied"); } catch (e) { toast("Copy isn't allowed here. The file is in " + (r.folder || "Downloads") + ".", { kind: "error" }); } };
+      else if (t === "Show in Finder") b.onclick = () => host.reveal(r.path);
+      // the next sheet replaces this one without an empty moment (the Mac app takes an empty overlay as "closed")
+      else if (t === "Write a summary with AI") b.onclick = () => { document.removeEventListener("keydown", onKey, true); aiHandoff(laneId); };
+    }
+  }
+
+  /* The six-point note, written by AI from the chat (consent first, since the text is sent). */
+  async function aiHandoff(laneId) {
     const lane = store.lane(laneId); if (!lane) return;
     if (!(await canWrite(lane))) return askTheChat(lane, "handoff");
     const full = await consent(lane, "handoff");

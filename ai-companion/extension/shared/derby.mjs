@@ -394,7 +394,9 @@
   }
 
   /** Receipt({service, task, date, prompts, replies, promptTokens, replyTokens, total, swaps[], state: "consent"|"loading"|"done", rating})
-      The calm receipt (Dec 3): one bar, one sentence, one prompt to try, Make a handoff. The numbers fold into Details. */
+      The calm receipt (Dec 3): one bar, one sentence, one prompt to try, Make a handoff. The numbers fold into Details.
+      The Mac app shows only this receipt at the bottom of its list (Dec 4): it finds `.widget-wrap > .receipt` and the
+      "Make a handoff" and "Done" labels. Renaming any of them breaks the Mac receipt; change desktop/ with it. */
   function Receipt(o) {
     var svc = esc(SERVICE[o.service] || o.service);
     var pt = o.promptTokensN || 0, rt = o.replyTokensN || 0, seen = pt + rt > 0;

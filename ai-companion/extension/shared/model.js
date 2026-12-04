@@ -167,6 +167,60 @@ export function handoffMarkdown(h, lane) {
   return lines.join("\n").trim() + "\n";
 }
 
+/* The handoff file (Cathy, Dec 4: "the whole point is context"). Make a handoff saves this as a .md file right away,
+   so the next AI can pick the work up. It's copied from the chat, not summarized: the goal is the first prompt, the
+   rest is the prompts, the replies, what the AI did (when Derby saw it) and the checklist. Nothing is made up; a part
+   Derby didn't see says so. turns: [{prompt, reply, did?: ["Edited a.js", …]}]. files: {changed: [], read: []}. */
+export function handoffDoc(lane, { turns = lane?.turns || [], files = null, now = Date.now() } = {}) {
+  const svc = SERVICE_NAME[lane?.service] || "AI";
+  const ai = lane?.service === "codex" ? "Codex" : svc;
+  const where = lane?.surface === "terminal" ? (lane.service === "codex" ? "a Codex session" : "a Claude Code chat") : lane?.surface === "app" ? "the " + svc + " app" : lane?.surface === "cloud" ? "a cloud Claude Code session" : "a " + svc + " chat";
+  const when = new Date(now).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const block = (t) => String(t || "").trim();
+  const quote = (t) => block(t).split("\n").map((x) => "> " + x).join("\n");
+  const todos = Array.isArray(lane?.todos) ? lane.todos : [];
+  const open = todos.filter((t) => t.status !== "completed");
+  const said = turns.filter((t) => block(t.prompt) || block(t.reply));
+  const lastReply = [...said].reverse().find((t) => block(t.reply));
+  const changed = files?.changed || [], read = files?.read || [];
+  const L = ["# Handoff: " + (lane?.task || "chat"), ""];
+  L.push("From " + where + (lane?.cwd ? " in `" + lane.cwd + "`" : "") + (lane?.chatUrl ? " (" + lane.chatUrl + ")" : "") + ", " + when + ". Made by Derby. The prompts and replies below are copied from the chat, not summarized.", "");
+  L.push("## For the next AI", "This is the record of an earlier chat. Read it all before you start. Pick up from \"Where it stopped\". Don't redo what's already done unless asked.", "");
+  L.push("## Goal", said.length && block(said[0].prompt) ? quote(said[0].prompt) + "\n\n_The first message in the chat._" : "_Derby didn't see a message in this chat._", "");
+  L.push("## Where it stopped");
+  L.push("- " + (lane?.state === "working" ? ai + " was still working." : lane?.endedAt ? "The chat was ended." : ai + " had finished and was waiting for the next message."));
+  if (open.length) L.push("- Still open on the checklist: " + open.map((t) => t.content).join("; ") + ".");
+  if (lastReply) L.push("", "Last reply from " + ai + ":", "", quote(lastReply.reply));
+  else L.push("- Derby didn't see " + ai + "'s replies in this chat.");
+  L.push("");
+  if (todos.length) L.push("## Checklist", ...todos.map((t) => "- [" + (t.status === "completed" ? "x" : " ") + "] " + t.content), "");
+  if (changed.length) L.push("## Files changed", ...changed.map((f) => "- `" + f + "`"), "");
+  if (read.length) L.push("## Files read", ...read.map((f) => "- `" + f + "`"), "");
+  L.push("## The conversation", "");
+  if (!said.length) L.push("_Derby didn't see any messages in this chat._", "");
+  said.forEach((t, i) => {
+    if (block(t.prompt)) L.push("### You #" + (i + 1), "", block(t.prompt), "");
+    if (Array.isArray(t.did) && t.did.length) L.push("_What " + ai + " did:_", ...t.did.map((d) => "- " + d), "");
+    if (block(t.reply)) L.push("### " + ai + " #" + (i + 1), "", block(t.reply), "");
+  });
+  return L.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+
+/** A file name for the handoff: "pull-the-latest-handoff-2026-12-04.md". */
+export function handoffFileName(lane, now = Date.now()) {
+  const slug = String(lane?.task || "chat").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "chat";
+  const d = new Date(now), pad = (n) => String(n).padStart(2, "0");
+  return slug + "-handoff-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".md";
+}
+
+/** The six-point fields for a project's "last handoff", taken from the same record (no guessing). */
+export function handoffFieldsFrom(lane, { turns = lane?.turns || [], files = null } = {}) {
+  const said = turns.filter((t) => String(t.prompt || "").trim());
+  const open = (Array.isArray(lane?.todos) ? lane.todos : []).filter((t) => t.status !== "completed");
+  const last = [...turns].reverse().find((t) => String(t.reply || "").trim());
+  return { goal: said.length ? said[0].prompt.trim() : "", standing: last ? last.reply.trim().slice(0, 1500) : "", links: (files?.changed || []).slice(0, 30), changed: "", failed: "", nextStep: open.length ? open[0].content : "" };
+}
+
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 /* Which chats get a row (Cathy, Nov 30): only chats you've sent a message in this session, and only ones Derby can
