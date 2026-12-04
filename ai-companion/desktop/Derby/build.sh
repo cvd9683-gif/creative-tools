@@ -7,9 +7,23 @@ APP="${DERBY_OUT:-$HERE/build}/Derby.app"   # DERBY_OUT=/some/dir builds a test 
 
 cd "$HERE"
 swift build -c release
+
+ICON_SOURCE="$ROOT/design/icon/derby-icon-1024.png"
+ICON_TMP="$(mktemp -d "${TMPDIR:-/tmp}/derby-icon.XXXXXXXX")"
+trap 'rm -rf "$ICON_TMP"' EXIT
+ICONSET="$ICON_TMP/Derby.iconset"
+mkdir "$ICONSET"
+for size in 16 32 128 256 512; do
+  sips -z "$size" "$size" "$ICON_SOURCE" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+  pixels=$((size * 2))
+  sips -z "$pixels" "$pixels" "$ICON_SOURCE" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$ICON_TMP/Derby.icns"
+
 rm -rf "$APP"
 mkdir -p "$(dirname "$APP")"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/fonts"
+cp "$ICON_TMP/Derby.icns" "$APP/Contents/Resources/Derby.icns"
 cp "$(swift build -c release --show-bin-path)/Derby" "$APP/Contents/MacOS/Derby"
 cp "$ROOT"/design/fonts/BigShoulders-Variable.woff2 "$ROOT"/design/fonts/AtkinsonHyperlegibleNext-Variable.woff2 "$APP/Contents/Resources/fonts/"
 
@@ -33,6 +47,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>Derby</string>
   <key>CFBundleIdentifier</key><string>${DERBY_BUNDLE_ID:-app.derby.mac}</string>
   <key>CFBundleExecutable</key><string>Derby</string>
+  <key>CFBundleIconFile</key><string>Derby</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1</string>
   <key>CFBundleVersion</key><string>1</string>
