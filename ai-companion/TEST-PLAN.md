@@ -211,6 +211,7 @@ Every bug found so far, so you can see each one is really gone. Some overlap wit
 | 14.16 | A closed Terminal's receipt was held with no sign | Same as 2.5 | The receipts-ready note shows, with Print |
 | 14.29 | Two notes at once, and End session ended every running chat | Have one chat you ended and one that closed by itself | One note, "2 receipts ready". Print leaves running chats alone |
 | 14.30 | A receipt left open behind a closed window blocked Print | Same as 8.9 | Print works |
+| 14.31 | build.sh said "Derby didn't quit" (Dec 4: its check also matched the iPhone Derby in the Simulator) | Open a receipt sheet, then run build.sh | Derby quits and the new build opens. The receipt is back in the "receipts ready" note |
 | 14.32 | A chat that came back (porty) still showed as a receipt ready, and old receipts piled up | End a Grok bot's row, then send it a message again. Then press **Clear** on the note | The bot leaves the note while it runs again. Clear empties the note without printing |
 | 14.17 | An old receipt from a past day (Nov 25) showed | Same as 10.2 | Nothing from earlier days prints |
 | 14.18 | "No estimate" showed next to an Estimate tag | Same as 8.3 | The tag and "No estimate" never show together |

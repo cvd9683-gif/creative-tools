@@ -156,6 +156,18 @@ final class Hub: ObservableObject {
         URLSession.shared.dataTask(with: req).resume()
     }
 
+    /// Same as act, but waits (up to 1 s) for the hub to take it: for quitting, when the app won't be around later.
+    func actNow(_ action: String, _ args: [Any]) {
+        var req = URLRequest(url: Self.base.appendingPathComponent("api/do"))
+        req.httpMethod = "POST"
+        req.timeoutInterval = 1
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["action": action, "args": args])
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: req) { _, _, _ in done.signal() }.resume()
+        _ = done.wait(timeout: .now() + 1)
+    }
+
     func end(_ lane: Lane) { act("end", [lane.id]) }
 
     // MARK: projects (hub/projects.mjs)
