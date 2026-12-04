@@ -13,6 +13,8 @@ struct RiderView: View {
     let working: Bool
     var phase: Double = 0          // seconds, so lanes don't gallop in step
     var reduceMotion = false
+    /// the speed streaks behind the horse (lanes); the pill keeps its own rim streaks instead
+    var streaks = true
     static let frameTime = 0.1, stride = 0.4
     /// lift through the stride, in the sprite's 120 × 80 units (web `@keyframes lbob`): up 6 at 35%, up 4 at 60%
     static func lift(_ f: Double) -> CGFloat {
@@ -43,7 +45,7 @@ struct RiderView: View {
 
     private func content(_ k: CGFloat, name: String, lift: CGFloat, dash: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            if working {
+            if working && streaks {
                 // the web's streaks (derby.js): M-6 30h-34 M-2 44h-46 M-8 56h-28 in the horse's 120 × 80 units,
                 // white 55%, 3 wide, round caps, dashed 18 8, moving 26 units every 0.6 s
                 Canvas { ctx, _ in

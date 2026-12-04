@@ -33,6 +33,11 @@ final class LauncherModel: ObservableObject {
         return picked.map { rows[$0] }
     }
     var waiting: Int { seen.filter(\.isYourTurn).count }
+    /// The pill's rider: the chat that most recently started working (galloping while it or anything works, standing in
+    /// its your-turn pose when nothing does). nil before any chat has worked: Claude's pose, dimmed.
+    var pillRider: Lane? {
+        (working.isEmpty ? rows : working).filter { $0.replyStartedAt != nil }.max { $0.replyStartedAt! < $1.replyStartedAt! }
+    }
     var ready: [String] { hub.ready }
     var unreadable: Int { hub.lanes.filter(\.isUnreadable).count }
 
@@ -114,10 +119,14 @@ struct LauncherButton: View {
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: model.reduceMotion || model.running == 0)) { ctx in
                 RimRace(lanes: shown, isAway: model.isAway, now: ctx.date, reduceMotion: model.reduceMotion)
             }
-            // Derby's horse in the middle, Claude-red silks: gallops while any chat works (design/pill option E)
-            HorseView(silk: Color(hex: 0xE2412D), galloping: model.running > 0, reduceMotion: model.reduceMotion)
+            // Derby's rider in the middle (design/riders): the newest working chat's silks, galloping with gallop D while
+            // anything works; that chat's your-turn pose when nothing does; Claude's, dimmed, before any chat
+            let rider = model.pillRider
+            RiderView(service: rider?.service ?? "claude", working: model.running > 0,
+                      reduceMotion: model.reduceMotion, streaks: false)
                 .frame(width: 37, height: 25)
                 .offset(y: -2)
+                .opacity(rider == nil ? 0.5 : 1)
             if model.rows.count > shown.count {
                 Text("+\(model.rows.count - shown.count)")
                     .font(Fonts.label(9).weight(.bold))
