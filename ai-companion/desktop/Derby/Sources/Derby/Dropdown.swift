@@ -17,6 +17,7 @@ final class DropdownModel: ObservableObject {
     var onOpen: ((Lane) -> Void)?
     var onHandoff: ((Lane) -> Void)?
     var onPrint: (() -> Void)?
+    var onClearReady: (() -> Void)?
     var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
     var onAssign: ((Lane, String?, String?) -> Void)?   // project id, or a new project's name
     init(launcher: LauncherModel) { self.launcher = launcher }
@@ -78,7 +79,7 @@ struct DropdownView: View {
             Awning()
             if model.sheet == nil {
                 RelaunchBar(relaunch: launcher.relaunch)
-                if !launcher.ready.isEmpty { ReadyNote(names: launcher.ready) { model.onPrint?() } }
+                if !launcher.ready.isEmpty { ReadyNote(names: launcher.ready, print: { model.onPrint?() }, clear: { model.onClearReady?() }) }
             }
             if model.sheet != nil {
                 Button { model.sheet = nil } label: {
@@ -535,6 +536,8 @@ private struct IconButton: View {
 private struct ReadyNote: View {
     let names: [String]
     let print: () -> Void
+    /// Empties the list without printing (the chats stay ended, for handoffs).
+    let clear: () -> Void
 
     static func list(_ names: [String]) -> String {
         var count: [String: Int] = [:], order: [String] = []
@@ -557,6 +560,7 @@ private struct ReadyNote: View {
             }
             Spacer(minLength: 0)
             Button("Print", action: print).buttonStyle(Outline())
+            Button("Clear", action: clear).buttonStyle(CarnQuiet())
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .accessibilityElement(children: .combine)

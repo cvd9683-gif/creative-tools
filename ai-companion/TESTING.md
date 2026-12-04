@@ -358,6 +358,14 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - **The sidebar reader itself is fine:** at 22:07, with Grok Bot on this desktop, it saw 31 sidebar buttons, one of them `<bot>, Working`.
 - Also, the Mac bulb is now F5C400, the identity bulb, to match the hub's night mode (cloud b548cbc).
 
+## 2ab. Clear on the receipts-ready note (hub 2eb8982)
+
+- **Clear** sits after Print as a quiet text button and sends `hub.act("clearReady")`. The ready list empties without printing; the chats stay in `ended`, for handoffs.
+- **Checked Dec 4** on test hub 47898: 3 ready (2 closed creative-tools chats + porty ended, with a receipt put back). The note read "3 receipts ready · porty, creative-tools (2)" (`design/riders/mac-ready-note.png`).
+  - porty worked again under the same key: waiting 1 → 0, and the note count dropped with nothing new in the Mac app.
+  - `DERBY_FORCE=dropdown-clear` pressed Clear: held 0, waiting 0, ended 3.
+- Note for tests: a test copy's Grok reader reads the real Grok Bot window and posts to the test hub, so real bot names (`grok-app:…`) show up there next to the made-up ones.
+
 ## 2aa. One "receipts ready" note with Print (Cathy, Dec 4; hub 7d3748d)
 
 - **The note:** `ClosedNote` and End session are gone from the dropdown. In their place is one note, "Receipt ready" or "N receipts ready", counting waiting + held.

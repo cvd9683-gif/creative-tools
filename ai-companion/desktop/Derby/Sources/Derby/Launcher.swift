@@ -308,6 +308,7 @@ final class LauncherController {
                 if self.forced == "dropdown-hover" { self.dropdown.hovered = self.model.rows.first(where: \.isWorking)?.id }
                 if self.forced == "dropdown-receipt" { self.dropdown.sheet = .receipt }
                 if self.forced == "dropdown-print" { self.dropdown.onPrint?() }
+                if self.forced == "dropdown-clear" { self.dropdown.onClearReady?() }
                 if let f = self.forced, f.hasPrefix("dropdown-open-"), let i = Int(f.dropFirst("dropdown-open-".count)),
                    i < self.model.rows.count { self.dropdown.expanded = self.model.rows[i].id }
                 self.showDropdown(takeKeyboard: self.forced == "dropdown-print")
@@ -505,6 +506,7 @@ final class LauncherController {
         // End session: every closed chat's receipt prints, one after another, in the same sheet
         // Print: every ready receipt, one after another, in the same sheet. Ends nothing.
         dropdown.onPrint = { [weak self] in hub.act("print", []); self?.dropdown.sheet = .receipt }
+        dropdown.onClearReady = { hub.act("clearReady", []) }
         dropdown.$sheet.sink { [weak self] kind in
             guard let self else { return }
             // The receipt sheet closed some way other than Done (Back, clicked away, Esc, a permission prompt): if the
