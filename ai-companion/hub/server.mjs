@@ -21,6 +21,10 @@ import { Session, emptyState } from "../extension/shared/session.js";
 import { createProjects } from "./projects.mjs";
 import { createPhoneLink } from "./relay.mjs";
 import { createCodexWatcher } from "./codex.mjs";
+import { readTranscript } from "./transcript.mjs";
+import { handoffDoc, handoffFileName, handoffFieldsFrom } from "../extension/shared/model.js";
+import { execFile } from "node:child_process";
+const madeFiles = new Set(); // handoff files saved this run: the only ones Show in Finder opens
 
 const PORT = Number(process.env.DERBY_PORT) || 47800;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -162,6 +166,8 @@ function claudeCode(p) {
     lane.namedFromPrompt = fromPrompt; // the phone never gets these names (hub/relay.mjs)
     if (typeof p.derby_tty === "string" && /^\/dev\/ttys?\d+$/.test(p.derby_tty)) lane.tty = p.derby_tty;
     if (typeof p.derby_term === "string" && p.derby_term) lane.term = p.derby_term.slice(0, 40);
+    // Claude Code's own transcript on this Mac, read only when you make a handoff file (hub/transcript.mjs)
+    if (typeof p.transcript_path === "string" && p.transcript_path.endsWith(".jsonl")) lane.transcriptPath = p.transcript_path;
     return lane;
   };
   const totals = (turns) => ({ promptChars: turns.reduce((n, t) => n + t.prompt.length, 0), replyChars: turns.reduce((n, t) => n + t.reply.length, 0) });
@@ -455,6 +461,31 @@ const server = http.createServer(async (req, res) => {
         if (!out) return json(res, 400, { error: "unknown project action, or no such chat or project" });
         broadcast();
         return json(res, 200, { ok: true, result: out, projects: projects.list(), settings: projects.settings });
+      }
+      // Make a handoff (Cathy, Dec 4): a .md file in Downloads right away, copied from the chat, nothing sent anywhere.
+      // It's also kept as the project's last handoff, so the next chat there can start with it.
+      if (url.pathname === "/api/handoff-file") {
+        const l = session.lane(b.laneId);
+        if (!l) return json(res, 404, { error: "no such chat" });
+        const t = l.transcriptPath ? readTranscript(l.transcriptPath, l.cwd) : null;
+        const turns = t && t.turns.length ? t.turns : l.turns || [], files = t ? t.files : null;
+        const text = handoffDoc(l, { turns, files });
+        const dir = process.env.DERBY_DOWNLOADS || path.join(os.homedir(), "Downloads");
+        const base = handoffFileName(l);
+        let file = path.join(dir, base);
+        for (let n = 2; fs.existsSync(file) && n < 100; n++) file = path.join(dir, base.replace(/\.md$/, "-" + n + ".md"));
+        try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, text); }
+        catch (e) { return json(res, 500, { error: "Couldn't save to " + dir + ": " + e.message }); }
+        madeFiles.add(file);
+        const p = projects.of(l.key || l.id);
+        if (p) projects.saveHandoff(p.id, { fields: handoffFieldsFrom(l, { turns, files }), markdown: text, task: l.task, service: l.service, chatUrl: l.chatUrl });
+        broadcast();
+        return json(res, 200, { ok: true, path: file, name: path.basename(file), folder: dir === path.join(os.homedir(), "Downloads") ? "Downloads" : dir, text, project: p ? p.name : null });
+      }
+      if (url.pathname === "/api/reveal") {
+        if (!madeFiles.has(b.path)) return json(res, 400, { error: "only a handoff file Derby just saved" });
+        if (process.platform === "darwin") execFile("open", ["-R", b.path], () => {});
+        return json(res, 200, { ok: true });
       }
       if (url.pathname === "/api/claude-code-context") {
         if (origin) return json(res, 403, { error: "hooks only" });

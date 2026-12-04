@@ -62,3 +62,38 @@ test("hub: Claude Code's TaskCreate / TaskUpdate fill the checklist, and steps n
     assert.deepEqual((await lane()).todos.map((t) => [t.content, t.status]), [["List the files", "completed"], ["Count them", "in_progress"], ["Tell the count", "pending"]]);
   } finally { h.kill(); }
 });
+
+test("hub: Make a handoff saves a .md file copied from Claude Code's transcript, and keeps it for the project", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hofile-"));
+  const PORT = 47875, cwd = "/Users/c/proj";
+  const tr = path.join(dir, "t.jsonl");
+  fs.writeFileSync(tr, [
+    { type: "user", message: { role: "user", content: "Fix the login bug" } },
+    { type: "assistant", message: { content: [{ type: "text", text: "Looking at auth.js." }, { type: "tool_use", name: "Edit", input: { file_path: cwd + "/auth.js" } }, { type: "tool_use", name: "Bash", input: { command: "npm test", description: "Run the tests" } }] } },
+    { type: "user", message: { content: [{ type: "tool_result", content: "ok" }] } },
+    { type: "assistant", message: { content: [{ type: "text", text: "Fixed: the token expired early." }] } },
+    { type: "user", isMeta: true, message: { content: "<system-reminder>x</system-reminder>" } },
+  ].map((x) => JSON.stringify(x)).join("\n") + "\n");
+  const downloads = path.join(dir, "Downloads");
+  const h = spawn("node", ["hub/server.mjs"], { env: { ...process.env, DERBY_PORT: String(PORT), DERBY_STATE: path.join(dir, "s.json"), CODEX_HOME: dir, DERBY_DOWNLOADS: downloads }, stdio: "ignore" });
+  const api = (p, b) => fetch(`http://127.0.0.1:${PORT}${p}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
+  const state = async () => (await (await fetch(`http://127.0.0.1:${PORT}/api/state`)).json()).state;
+  try {
+    for (let i = 0; i < 40; i++) { try { await state(); break; } catch { await new Promise((r) => setTimeout(r, 150)); } }
+    await api("/api/claude-code", { hook_event_name: "UserPromptSubmit", session_id: "h1", cwd, prompt: "Fix the login bug", transcript_path: tr });
+    await api("/api/claude-code", { hook_event_name: "Stop", session_id: "h1", cwd, transcript_path: tr });
+    const lane = (await state()).lanes[0];
+    const r = await api("/api/handoff-file", { laneId: lane.id });
+    assert.match(r.name, /^fix-the-login-bug-handoff-\d{4}-\d{2}-\d{2}\.md$/);
+    const text = fs.readFileSync(path.join(downloads, r.name), "utf8");
+    assert.match(text, /## Goal\n> Fix the login bug/);
+    assert.match(text, /Fixed: the token expired early\./);
+    assert.match(text, /## Files changed\n- `auth\.js`/);
+    assert.match(text, /- Ran: Run the tests/);
+    assert.doesNotMatch(text, /system-reminder/);
+    assert.equal(r.project, "proj");
+    const again = await api("/api/handoff-file", { laneId: lane.id });
+    assert.notEqual(again.name, r.name, "a second handoff the same day doesn't overwrite the first");
+    assert.equal((await api("/api/reveal", { path: "/etc/passwd" })).error, "only a handoff file Derby just saved");
+  } finally { h.kill(); }
+});

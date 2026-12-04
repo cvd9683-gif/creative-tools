@@ -97,6 +97,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 - **Dec 4: the "Reopen the Claude app" line asks at most once a day.** Later lasts until 4 am, even if Derby restarts.
 
+- **Dec 4: Make a handoff saves a .md file right away** (Cathy: "it should just create an md file … the whole point is context"). No send screen: nothing leaves the Mac. The file is copied from the chat, not summarized: the first message as the goal, where it stopped, the checklist, files changed, and every prompt and reply (Claude Code chats from their own transcript on the Mac). It goes to Downloads and is kept as the project's last handoff. The AI-written six-point note stays as a second choice ("Write a summary with AI").
+
 ## Still to confirm with Cathy
 
 - **Your-turn dot:** fully yellow, or its silk color with a yellow glow.
