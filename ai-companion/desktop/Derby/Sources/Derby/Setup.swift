@@ -74,7 +74,10 @@ final class SetupModel: ObservableObject {
     static var home: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()) }
     static func hooksInstalled() -> Bool {
         let f = home.appendingPathComponent(".claude/settings.json")
-        return ((try? String(contentsOf: f, encoding: .utf8)) ?? "").contains("claude-code-hook.mjs")
+        // both: an install from before Allow / Deny has only the tracking hook, so rows never offered Allow / Deny
+        // (TEST-PLAN 4.1 failed Dec 4). Then Claude Code shows as off here, and turning it on adds the missing one.
+        let text = (try? String(contentsOf: f, encoding: .utf8)) ?? ""
+        return text.contains("claude-code-hook.mjs") && text.contains("claude-code-permission.mjs")
     }
 }
 
