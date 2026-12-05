@@ -296,7 +296,11 @@ final class LauncherController {
             if !hub.muted { bell.ring() }
         }
         // the hub restarted: reload an open receipt or handoff
-        hub.onConnect = { [weak self] in if let self, let k = self.dropdown.sheet ?? (hub.receiptOpen ? .receipt : nil) { self.dropdown.web.load(k) } }
+        hub.onConnect = { [weak self] in
+            guard let self else { return }
+            if self.dropdown.receiptWeb.shown != nil { self.dropdown.receiptWeb.load(.receipt) }
+            if let k = self.dropdown.sheet { self.dropdown.handoffWeb.load(k) }
+        }
         hub.objectWillChange.sink { [weak self] in
             self?.model.objectWillChange.send()
             DispatchQueue.main.async { self?.placeDropdown(); self?.afterChange() }   // after the change lands
@@ -516,15 +520,16 @@ final class LauncherController {
         dropdown.onPrint = { hub.act("print", []) }
         dropdown.onClearReady = { hub.act("clearReady", []) }
         // the list again, with the receipt back in its slot if one was showing (the sheet publisher reloads it)
-        dropdown.web.onHandoffClosed = { [weak self] in self?.dropdown.sheet = nil }
-        dropdown.web.onMakeHandoff = { [weak self] in if let id = hub.receiptLane { self?.dropdown.sheet = .handoff(id) } }
-        // The one web view shows the handoff sheet if one is open, else the hub's open receipt under the rows.
-        Publishers.CombineLatest(dropdown.$sheet, hub.$receiptOpen).sink { [weak self] sheet, receipt in
-            guard let self else { return }
-            if let k = sheet ?? (receipt ? .receipt : nil) { self.dropdown.web.show(k) } else { self.dropdown.web.forget() }
-            DispatchQueue.main.async { self.placeDropdown() }
-        }.store(in: &bag)
-        dropdown.web.$height.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
+        dropdown.handoffWeb.onHandoffClosed = { [weak self] in self?.dropdown.sheet = nil }
+        dropdown.receiptWeb.onMakeHandoff = { [weak self] in if let id = hub.receiptLane { self?.dropdown.sheet = .handoff(id) } }
+        // The receipt's page loads the first time a receipt opens and then stays loaded: the next receipt prints in it
+        // live, and a handoff opening and closing over it doesn't reload it or replay the print.
+        hub.$receiptOpen.sink { [weak self] open in if open { self?.dropdown.receiptWeb.show(.receipt) } }.store(in: &bag)
+        for p in [dropdown.$shownSheet.map { _ in () }.eraseToAnyPublisher(), hub.$receiptOpen.map { _ in () }.eraseToAnyPublisher(),
+                  dropdown.receiptWeb.$height.map { _ in () }.eraseToAnyPublisher(), dropdown.receiptWeb.$ready.map { _ in () }.eraseToAnyPublisher(),
+                  dropdown.handoffWeb.$height.map { _ in () }.eraseToAnyPublisher()] {
+            p.sink { [weak self] in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)
+        }
         dropdown.onAnswer = { lane, decision in hub.answer(lane, decision) }
         dropdown.onAssign = { lane, id, name in hub.assign(lane, projectId: id, name: name) }
         dropdown.$expanded.sink { [weak self] _ in DispatchQueue.main.async { self?.placeDropdown() } }.store(in: &bag)

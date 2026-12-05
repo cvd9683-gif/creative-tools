@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 import WebKit
 
-/// The hub page (`/?mac=1`) inside the dropdown. Two uses of the one web view:
+/// The hub page (`/?mac=1`) inside the dropdown. Two uses, each with its own web view (DropdownModel), so going back
+/// from a handoff doesn't reload the receipt or replay its print (Cathy, Dec 4 5:57 PM recording):
 /// - the receipt, printed at the bottom of the main list under the rows (`&receipt=1`: everything but the receipt is
 ///   hidden by a style the Mac app adds, so hub/page stays as it is; Cathy, Dec 4)
 /// - the handoff editor, as a sheet (`&handoff=<lane id>`), from a row's Handoff or the receipt's Make a handoff.
@@ -10,6 +11,11 @@ import WebKit
 final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     enum Kind: Equatable { case receipt, handoff(String) }
     @Published private(set) var height: CGFloat = 420
+    /// The page has drawn and sent its first height since the last load (hub/page/hub.js keeps a ?mac=1 page hidden
+    /// and quiet until then). Until it's true the dropdown keeps showing what it showed before: no empty frame.
+    @Published private(set) var ready = false
+    /// The load not yet committed: a height from the old page in that moment mustn't count as the new one's.
+    private var pending: ObjectIdentifier?
     let web: WKWebView
     private var wanted: URL?
     private(set) var shown: Kind?
@@ -63,7 +69,13 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         // ?handoff=<lane id> opens the page straight into that chat's handoff editor (hub/page/hub.js)
         if case .handoff(let id) = kind { c.queryItems?.append(URLQueryItem(name: "handoff", value: id)) }
         wanted = c.url(relativeTo: Hub.base)
-        if let u = wanted { web.load(URLRequest(url: u)) }
+        ready = false
+        if let u = wanted { pending = web.load(URLRequest(url: u)).map(ObjectIdentifier.init) }
+    }
+
+    nonisolated func webView(_ w: WKWebView, didCommit nav: WKNavigation!) {
+        let id = nav.map(ObjectIdentifier.init)
+        MainActor.assumeIsolated { if id == pending { pending = nil } }
     }
 
     // The hub may still be starting (or restarting): try again shortly.
@@ -72,7 +84,7 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
     nonisolated private func retry() {
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
-            if let self, let u = self.wanted { self.web.load(URLRequest(url: u)) }
+            if let self, let u = self.wanted { self.pending = self.web.load(URLRequest(url: u)).map(ObjectIdentifier.init) }
         }
     }
 
@@ -84,8 +96,9 @@ final class WebSheet: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
                 if case .handoff = shown { onHandoffClosed?() }
                 return
             }
-            if let body = message.body as? [String: Any], let h = body["height"] as? Double, h > 0, abs(CGFloat(h) - height) > 0.5 {
-                height = CGFloat(h)
+            if let body = message.body as? [String: Any], let h = body["height"] as? Double, h > 0, pending == nil {
+                if abs(CGFloat(h) - height) > 0.5 { height = CGFloat(h) }
+                if !ready { ready = true }   // after the height, so the swap already has the right size
             }
         }
     }

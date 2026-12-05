@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// What the pill opens on click: the lanes themselves (handoff 6.3c), in the carnival look as one stepped lawn
@@ -9,9 +10,14 @@ import SwiftUI
 final class DropdownModel: ObservableObject {
     @Published var expanded: String?
     @Published var hovered: String?
-    /// End or Handoff: the receipt or handoff editor shows as a sheet in this same window.
+    /// Handoff (a row's, or the receipt's Make a handoff): the handoff editor shows as a sheet in this same window.
+    /// `sheet` is what was asked for; `shownSheet` is what's on screen. The swap waits for the new page to draw, so
+    /// the list (or receipt) stays put meanwhile instead of blinking to an empty "< Lanes" frame (Dec 4).
     @Published var sheet: WebSheet.Kind?
-    let web = WebSheet()
+    @Published private(set) var shownSheet: WebSheet.Kind?
+    /// Separate web views: the receipt stays loaded under the rows while a handoff opens and closes.
+    let receiptWeb = WebSheet(), handoffWeb = WebSheet()
+    private var bag: [AnyCancellable] = []
     let launcher: LauncherModel
     var onEnd: ((Lane) -> Void)?
     var onOpen: ((Lane) -> Void)?
@@ -20,7 +26,17 @@ final class DropdownModel: ObservableObject {
     var onClearReady: (() -> Void)?
     var onAnswer: ((Lane, String) -> Void)?   // "allow" | "deny" | "terminal"
     var onAssign: ((Lane, String?, String?) -> Void)?   // project id, or a new project's name
-    init(launcher: LauncherModel) { self.launcher = launcher }
+    init(launcher: LauncherModel) {
+        self.launcher = launcher
+        $sheet.sink { [weak self] k in
+            guard let self else { return }
+            if let k { self.handoffWeb.show(k) } else { self.handoffWeb.forget(); self.shownSheet = nil }
+        }.store(in: &bag)
+        handoffWeb.$ready.sink { [weak self] ready in
+            guard let self, ready, let k = self.sheet, self.handoffWeb.shown == k else { return }
+            self.shownSheet = k
+        }.store(in: &bag)
+    }
 }
 
 /// Carnival look (Cathy, Dec 4): light tokens from design/tokens.css. Paper, ink, awning red, turf.
@@ -61,35 +77,36 @@ struct Awning: View {
 struct DropdownView: View {
     @ObservedObject var model: DropdownModel
     @ObservedObject var launcher: LauncherModel
-    @ObservedObject var web: WebSheet
+    @ObservedObject var receiptWeb: WebSheet
+    @ObservedObject var handoffWeb: WebSheet
     static let width: CGFloat = 380
     static let sheetWidth: CGFloat = 460
-    static func width(for m: DropdownModel) -> CGFloat { m.sheet == nil ? width : sheetWidth }
+    static func width(for m: DropdownModel) -> CGFloat { m.shownSheet == nil ? width : sheetWidth }
 
     /// heightAt builds a second copy to measure; it must not take the one web view away from the real window.
     var measuring = false
 
     init(model: DropdownModel, measuring: Bool = false) {
-        self.model = model; self.launcher = model.launcher; self.web = model.web; self.measuring = measuring
+        self.model = model; self.launcher = model.launcher; self.receiptWeb = model.receiptWeb; self.handoffWeb = model.handoffWeb; self.measuring = measuring
     }
 
     var body: some View {
         let rows = launcher.rows
         VStack(alignment: .leading, spacing: 0) {
             Awning()
-            if model.sheet == nil {
+            if model.shownSheet == nil {
                 RelaunchBar(relaunch: launcher.relaunch)
                 if !launcher.ready.isEmpty { ReadyNote(names: launcher.ready, print: { model.onPrint?() }, clear: { model.onClearReady?() }) }
             }
-            let receipt = model.sheet == nil && launcher.hub.receiptOpen
-            if model.sheet != nil {
+            let receipt = model.shownSheet == nil && launcher.hub.receiptOpen && receiptWeb.ready
+            if model.shownSheet != nil {
                 Button { model.sheet = nil } label: {
                     HStack(spacing: 5) { Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold)); Text("Lanes") }
                 }
                 .buttonStyle(CarnQuiet()).padding(.horizontal, 8).padding(.vertical, 4)
                 .accessibilityLabel("Back to the lanes")
-                if measuring { Color.clear.frame(height: min(web.height, 620)) }
-                else { WebSheetView(sheet: web).frame(height: min(web.height, 620)) }
+                if measuring { Color.clear.frame(height: min(handoffWeb.height, 620)) }
+                else { WebSheetView(sheet: handoffWeb).frame(height: min(handoffWeb.height, 620)) }
             } else if rows.isEmpty {
                 LawnView(rows: [], model: model, reduceMotion: launcher.reduceMotion)
                 Text("Send a message in a Claude, ChatGPT or Grok chat to start a lane")
@@ -109,10 +126,10 @@ struct DropdownView: View {
             // machine (the web's print animation). Only Done takes it away; the next one prints in the same spot.
             if receipt {
                 ReceiptSlot()
-                if measuring { Color.clear.frame(height: min(web.height, 620)) }
-                else { WebSheetView(sheet: web).frame(height: min(web.height, 620)) }
+                if measuring { Color.clear.frame(height: min(receiptWeb.height, 620)) }
+                else { WebSheetView(sheet: receiptWeb).frame(height: min(receiptWeb.height, 620)) }
             }
-            if model.sheet == nil && launcher.unreadable > 0 { Footer(unreadable: launcher.unreadable) }
+            if model.shownSheet == nil && launcher.unreadable > 0 { Footer(unreadable: launcher.unreadable) }
         }
         .frame(width: Self.width(for: model))
         .background(Carn.paper)
