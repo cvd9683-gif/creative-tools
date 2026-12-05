@@ -132,9 +132,30 @@ struct DropdownView: View {
             if model.shownSheet == nil && launcher.unreadable > 0 { Footer(unreadable: launcher.unreadable) }
         }
         .frame(width: Self.width(for: model))
+        .background(alignment: .bottomLeading) { if !measuring { loading } }
         .background(Carn.paper)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Carn.line, lineWidth: 2))
+    }
+}
+
+extension DropdownView {
+    /// A page that's still loading stays in the window, 1 pt tall and see-through, at the width it will show at.
+    /// Outside a window WebKit counts a web view as hidden and suspends its page after a few seconds; on a busy Mac
+    /// the page hadn't drawn by then, so it never sent its height and the receipt never showed (Cathy, Dec 4 8:07 PM:
+    /// ✕ printed nothing; Derby's log has the page suspended at 8:08).
+    @ViewBuilder var loading: some View {
+        // the receipt's page, too, whenever it's loaded but not in its slot (between receipts, under a handoff), so
+        // the next receipt draws at once
+        let inSlot = model.shownSheet == nil && launcher.hub.receiptOpen && receiptWeb.ready
+        if receiptWeb.shown != nil && !inSlot {
+            WebSheetView(sheet: receiptWeb).frame(width: Self.width, height: 1).opacity(0.01).allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        if model.sheet != nil && model.shownSheet != model.sheet {
+            WebSheetView(sheet: handoffWeb).frame(width: Self.sheetWidth, height: 1).opacity(0.01).allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 
