@@ -1,0 +1,49 @@
+# Derby: where every feature stands
+
+One list for what's left before **Tue Dec 8** (Mac) and **Thu Dec 10** (iPhone). Updated by whichever session changes something. Built from SCOPE.md's musts and what Cathy has tested in TEST-PLAN.md.
+
+**Works** = Cathy saw it work. **Built** = done in code, checked by a session, not yet tried by Cathy. **Broken** = Cathy saw it fail and it isn't fixed yet. **Not built** = not done.
+
+Last updated: Sat Dec 5.
+
+## Derby for Mac: musts
+
+| # | Feature | Status | Next |
+| --- | --- | --- | --- |
+| 1 | Horse button, dropdown, row rules | **Works** | |
+| 1 | Receipts only when asked; "receipts ready" note with Print / Clear | **Built** | Receipt not printing fixed Dec 5 (1b38fdb). Cathy: ✕ a row, then Print (TEST-PLAN 14.41, 8.8, 8.9) |
+| 2 | Rows: horse, name, step, ↗, ✕; click opens the checklist | **Works** | Checklist shows steps, not a to-do list, in Terminal Claude Code (no to-do tool there) |
+| 3 | Claude Code status and steps on any desktop | **Works** | |
+| 3 | ↗ jumps to the exact Terminal window | **Not built** | Mac app: AppleScript by tty (the hub already stores it) |
+| 3 | **Allow / Deny** from Derby | **Built** | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
+| 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
+| 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |
+| 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4) |
+| 7 | Bell once on "your turn" | **Built** | Section 7 |
+| 8 | Backup demo video | **Not built** | Cathy records it Sun Dec 6 |
+| 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |
+| 10 | First-run screen with the extension button | **Built** | Section 10 |
+| 11 | Claude app on another desktop | **Works** | Reopen banner once a day (Dec 4) |
+| 11 | Grok Bot on another desktop or covered | **Broken** | Its window stops updating. File / Dock-badge experiment pending. Fallback: "can't see this chat right now" |
+| 12 | No Node needed (Node inside Derby.app) | **Built** | Try on a Mac without Node (a classmate's) |
+
+## Derby for Mac: shoulds
+
+| Feature | Status | Next |
+| --- | --- | --- |
+| App icon (design agent's horse) | **Works** | |
+| Cloud Claude Code sessions through the relay | **Works** | Seen on Cathy's Mac Dec 4 |
+| Codex sessions | **Built** | Not tried with real Codex files: `npm run codex-check` once Codex is used |
+| ↗ for app and browser chats | **Built** for the Claude and ChatGPT apps (brings them forward). **Not built** for Grok Bot, and browser chats open the address (maybe a new tab) instead of jumping to the open tab | Mac app: Grok Bot's bundle id; browser: add `#derby-open` to the address (the extension already handles it) |
+| Derby's CPU (about 27% with horses galloping) | **Broken** | Look into it (Dec 5) |
+
+## Derby for iPhone (Thu Dec 10)
+
+| Feature | Status | Next |
+| --- | --- | --- |
+| SwiftUI app, pairing, track list | **Built** | Pair through the online relay (https://derby-relay.onrender.com) |
+| Buzz on "your turn" (ntfy) | **Built** | Not tried on the phone |
+
+## Testing left in TEST-PLAN.md
+
+Done: sections 1 to 3. Next: **4 (Allow / Deny)**, then 5 to 10, 14 and 15.
