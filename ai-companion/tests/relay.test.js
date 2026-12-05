@@ -120,7 +120,7 @@ test("hub → relay and ntfy: Claude Code lane reaches the phone without its pro
 test("cloud sessions: hook → relay → hub row, no text on the way; a relay restart keeps the keys", async () => {
   const { createRelay } = await import("../relay/server.mjs");
   const http = await import("node:http");
-  const { execFileSync } = await import("node:child_process");
+  const { execFile } = await import("node:child_process");
   const secret = "test-secret-" + Date.now();
   const start = () => new Promise((r) => { const s = http.createServer(createRelay({ secret }).handle).listen(0, "127.0.0.1", () => r(s)); });
   let relay = await start();
@@ -135,14 +135,18 @@ test("cloud sessions: hook → relay → hub row, no text on the way; a relay re
     await mac({ action: "connect", url: relayBase });
     const { cloudKey, room } = await mac({ action: "cloudKey" });
     assert.ok(cloudKey && room);
-    const hook = (b) => execFileSync("node", ["hub/claude-code-cloud-hook.mjs"], { input: JSON.stringify(Object.assign({ session_id: "cs1", cwd: "/home/user/creative-tools" }, b)),
-      env: { ...process.env, DERBY_CLOUD_TEST: "1", DERBY_RELAY_URL: relayBase, DERBY_ROOM: room, DERBY_CLOUD_KEY: cloudKey } });
+    const sid = "cs-" + process.pid + "-" + Date.now(); // a fresh id, so no prompt count is left over from an earlier run
+    // run the hook without blocking this process: the relay under test lives here and has to answer it
+    const hook = (b) => new Promise((resolve) => {
+      const c = execFile("node", ["hub/claude-code-cloud-hook.mjs"], { env: { ...process.env, DERBY_CLOUD_TEST: "1", DERBY_CLOUD_TIMEOUT_MS: "15000", DERBY_RELAY_URL: relayBase, DERBY_ROOM: room, DERBY_CLOUD_KEY: cloudKey } }, () => resolve());
+      c.stdin.end(JSON.stringify(Object.assign({ session_id: sid, cwd: "/home/user/creative-tools" }, b)));
+    });
     const lanes = async () => (await (await fetch(base + "/api/state")).json()).state.lanes.filter((l) => l.key.startsWith("cloud:"));
-    const wait = async (fn) => { for (let i = 0; i < 60; i++) { const v = await fn(); if (v) return v; await new Promise((r) => setTimeout(r, 150)); } throw new Error("timed out"); };
+    const wait = async (fn) => { for (let i = 0; i < 200; i++) { const v = await fn(); if (v) return v; await new Promise((r) => setTimeout(r, 150)); } throw new Error("timed out"); };
 
-    hook({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "SECRET" } }); // before any message: nothing
-    hook({ hook_event_name: "UserPromptSubmit", prompt: "SECRET PROMPT" });
-    hook({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rm SECRET" } });
+    await hook({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "SECRET" } }); // before any message: nothing
+    await hook({ hook_event_name: "UserPromptSubmit", prompt: "SECRET PROMPT" });
+    await hook({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rm SECRET" } });
     let l = await wait(async () => (await lanes()).find((x) => x.state === "working" && x.steps?.length));
     assert.equal(l.task, "creative-tools · cloud 1");
     assert.equal(l.surface, "cloud");
@@ -151,10 +155,10 @@ test("cloud sessions: hook → relay → hub row, no text on the way; a relay re
 
     // the relay restarts (a free host sleeping): same secret, so the same keys still work
     relay.close(); relay.closeAllConnections(); relay = await new Promise((r) => { const s = http.createServer(createRelay({ secret }).handle).listen(port, "127.0.0.1", () => r(s)); });
-    hook({ hook_event_name: "Stop", last_assistant_message: "SECRET REPLY" });
+    await hook({ hook_event_name: "Stop", last_assistant_message: "SECRET REPLY" });
     l = await wait(async () => (await lanes()).find((x) => x.state === "your_turn"));
     assert.ok(l);
-    hook({ hook_event_name: "SessionEnd" });
+    await hook({ hook_event_name: "SessionEnd" });
     await wait(async () => (await lanes()).length === 0);
     // a wrong key is refused
     const bad = await fetch(relayBase + "/v1/rooms/" + room + "/cloud/x", { method: "PUT", headers: { "content-type": "application/json", authorization: "Bearer nope" }, body: "{}" });

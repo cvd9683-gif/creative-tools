@@ -16,6 +16,7 @@ import { stepFor } from "./steps.mjs";
 if (process.env.CLAUDE_CODE_REMOTE !== "true" && process.env.DERBY_CLOUD_TEST !== "1") process.exit(0);
 const RELAY = (process.env.DERBY_RELAY_URL || "").replace(/\/$/, "");
 const ROOM = process.env.DERBY_ROOM || "";
+const WAIT = Number(process.env.DERBY_CLOUD_TIMEOUT_MS) || 1500; // a test on a busy machine can give it longer
 if (!/^https:\/\//.test(RELAY) && !/^http:\/\/127\.0\.0\.1(:|$)/.test(RELAY) || !/^[A-Za-z0-9_-]{8,40}$/.test(ROOM)) process.exit(0);
 
 let input = "";
@@ -41,8 +42,8 @@ process.stdin.on("end", async () => {
     fs.writeFileSync(memo, JSON.stringify(m));
     const url = RELAY + "/v1/rooms/" + ROOM + "/cloud/" + id;
     const headers = { "content-type": "application/json", authorization: "Bearer " + (process.env.DERBY_CLOUD_KEY || "added-by-the-proxy") };
-    if (p.hook_event_name === "SessionEnd") await fetch(url, { method: "DELETE", headers, signal: AbortSignal.timeout(1500) });
-    else await fetch(url, { method: "PUT", headers, body: JSON.stringify({ name, state, step, prompts: m.prompts }), signal: AbortSignal.timeout(1500) });
+    if (p.hook_event_name === "SessionEnd") await fetch(url, { method: "DELETE", headers, signal: AbortSignal.timeout(WAIT) });
+    else await fetch(url, { method: "PUT", headers, body: JSON.stringify({ name, state, step, prompts: m.prompts }), signal: AbortSignal.timeout(WAIT) });
   } catch (e) { /* relay asleep or unreachable: skip this one */ }
   finally { process.exit(0); }
 });

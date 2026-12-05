@@ -65,7 +65,7 @@ test("hub: Claude Code's TaskCreate / TaskUpdate fill the checklist, and steps n
 
 test("hub: Make a handoff shows a .md file copied from Claude Code's transcript, and keeps it for the project", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hofile-"));
-  const PORT = 47875, cwd = "/Users/c/proj";
+  const PORT = 47876, cwd = "/Users/c/proj"; // its own port: relay.test.js uses 47875
   const tr = path.join(dir, "t.jsonl");
   fs.writeFileSync(tr, [
     { type: "user", message: { role: "user", content: "Fix the login bug" } },
