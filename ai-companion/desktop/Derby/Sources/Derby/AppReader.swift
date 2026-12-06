@@ -61,6 +61,7 @@ final class AppReader {
     /// The window's Stop button, as last seen. Kept while the window is out of sight, so Derby never assumes a
     /// reply has ended just because it can't see it.
     private(set) var replyRunning = false
+    private var idleSkip = 0
     private struct Sent: Equatable { var title: String; var working: Bool; var count: Int }
 
     /// Accessibility is a Mac privacy setting: Derby asks for it only when Cathy turns this on from the menu.
@@ -111,6 +112,9 @@ final class AppReader {
             setAway(Set(last.keys).union(bots.keys.filter { !followed.contains($0) }.map { profile.keyPrefix + $0 })); return
         }
         if profile.sidebar { readSidebar(win); followFiles(onScreen: true); return }
+        // Reading a chat page is thousands of Accessibility calls (CPU, Dec 6): while no reply runs, every 3 s is plenty
+        if !replyRunning { idleSkip += 1; if idleSkip < 3 { return } }
+        idleSkip = 0
         var scan = Scan()
         walk(win, 0, &scan)
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
@@ -332,14 +336,16 @@ final class AppReader {
 
     // MARK: reading the tree
 
-    private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0; var isChat = false }
+    private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0; var isChat = false; var done = false }
     private func walk(_ el: AXUIElement, _ depth: Int, _ s: inout Scan) {
-        if s.nodes > 8000 || depth > 90 { return }
+        if s.nodes > 8000 || depth > 90 || s.done { return }
         s.nodes += 1
         let role = Self.str(el, kAXRoleAttribute)
         if role == "AXWebArea" && s.web == nil {
             s.web = el
             if let u = Self.attr(el, "AXURL") as? URL { s.chatPath = u.path; s.isChat = profile.isChat(u.path) }
+            // not a chat Derby follows (e.g. a Claude Code session, left to the hooks): stop here, the rest is unused
+            if !s.isChat { s.done = true; return }
             // the page title is the chat's name, e.g. "Plan the trip - Claude"
             if let t = Self.str(el, kAXTitleAttribute) {
                 let name = t.replacingOccurrences(of: profile.titleSuffix, with: "", options: .regularExpression)
