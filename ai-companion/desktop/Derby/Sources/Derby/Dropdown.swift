@@ -416,9 +416,7 @@ private struct LaneCard: View {
             }
             if let p = lane.permission {
                 PermissionBar(permission: p,
-                              allow: { model.onAnswer?(lane, "allow") },
-                              always: { model.onAnswer?(lane, "always") },
-                              deny: { model.onAnswer?(lane, "deny") },
+                              answer: { model.onAnswer?(lane, $0) },
                               terminal: { model.onAnswer?(lane, "terminal"); model.onOpen?(lane) })
             }
             if away {
@@ -513,11 +511,15 @@ private struct ProjectLine: View {
     }
 }
 
-/// Allow / Always allow / Deny for a Claude Code permission prompt, and "More choices in Terminal" for the rest (auto
-/// mode, or No with a note to Claude). Mac only; if nobody answers here, Claude Code falls back to its prompt in Terminal.
+/// A Claude Code permission prompt with every choice Terminal shows, in its order (Dec 6: "every choice should be
+/// shown"): Allow, Always allow …, Allow all edits in this chat, Allow and switch to auto mode, Deny. "Tell Claude what to
+/// do instead" opens Terminal. Mac only; if nobody answers here, Claude Code falls back to its prompt in Terminal.
 private struct PermissionBar: View {
     let permission: Lane.Permission
-    let allow: () -> Void, always: () -> Void, deny: () -> Void, terminal: () -> Void
+    let answer: (String) -> Void, terminal: () -> Void
+    private var choices: [Lane.Permission.Choice] {
+        permission.choices ?? [.init(id: "allow", label: "Allow"), .init(id: "deny", label: "Deny")]
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Plain English first (what Terminal shows above the command), then the exact command or path
@@ -529,17 +531,19 @@ private struct PermissionBar: View {
                 Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(Carn.ink)
                     .lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 6) {
-                Button("Allow", action: allow).buttonStyle(CarnPrimary())
-                if permission.always != nil { Button("Always allow", action: always).buttonStyle(Outline()) }
-                Button("Deny", action: deny).buttonStyle(Outline())
+            // One choice per line, like Terminal's list, so long ones ("Always allow access to ~/Desktop …") stay readable
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(choices, id: \.self) { c in
+                    if c.id == "allow" {
+                        Button(c.label) { answer(c.id) }.buttonStyle(CarnPrimary())
+                    } else {
+                        Button { answer(c.id) } label: {
+                            Text(c.label).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        }.buttonStyle(Outline())
+                    }
+                }
             }
-            if let a = permission.always {
-                Text("Always allow: " + a.replacingOccurrences(of: "Always allow ", with: ""))
-                    .font(Fonts.label(11)).foregroundStyle(Carn.muted)
-                    .lineLimit(2).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
-            }
-            Button("More choices in Terminal", action: terminal).buttonStyle(CarnQuiet()).padding(.leading, -8)
+            Button("Tell Claude what to do instead (in Terminal)", action: terminal).buttonStyle(CarnQuiet()).padding(.leading, -8)
         }
     }
 }
