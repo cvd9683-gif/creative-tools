@@ -15,7 +15,7 @@ Last updated: Sun Dec 6.
 | 2 | Rows: horse, name, step, ↗, ✕; click opens the checklist | **Works** | Checklist shows steps, not a to-do list, in Terminal Claude Code (no to-do tool there) |
 | 3 | Claude Code status and steps on any desktop | **Works** | |
 | 3 | ↗ jumps to the exact Terminal window | **Built** | Dec 6: the hook never sent a tty (hooks have none; it now walks up to the claude process). Mac app selects the tab by tty in Terminal or iTerm. Cathy: send a message in a Claude Code tab, switch tabs, press ↗; allow Automation once |
-| 3 | **Allow / Deny** from Derby, with every choice Terminal shows (Always allow, Allow all edits, auto mode) and a plain-English line (Dec 6) | **Built** (Allow and the plain-English line **Work**, Dec 6) | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
+| 3 | **Allow / Deny** from Derby, with every choice Terminal shows (Always allow, Allow all edits, auto mode) and a plain-English line (Dec 6) | **Works** (Allow, the plain-English line and auto mode from More, Dec 6). Always allow and Allow all edits: **Built** | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
 | 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
 | 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |
 | 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4). Dec 6: Handoff is only on the receipt, not on the row card |
@@ -24,7 +24,7 @@ Last updated: Sun Dec 6.
 | 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |
 | 10 | First-run screen with the extension button | **Built** | Section 10 |
 | 11 | Claude app on another desktop | **Works** | Reopen banner once a day (Dec 4) |
-| 11 | Grok Bot on another desktop or covered | **Broken** | Its window stops updating. File / Dock-badge experiment pending. Fallback: "can't see this chat right now" |
+| 11 | Grok Bot on another desktop or covered | **Broken** | Its window stops updating. Dec 6: `desktop/grok-away-watch.swift` logs the Dock badge and file writes while the window is away. Fallback: "can't see this chat right now" |
 | 12 | No Node needed (Node inside Derby.app) | **Built** | Try on a Mac without Node (a classmate's) |
 
 ## Derby for Mac: shoulds
