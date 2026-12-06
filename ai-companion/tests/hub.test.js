@@ -220,3 +220,10 @@ test("projects: a browser chat is asked once, then remembered; other websites ca
   assert.equal(r.status, 403);
   assert.equal((await fetch(base + "/api/claude-code-context", { method: "POST", headers: { "content-type": "application/json", origin: "chrome-extension://x" }, body: "{}" })).status, 403);
 });
+
+test("Claude Code in the Claude app: its own notes before your words don't name the chat", async () => {
+  hook({ session_id: "sr", hook_event_name: "UserPromptSubmit", cwd: "/x/app", prompt: "<system-reminder>\nThe user started this session in the app.\n</system-reminder>\nList the files in hub" });
+  const lane = (await state()).state.lanes.find((l) => l.key === "claude-code:sr");
+  assert.equal(lane.task, "List the files in hub");
+  assert.equal(lane.turns[0].prompt, "List the files in hub");
+});

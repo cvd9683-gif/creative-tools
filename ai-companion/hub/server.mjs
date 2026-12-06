@@ -158,8 +158,13 @@ function countUsage(lane) {
   const out = usageOf(u); if (out) lane.usage = out;
 }
 
+// Claude Code in the Claude app puts its own notes in front of what you typed (Cathy, Dec 6: a receipt titled
+// "<system-reminder> The user started this…"). They aren't your words: they leave the name, the turns and the tips.
+const ownWords = (t) => String(t || "").replace(/<(system-reminder|command-[\w-]+|local-command-[\w-]+|user-prompt-submit-hook)>[\s\S]*?<\/\1>/g, "").trim();
+
 function claudeCode(p) {
   if (!p || typeof p.session_id !== "string" || !p.hook_event_name) return { ok: false, error: "not a Claude Code hook payload" };
+  if (typeof p.prompt === "string") p = Object.assign({}, p, { prompt: ownWords(p.prompt) });
   const key = "claude-code:" + p.session_id;
   const known = session.s.lanes.find((l) => l.key === "claude-code:" + p.session_id);
   const first = (known?.turns?.[0]?.prompt) || (p.hook_event_name === "UserPromptSubmit" ? p.prompt : "");
