@@ -197,6 +197,7 @@ final class AppReader {
             } else if !now.working && b.unread && !now.unread {
                 postBot(key: key, name: name, state: "idle", count: b.count, extra: [:])   // you opened it
             }
+            if now.working { workedAt[name] = Date(); if !b.working { startedAt[name] = Date() } }
             b.working = now.working; b.unread = now.unread
             bots[name] = b
         }
@@ -213,12 +214,14 @@ final class AppReader {
 
     static let quietDone: TimeInterval = 45
     private static let filesDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Application Support/Grok Bot/sand-client-persistence")
-    private static let chatBotKey = "grokChatBots"
+    private static let chatBotKey = "grokChatBots2"   // "grokChatBots" (before Dec 6, 15:45) held wrong matches
     /// chat id → bot name, learned on screen; saved so a restart remembers it
     private var chatBot: [String: String] = (UserDefaults.standard.dictionary(forKey: AppReader.chatBotKey) as? [String: String]) ?? [:]
     private var fileTimes: [String: Date]? = nil     // chat id → last modification time (nil until the first look)
     private var lastWrite: [String: Date] = [:]      // bot → last time its chat file changed while away
     private var maybe: [String: Set<String>] = [:]   // chat id → bots it could still belong to (learning)
+    private var workedAt: [String: Date] = [:]       // bot → last time its label said Working
+    private var startedAt: [String: Date] = [:]      // bot → when its label last turned to Working
 
     private func followFiles(onScreen: Bool) {
         var now: [String: Date] = [:]
@@ -234,14 +237,29 @@ final class AppReader {
 
         if onScreen {
             lastWrite = [:]
-            // Each time a chat file changes, it belongs to one of the bots working right then. Keep narrowing the
-            // list across changes; when one bot is left, that's the file's bot. Works with several bots at once.
-            let working = Set(bots.filter { $0.value.working }.map(\.key))
-            guard !tidying, !working.isEmpty else { return }
+            // Each time a chat file changes, it belongs to one of the bots working around then. Grok writes the file
+            // a few seconds after the Working label goes (Dec 6), so "working" means seen Working in the last 8 s.
+            // Keep narrowing the list across changes; when one bot is left, that's the file's bot. A file seen for the
+            // first time right after exactly one bot started belongs to that bot (one bot can be busy for a long time,
+            // Dec 6). A match the evidence contradicts is dropped and learned again.
+            let at = Date()
+            let recent = Set(workedAt.filter { at.timeIntervalSince($0.value) < 8 }.map(\.key))
+            guard !tidying, !recent.isEmpty else { return }
             for id in changed {
-                let left = (maybe[id] ?? working).intersection(working)
-                maybe[id] = left.isEmpty ? working : left   // nobody left: something changed, start over
-                if let only = maybe[id], only.count == 1, let name = only.first, chatBot[id] != name {
+                if let m = chatBot[id], !recent.contains(m) {
+                    chatBot[id] = nil; maybe[id] = nil
+                    UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
+                    dlog("Grok files: dropped a chat file wrongly matched to \(m)")
+                }
+                let first = maybe[id] == nil
+                var left = (maybe[id] ?? recent).intersection(recent)
+                if left.isEmpty { left = recent }   // nobody left: something changed, start over
+                if first && left.count > 1 {
+                    let fresh = left.filter { startedAt[$0].map { at.timeIntervalSince($0) < 10 } ?? false }
+                    if fresh.count == 1 { left = fresh }
+                }
+                maybe[id] = left
+                if left.count == 1, let name = left.first, chatBot[id] != name {
                     chatBot[id] = name
                     UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
                     dlog("Grok files: learned a chat file for \(name)")
