@@ -7,7 +7,9 @@
 
    Settings (the cloud environment's variables, not secret): DERBY_RELAY_URL, DERBY_ROOM.
    The key: saved as a network secret for the relay's host, so the environment's proxy adds it; nothing here holds it
-   (DERBY_CLOUD_KEY works too, for a local test). It never prints anything and always exits 0. */
+   (DERBY_CLOUD_KEY works too, for a local test). It never prints anything and always exits 0.
+   Node's fetch skips the environment's proxy unless NODE_USE_ENV_PROXY=1, and then the key is never added (Cathy, Dec 6:
+   this chat had no row; the relay said 401). .claude/settings.json runs the hook with it. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
