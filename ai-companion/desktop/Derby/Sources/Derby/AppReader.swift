@@ -98,9 +98,13 @@ final class AppReader {
         // The window list only covers the current desktop, so "no usable window" = can't see it right now.
         let wins = ((Self.attr(root, kAXWindowsAttribute) as? [AXUIElement]) ?? [])
             .filter { Self.str($0, kAXSubroleAttribute) == "AXStandardWindow" && (Self.attr($0, kAXMinimizedAttribute) as? Bool) != true }
-        guard let win = wins.max(by: { Self.area($0) < Self.area($1) }) else {
+        // Grok Bot's window also freezes when it's on this desktop but buried under other windows (Dec 4, Dec 6):
+        // then its sidebar shows an old state, so count it as away and follow the files instead.
+        let covered = profile.sidebar && Self.mostlyCovered(pid: app.processIdentifier)
+        guard !covered, let win = wins.max(by: { Self.area($0) < Self.area($1) }) else {
             // keep the chats we know about, but say we can't see them; send nothing stale
-            if lastSidebar != "no window" && profile.sidebar { dlog("Grok sidebar: no \(profile.appName) window on this desktop (or minimized)"); lastSidebar = "no window" }
+            let why = covered ? "covered" : "no window"
+            if lastSidebar != why && profile.sidebar { dlog("Grok sidebar: " + (covered ? "\(profile.appName) window is covered by other windows" : "no \(profile.appName) window on this desktop (or minimized)")); lastSidebar = why }
             if profile.sidebar { followFiles(onScreen: false) }
             // bots Derby has learned to follow through their files stay live; the rest can't be seen right now
             let followed = Set(chatBot.values)
@@ -345,6 +349,27 @@ final class AppReader {
             for k in [kAXTitleAttribute, kAXDescriptionAttribute] where Self.str(el, k).map(profile.stopLabels.contains) == true { s.working = true }
         }
         if let kids = Self.attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids { walk(k, depth + 1, &s) } }
+    }
+
+    /// True when the app's biggest window on this desktop is at least 80% hidden behind other windows. Uses the
+    /// window list's order and frames only (no screen capture), checking a 10 × 10 grid of points.
+    static func mostlyCovered(pid: pid_t) -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+        func frame(_ w: [String: Any]) -> CGRect? {
+            guard let b = w[kCGWindowBounds as String] as? NSDictionary else { return nil }
+            return CGRect(dictionaryRepresentation: b)
+        }
+        let normal = list.filter { ($0[kCGWindowLayer as String] as? Int) == 0 && (($0[kCGWindowAlpha as String] as? Double) ?? 1) > 0.1 }
+        guard let i = normal.indices.filter({ (normal[$0][kCGWindowOwnerPID as String] as? Int) == Int(pid) })
+                .max(by: { (frame(normal[$0])?.width ?? 0) * (frame(normal[$0])?.height ?? 0) < (frame(normal[$1])?.width ?? 0) * (frame(normal[$1])?.height ?? 0) }),
+              let mine = frame(normal[i]), mine.width > 50, mine.height > 50 else { return false }
+        let above = normal[..<i].filter { (($0[kCGWindowOwnerPID as String] as? Int) ?? 0) != Int(pid) }.compactMap(frame)
+        var hidden = 0
+        for gx in 0..<10 { for gy in 0..<10 {
+            let p = CGPoint(x: mine.minX + mine.width * (CGFloat(gx) + 0.5) / 10, y: mine.minY + mine.height * (CGFloat(gy) + 0.5) / 10)
+            if above.contains(where: { $0.contains(p) }) { hidden += 1 }
+        } }
+        return hidden >= 80
     }
 
     private static func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {
