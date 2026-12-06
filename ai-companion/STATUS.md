@@ -11,14 +11,14 @@ Last updated: Sun Dec 6.
 | # | Feature | Status | Next |
 | --- | --- | --- | --- |
 | 1 | Horse button, dropdown, row rules | **Works** | Dec 6: a chat still open at 4 am keeps its row (**Built**, TEST-PLAN 10.2) |
-| 1 | Receipts only when asked; "receipts ready" note with Print / Clear | **Built** | Receipt not printing fixed Dec 5 (1b38fdb). Cathy: ✕ a row, then Print (TEST-PLAN 14.41, 8.8, 8.9) |
+| 1 | Receipts only when asked; "receipts ready" note with Print / Clear | **Works** (✕ prints, Dec 6) | Receipt not printing fixed Dec 5 (1b38fdb). Cathy: ✕ a row, then Print (TEST-PLAN 14.41, 8.8, 8.9) |
 | 2 | Rows: horse, name, step, ↗, ✕; click opens the checklist | **Works** | Checklist shows steps, not a to-do list, in Terminal Claude Code (no to-do tool there) |
 | 3 | Claude Code status and steps on any desktop | **Works** | |
 | 3 | ↗ jumps to the exact Terminal window | **Not built** | Mac app: AppleScript by tty (the hub already stores it) |
-| 3 | **Allow / Deny** from Derby | **Built** | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
+| 3 | **Allow / Always allow / Deny** from Derby, plus "More choices in Terminal" (Dec 6) | **Built** | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
 | 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
 | 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |
-| 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4) |
+| 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4). Dec 6: Handoff is only on the receipt, not on the row card |
 | 7 | Bell once on "your turn" | **Built** | Section 7 |
 | 8 | Backup demo video | **Not built** | Cathy records it Sun Dec 6 |
 | 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |
