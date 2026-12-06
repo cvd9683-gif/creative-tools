@@ -35,7 +35,7 @@ Last updated: Sun Dec 6.
 | Cloud Claude Code sessions through the relay | **Works** | Seen on Cathy's Mac Dec 4 |
 | Codex sessions | **Built** | Not tried with real Codex files: `npm run codex-check` once Codex is used |
 | ↗ for app and browser chats | **Built** for the Claude and ChatGPT apps (brings them forward). **Not built** for Grok Bot, and browser chats open the address (maybe a new tab) instead of jumping to the open tab | Mac app: Grok Bot's bundle id; browser: add `#derby-open` to the address (the extension already handles it) |
-| Derby's CPU (about 27% with horses galloping) | **Broken** | Look into it (Dec 5) |
+| Derby's CPU | **Better** (Dec 6) | Was 20 to 25% with chats working. Now about 9% with one working, 2.5% idle. Fixes: Claude app reader stops at non-chat pages and reads idle chats every 3 s; pill redraws 10 a second; sprites pre-shrunk; rows still while the dropdown is closed. Cathy: check the pill gallop doesn't look choppy |
 
 ## Derby for iPhone (Thu Dec 10)
 
