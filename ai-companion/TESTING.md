@@ -407,6 +407,15 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
   - After Esc (key sent to the test copy): receipt closed, waiting 2, queue 0.
   - Screenshots: `design/riders/mac-ready-note.png` and `design/pill/pill-ticket.png`.
 
+## 2aa. Grok Bot off this desktop: its files keep changing (Dec 6)
+
+`desktop/grok-away-watch.swift`, run from the cloud session on Cathy's Mac (no Accessibility, so no Dock badge). Names and times only.
+- **Away 14:31:18 to 14:38:12** (another desktop). Cathy sent porty a message at 14:31:16 (`send-journal`). porty's `transcript.replicas.<chat>` changed at 14:31:19 and 14:31:43, **while away**. Another bot's chat file changed at 14:35:17, also away (a bot working on its own).
+- An earlier 8 s away stretch (14:27:11) also had chat-file writes.
+- A reply can go quiet for about 25 s between writes, so "done" waits 45 s of quiet.
+- "Grok Bot, M..." on the lawn was a real bot: Grok Bot's own bot, labelled `Grok Bot, Main Bot`. Rows now call it "Main Bot".
+- **Built** (`AppReader.followFiles`): on screen, a chat file that changes while exactly one bot is Working is learned as that bot's (saved in Derby's settings as chat id to bot name). Away: a learned bot's file changes, so working; 45 s quiet, so done, your turn. More than 3 chat files at once = storage tidying, ignored. Bots not learned yet still say "can't see this chat right now".
+
 ## 2z. Grok Bot run, Dec 3, 23:17 → Dec 4, 00:03 (reader log + file watcher)
 
 **Part 1, Grok Bot on this desktop.** The reader followed each label change within about 1 s:
