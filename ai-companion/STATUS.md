@@ -15,17 +15,17 @@ Last updated: Sun Dec 6.
 | 2 | Rows: horse, name, step, ↗, ✕; click opens the checklist | **Works** | Checklist shows steps, not a to-do list, in Terminal Claude Code (no to-do tool there) |
 | 3 | Claude Code status and steps on any desktop | **Works** | |
 | 3 | ↗ jumps to the exact Terminal window | **Built** | Dec 6: the hook never sent a tty (hooks have none; it now walks up to the claude process). Mac app selects the tab by tty in Terminal or iTerm. Cathy: send a message in a Claude Code tab, switch tabs, press ↗; allow Automation once |
-| 3 | **Allow / Deny** from Derby, with every choice Terminal shows (Always allow, Allow all edits, auto mode) and a plain-English line (Dec 6) | **Works** (Allow, the plain-English line and auto mode from More, Dec 6). Always allow and Allow all edits: **Built** | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
+| 3 | **Allow / Deny** from Derby, with every choice Terminal shows (Always allow, Allow all edits, auto mode) and a plain-English line (Dec 6) | **Works** (all of section 4, Cathy, Dec 6) | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
 | 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
 | 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |
 | 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4). Dec 6: Handoff is only on the receipt, not on the row card |
 | 6b | Receipt: where the tokens went (Counted for Claude Code) and Next time tips | **Built** (Dec 6) | Cathy: end a Claude Code chat, check the numbers and tips read right |
-| 7 | Bell once on "your turn" | **Built** | Section 7 |
+| 7 | Bell once on "your turn" | **Works** (Dec 6) | |
 | 8 | Backup demo video | **Not built** | Cathy records it Sun Dec 6 |
-| 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |
+| 9 | Projects; handoff saved to the project; offered next time | **Dropped for now** (Cathy, Dec 6: "too much") | Not in the demo; the code stays |
 | 10 | First-run screen with the extension button | **Built** | Section 10 |
 | 11 | Claude app on another desktop | **Works** | Reopen banner once a day (Dec 4) |
-| 11 | Grok Bot on another desktop or covered | **Built** (Dec 6) | Its window stops updating, but its chat files keep changing (TESTING 2aa). Derby matches files to bots from Grok Bot's bot list (id and name only), and follows them while Grok Bot is away or covered: working, then your turn after 45 s quiet. Cathy: send a bot a message, cover Grok Bot, wait for yellow |
+| 11 | Grok Bot on another desktop or covered | **Works** (Dec 6) | Its window stops updating, but its chat files keep changing (TESTING 2aa). Derby matches files to bots from Grok Bot's bot list (id and name only), and follows them while Grok Bot is away or covered: working, then your turn after 45 s quiet. Cathy: send a bot a message, cover Grok Bot, wait for yellow |
 | 12 | No Node needed (Node inside Derby.app) | **Built** | Try on a Mac without Node (a classmate's) |
 
 ## Derby for Mac: shoulds
@@ -47,4 +47,4 @@ Last updated: Sun Dec 6.
 
 ## Testing left in TEST-PLAN.md
 
-Done: sections 1 to 3. Next: **4 (Allow / Deny)**, then 5 to 10, 14 and 15.
+Done: sections 1 to 4, 7, and 14 and 15 for Terminal (Dec 6). Section 9 dropped. Next: **6 (a chat in the Claude app)**, 8 (ChatGPT and Grok receipts), 5 (Arc), 10. Codex not tested (Cathy rarely uses it).

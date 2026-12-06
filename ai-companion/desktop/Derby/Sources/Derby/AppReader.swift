@@ -117,6 +117,8 @@ final class AppReader {
         idleSkip = 0
         var scan = Scan()
         walk(win, 0, &scan)
+        let seen = scan.paths.map { $0.hasPrefix("/chat/") ? "/chat/…" : $0 }.joined(separator: ", ")
+        if seen != lastPages { dlog("\(profile.name) pages: \(seen.isEmpty ? "none" : seen)\(scan.isChat ? " (reading the chat)" : "")"); lastPages = seen }
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
         replyRunning = scan.working
         guard scan.isChat, let path = scan.chatPath else { setAway(Set(last.compactMap { $0.value.working ? $0.key : nil })); return }
@@ -226,6 +228,7 @@ final class AppReader {
     private var rosterTime: Date? = nil
     private var fileTimes: [String: Date]? = nil     // chat id → last modification time (nil until the first look)
     private var lastWrite: [String: Date] = [:]      // bot → last time its chat file changed while away
+    private var lastPages = ""                        // the page addresses last logged (Claude app)
     private var loneWrite: [String: Date] = [:]      // bot → a single write not yet counted as a reply
     private var sendTime: Date? = nil, sentAt: Date? = nil   // the send journal's time; when it last changed
 
@@ -353,16 +356,19 @@ final class AppReader {
 
     // MARK: reading the tree
 
-    private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0; var isChat = false; var done = false }
+    private struct Scan { var nodes = 0; var web: AXUIElement?; var chatPath: String?; var title: String?; var working = false; var yours = 0; var isChat = false; var done = false; var paths: [String] = [] }
     private func walk(_ el: AXUIElement, _ depth: Int, _ s: inout Scan) {
         if s.nodes > 8000 || depth > 90 || s.done { return }
         s.nodes += 1
         let role = Self.str(el, kAXRoleAttribute)
-        if role == "AXWebArea" && s.web == nil {
-            s.web = el
-            if let u = Self.attr(el, "AXURL") as? URL { s.chatPath = u.path; s.isChat = profile.isChat(u.path) }
-            // not a chat Derby follows (e.g. a Claude Code session, left to the hooks): stop here, the rest is unused
-            if !s.isChat { s.done = true; return }
+        // The Claude app can hold more than one page (Cathy, Dec 6: a chat galloped nowhere; the first page found
+        // wasn't the chat). Every page's address is noted; the first chat page is the one read.
+        if role == "AXWebArea" && !s.isChat {
+            if s.web == nil { s.web = el }
+            let path = (Self.attr(el, "AXURL") as? URL)?.path ?? "(no address)"
+            s.paths.append(path)
+            if profile.isChat(path) { s.web = el; s.chatPath = path; s.isChat = true }
+            if !s.isChat { if let kids = Self.attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids where !s.isChat { walkForWeb(k, depth + 1, &s) } }; return }
             // the page title is the chat's name, e.g. "Plan the trip - Claude"
             if let t = Self.str(el, kAXTitleAttribute) {
                 let name = t.replacingOccurrences(of: profile.titleSuffix, with: "", options: .regularExpression)
@@ -374,6 +380,14 @@ final class AppReader {
             for k in [kAXTitleAttribute, kAXDescriptionAttribute] where Self.str(el, k).map(profile.stopLabels.contains) == true { s.working = true }
         }
         if let kids = Self.attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids { walk(k, depth + 1, &s) } }
+    }
+
+    /// Inside a page that isn't a chat: look only for another page (a chat inside it), nothing else.
+    private func walkForWeb(_ el: AXUIElement, _ depth: Int, _ s: inout Scan) {
+        if s.nodes > 8000 || depth > 90 || s.isChat { return }
+        s.nodes += 1
+        if Self.str(el, kAXRoleAttribute) == "AXWebArea" { walk(el, depth, &s); return }
+        if let kids = Self.attr(el, kAXChildrenAttribute) as? [AXUIElement] { for k in kids where !s.isChat { walkForWeb(k, depth + 1, &s) } }
     }
 
     /// True when the app's biggest window on this desktop is at least 80% hidden behind other windows. Uses the
