@@ -210,6 +210,13 @@ test("4 am rollover: a chat that's still open keeps its row; a closed one leaves
   assert.equal(s.state.lanes[0].endedAt, undefined);
   assert.deepEqual(s.state.past[0].laneIds, [shut.id]);
   assert.deepEqual([s.state.held, s.state.waiting, s.state.queue, s.state.receipt], [[], [], [], null]);
+  // app chats never say they closed: one that isn't working leaves at 4 am, one that's working stays
+  const s2 = new Session(Object.assign(emptyState(), { startedAt: new Date(2026, 11, 5, 15).getTime() }));
+  const quiet = s2.addLane({ task: "porty", sent: 1, joined: true, surface: "app" });
+  const busy = s2.addLane({ task: "Main Bot", sent: 1, joined: true, surface: "app", state: "working" });
+  s2.rollover(new Date(2026, 11, 6, 9).getTime());
+  assert.deepEqual(s2.state.lanes.map((l) => l.id), [busy.id]);
+  assert.ok(!s2.state.lanes.some((l) => l.id === quiet.id));
   // later that day it closes: it ends as usual, with a receipt waiting for Print
   s.end(open.id, { tabClosed: true });
   assert.ok(s.state.ended[open.id]);

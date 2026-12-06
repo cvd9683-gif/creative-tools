@@ -189,7 +189,9 @@ export class Session {
     const day = dayOf(this.s.startedAt || now);
     if (day === dayOf(now)) return false;
     // Chats still open keep their row into the new day: you're still working in them (Dec 6). Only closed ones leave.
-    const open = this.s.lanes;
+    // App chats (the Claude app, Grok bots) never tell Derby they closed, so they stay only while working; they get a
+    // row again the next time they work.
+    const open = this.s.lanes.filter((l) => l.surface !== "app" || l.state === "working");
     const ids = new Set([...(this.s.held || []), ...this.s.waiting, ...this.s.queue, ...(this.s.receipt ? [this.s.receipt.laneId] : [])].filter((id) => this.s.ended[id]));
     const past = [...(this.s.past || []), ...(ids.size ? [{ day, laneIds: [...ids] }] : [])];
     const cutoff = dayOf(now - 14 * 86400e3);
