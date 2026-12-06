@@ -15,6 +15,8 @@ struct RiderView: View {
     var reduceMotion = false
     /// the speed streaks behind the horse (lanes); the pill keeps its own rim streaks instead
     var streaks = true
+    /// Out of sight (the dropdown is closed): hold one frame instead of redrawing 20 times a second (CPU, Dec 6)
+    var paused = false
     static let frameTime = 0.1, stride = 0.4
     /// lift through the stride, in the sprite's 120 × 80 units (web `@keyframes lbob`): up 6 at 35%, up 4 at 60%
     static func lift(_ f: Double) -> CGFloat {
@@ -29,8 +31,9 @@ struct RiderView: View {
     var body: some View {
         GeometryReader { g in
             let k = g.size.width / 120
-            if working && !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+            if working && !reduceMotion && !paused {
+                // 20 a second is enough: a pose lasts 0.1 s, so each one still shows (was 30, Dec 6: CPU)
+                TimelineView(.animation(minimumInterval: 1.0 / 20)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate + phase
                     let frame = Int(t / Self.frameTime) % 4 + 1
                     let f = (t / Self.stride).truncatingRemainder(dividingBy: 1)
@@ -60,8 +63,10 @@ struct RiderView: View {
                 .offset(x: -60 * k)
             }
             Group {
-                if let img = Self.image(service, name) {
-                    Image(nsImage: img).resizable().interpolation(.high)
+                // the sprite pre-shrunk to the size it's drawn at, once, so a frame is a plain copy, not a resample
+                // of the full 450 × 300 canvas (CPU, Dec 6)
+                if let img = Self.image(service, name, size: CGSize(width: 120 * k, height: 80 * k)) {
+                    Image(nsImage: img).resizable().interpolation(.medium)
                 } else {
                     HorseView(silk: Carn.silk(service))   // sprites missing (bare swift build)
                 }
@@ -70,6 +75,29 @@ struct RiderView: View {
             .offset(y: -lift * k)          // the rider lifts; the streaks stay put
             .transaction { $0.animation = nil }   // a frame swap is instant: never cross-faded
         }
+    }
+
+    private static var scaled: [String: NSImage] = [:]
+    /// The sprite at `size` points (drawn at 2× for Retina), made once per size and kept.
+    static func image(_ service: String, _ pose: String, size: CGSize) -> NSImage? {
+        let pw = Int((size.width * 2).rounded()), ph = Int((size.height * 2).rounded())
+        guard pw > 0, ph > 0, let src = image(service, pose) else { return image(service, pose) }
+        let key = "\(service)-\(pose)@\(pw)x\(ph)"
+        if let i = scaled[key] { return i }
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pw, pixelsHigh: ph, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return src }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        ctx.imageInterpolation = .high
+        src.draw(in: NSRect(x: 0, y: 0, width: pw, height: ph), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        rep.size = size
+        let img = NSImage(size: size)
+        img.addRepresentation(rep)
+        if scaled.count > 200 { scaled.removeAll() }   // sizes change only when the window does
+        scaled[key] = img
+        return img
     }
 
     private static var cache: [String: NSImage] = [:]
