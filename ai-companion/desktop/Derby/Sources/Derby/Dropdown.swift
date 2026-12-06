@@ -430,19 +430,20 @@ private struct LaneCard: View {
                 ProjectLine(lane: lane, projects: model.launcher.hub.projects,
                             assign: { id, name in model.onAssign?(lane, id, name) })
             }
-            if let prompt = lane.lastPrompt, !prompt.isEmpty {
+            // While Derby asks you something, the card is just the question (Dec 6: "too long"). ↗ on the row still opens it.
+            if !lane.needsPermission, let prompt = lane.lastPrompt, !prompt.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("You asked").font(Fonts.label(11, .bold)).foregroundStyle(Carn.muted)
                     Text(prompt).font(Fonts.label(12)).foregroundStyle(Carn.ink)
                         .lineLimit(3).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            HStack(spacing: 8) {
+            if !lane.needsPermission { HStack(spacing: 8) {
                 // one primary button: Open, when it's your turn and no permission prompt is waiting
                 if lane.isYourTurn && !lane.needsPermission { Button("Open") { model.onOpen?(lane) }.buttonStyle(CarnPrimary()) }
                 else { Button("Open") { model.onOpen?(lane) }.buttonStyle(Outline()) }
                 Button("End") { model.onEnd?(lane) }.buttonStyle(CarnQuiet())
-            }
+            } }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -511,18 +512,16 @@ private struct ProjectLine: View {
     }
 }
 
-/// A Claude Code permission prompt with every choice Terminal shows, in its order (Dec 6: "every choice should be
-/// shown"): Allow, Always allow …, Allow all edits in this chat, Allow and switch to auto mode, Deny. "Tell Claude what to
-/// do instead" opens Terminal. Mac only; if nobody answers here, Claude Code falls back to its prompt in Terminal.
+/// A Claude Code permission prompt: what Claude wants (plain English), the exact command in a code box, then
+/// Allow · Deny · More. More holds every other choice Terminal shows, in its order (always allow, all edits, auto mode)
+/// and "Tell Claude what to do instead", which opens Terminal (Dec 6: every choice, but short and clean).
+/// Mac only; if nobody answers here, Claude Code falls back to its prompt in Terminal.
 private struct PermissionBar: View {
     let permission: Lane.Permission
     let answer: (String) -> Void, terminal: () -> Void
-    private var choices: [Lane.Permission.Choice] {
-        permission.choices ?? [.init(id: "allow", label: "Allow"), .init(id: "deny", label: "Deny")]
-    }
+    private var more: [Lane.Permission.Choice] { (permission.choices ?? []).filter { $0.id != "allow" && $0.id != "deny" } }
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Plain English first (what Terminal shows above the command), then the exact command or path
+        VStack(alignment: .leading, spacing: 10) {
             if let w = permission.what {
                 Text(w).font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
                     .lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -530,20 +529,29 @@ private struct PermissionBar: View {
             if let d = permission.detail ?? permission.tool {
                 Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(Carn.ink)
                     .lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.black.opacity(0.22)))
             }
-            // One choice per line, like Terminal's list, so long ones ("Always allow access to ~/Desktop …") stay readable
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(choices, id: \.self) { c in
-                    if c.id == "allow" {
-                        Button(c.label) { answer(c.id) }.buttonStyle(CarnPrimary())
-                    } else {
-                        Button { answer(c.id) } label: {
-                            Text(c.label).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                        }.buttonStyle(Outline())
-                    }
+            HStack(spacing: 6) {
+                Button("Allow") { answer("allow") }.buttonStyle(CarnPrimary())
+                Button("Deny") { answer("deny") }.buttonStyle(Outline())
+                Menu {
+                    ForEach(more, id: \.self) { c in Button(c.label) { answer(c.id) } }
+                    if !more.isEmpty { Divider() }
+                    Button("Tell Claude what to do instead…", action: terminal)
+                } label: {
+                    HStack(spacing: 3) {
+                        Text("More")
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                    }.font(Fonts.label(13, .bold)).foregroundStyle(Carn.muted)
                 }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .padding(.leading, 4)
+                .accessibilityLabel("More choices")
             }
-            Button("Tell Claude what to do instead (in Terminal)", action: terminal).buttonStyle(CarnQuiet()).padding(.leading, -8)
         }
     }
 }
