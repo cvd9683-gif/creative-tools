@@ -26,10 +26,12 @@ struct Lane: Decodable, Identifiable, Equatable {
     /// Claude's to-do list (TodoWrite in the hook payload). Hub side not built yet: see handoff 6.3 hub spec.
     let todos: [Todo]?
     struct Todo: Decodable, Equatable, Hashable { let content: String; let status: String; let activeForm: String? }
-    /// A Claude Code permission prompt waiting for Allow / Always allow / Deny. `always` is the hub's wording of
-    /// Claude Code's own "always allow" choice, or nil when there is none.
+    /// A Claude Code permission prompt. `choices` are the ones Terminal shows, in its order, worded by the hub
+    /// (allow, always, edits, auto, deny).
     let permission: Permission?
-    struct Permission: Decodable, Equatable { let id: String; let tool: String?; let detail: String?; let what: String?; let always: String? }
+    struct Permission: Decodable, Equatable { let id: String; let tool: String?; let detail: String?; let what: String?; let choices: [Choice]?
+        struct Choice: Decodable, Equatable, Hashable { let id: String; let label: String }
+    }
 
     /// The project this chat belongs to (hub/projects.mjs), with its newest handoff. None: Derby asks.
     let project: Project?

@@ -126,21 +126,34 @@ test("permission: Deny sends a message; Open in Terminal and answering in Termin
   assert.equal((await laneOf("p2")).permission, undefined);
 });
 
-test("permission: Always allow echoes Claude Code's own allow rules; auto mode is left to Terminal", async () => {
+test("permission: every choice Terminal shows, in its order; each sends Claude Code the matching update", async () => {
   const rule = { type: "addRules", rules: [{ toolName: "Bash", ruleContent: "npm test" }], behavior: "allow", destination: "localSettings" };
-  const mode = { type: "setMode", mode: "auto", destination: "session" };
-  const done = permHook({ session_id: "p3", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "npm test", description: "Run the tests" }, permission_suggestions: [rule, mode] });
-  const lane = await waitFor(async () => (await laneOf("p3"))?.permission && laneOf("p3"));
-  assert.equal(lane.permission.always, "Always allow npm test in this project");
-  assert.equal(lane.permission.what, "Run the tests"); // Claude's own plain-English line
-  await answer(lane.permission.id, "always", { "x-derby-mac": token() });
+  const edits = { type: "setMode", mode: "acceptEdits", destination: "session" };
+  const ask = async (extra) => {
+    const done = permHook(Object.assign({ session_id: "p3", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "npm test", description: "Run the tests" } }, extra));
+    const lane = await waitFor(async () => (await laneOf("p3"))?.permission && laneOf("p3"));
+    return { done, p: lane.permission };
+  };
+  let { done, p } = await ask({ permission_suggestions: [rule, edits] });
+  assert.equal(p.what, "Run the tests"); // Claude's own plain-English line
+  assert.deepEqual(p.choices, [
+    { id: "allow", label: "Allow" }, { id: "always", label: "Always allow npm test in this project" },
+    { id: "edits", label: "Allow all edits in this chat" }, { id: "auto", label: "Allow, and switch to auto mode" }, { id: "deny", label: "Deny" }]);
+  await answer(p.id, "always", { "x-derby-mac": token() });
   assert.deepEqual(JSON.parse((await done).out).hookSpecificOutput.decision, { behavior: "allow", updatedPermissions: [rule] });
-  // nothing to always-allow: no button, and "always" falls back to a plain Allow
-  const d2 = permHook({ session_id: "p3", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "ls" }, permission_suggestions: [mode] });
-  const l2 = await waitFor(async () => (await laneOf("p3"))?.permission && laneOf("p3"));
-  assert.equal(l2.permission.always, null);
-  await answer(l2.permission.id, "always", { "x-derby-mac": token() });
-  assert.deepEqual(JSON.parse((await d2).out).hookSpecificOutput.decision, { behavior: "allow" });
+
+  ({ done, p } = await ask({ permission_suggestions: [rule, edits] }));
+  await answer(p.id, "edits", { "x-derby-mac": token() });
+  assert.deepEqual(JSON.parse((await done).out).hookSpecificOutput.decision, { behavior: "allow", updatedPermissions: [edits] });
+
+  ({ done, p } = await ask({}));
+  assert.deepEqual(p.choices.map((c) => c.id), ["allow", "auto", "deny"]); // like Terminal's Yes / auto mode / No
+  await answer(p.id, "auto", { "x-derby-mac": token() });
+  assert.deepEqual(JSON.parse((await done).out).hookSpecificOutput.decision, { behavior: "allow", updatedPermissions: [{ type: "setMode", mode: "auto", destination: "session" }] });
+
+  ({ done, p } = await ask({}));
+  await answer(p.id, "always", { "x-derby-mac": token() }); // not offered: a plain Allow
+  assert.deepEqual(JSON.parse((await done).out).hookSpecificOutput.decision, { behavior: "allow" });
 });
 
 test("permission hook prints nothing when the hub isn't running", async () => {

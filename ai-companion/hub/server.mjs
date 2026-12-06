@@ -293,21 +293,32 @@ function detailOf(input) {
   const d = typeof i.command === "string" ? i.command : [i.file_path, i.notebook_path, i.path, i.url, i.pattern].find((x) => typeof x === "string");
   return d ? d.slice(0, 500) : null; // the command or the file path, never file contents
 }
-/* "Always allow" (Dec 6, Cathy: people looking at Derby won't know Terminal has more choices). Claude Code sends
-   permission_suggestions; Derby offers the ones that only add allow rules or folders, worded by Derby since Claude Code
-   gives no label. "Switch to auto mode" (setMode) is left to Terminal: it changes the whole chat. */
+/* Every choice Terminal shows, in Terminal's order (Dec 6, Cathy: "every choice should be shown"; people looking at
+   Derby won't know Terminal has more). Claude Code sends permission_suggestions with no labels, so Derby words them:
+   - addRules / addDirectories (allow): "Always allow <rule> in this project"
+   - setMode acceptEdits: "Allow all edits in this chat"
+   - "Yes, and switch to auto mode" has no suggestion entry; Terminal offers it, so Derby does too (setMode auto, this chat)
+   Then Deny, and Terminal itself for "No, and tell Claude what to do differently". */
 const HOME = process.env.HOME || "";
-function alwaysOf(list) {
-  const ok = (Array.isArray(list) ? list : []).filter((s) => s && typeof s === "object" &&
-    ((s.type === "addRules" && s.behavior === "allow" && Array.isArray(s.rules) && s.rules.length) || (s.type === "addDirectories" && Array.isArray(s.directories) && s.directories.length)));
-  if (!ok.length) return null;
-  const short = (d) => (HOME && String(d).startsWith(HOME) ? "~" + String(d).slice(HOME.length) : String(d));
-  const what = ok.flatMap((s) => s.type === "addRules"
-    ? s.rules.map((r) => (r && r.ruleContent ? String(r.ruleContent) : "every " + String((r && r.toolName) || "tool") + " step"))
-    : s.directories.map((d) => "access to " + short(d)));
-  const where = ok.every((s) => s.destination === "session") ? " for this chat" : ok.some((s) => s.destination === "userSettings") ? " everywhere" : " in this project";
-  return { label: ("Always allow " + what.join(", ")).slice(0, 200) + where, updates: ok };
+function choicesOf(p) {
+  const list = (Array.isArray(p.permission_suggestions) ? p.permission_suggestions : []).filter((s) => s && typeof s === "object");
+  const choices = [{ id: "allow", label: "Allow", updates: null }];
+  const rules = list.filter((s) => (s.type === "addRules" && s.behavior === "allow" && Array.isArray(s.rules) && s.rules.length) || (s.type === "addDirectories" && Array.isArray(s.directories) && s.directories.length));
+  if (rules.length) {
+    const short = (d) => (HOME && String(d).startsWith(HOME) ? "~" + String(d).slice(HOME.length) : String(d));
+    const what = rules.flatMap((s) => s.type === "addRules"
+      ? s.rules.map((r) => (r && r.ruleContent ? String(r.ruleContent) : "every " + String((r && r.toolName) || "tool") + " step"))
+      : s.directories.map((d) => "access to " + short(d)));
+    const where = rules.every((s) => s.destination === "session") ? " for this chat" : rules.some((s) => s.destination === "userSettings") ? " everywhere" : " in this project";
+    choices.push({ id: "always", label: ("Always allow " + what.join(", ")).slice(0, 200) + where, updates: rules });
+  }
+  const edits = list.find((s) => s.type === "setMode" && s.mode === "acceptEdits");
+  if (edits) choices.push({ id: "edits", label: "Allow all edits in this chat", updates: [edits] });
+  if (p.permission_mode !== "plan") choices.push({ id: "auto", label: "Allow, and switch to auto mode", updates: [{ type: "setMode", mode: "auto", destination: "session" }] });
+  choices.push({ id: "deny", label: "Deny", updates: null });
+  return choices;
 }
+
 /* The plain-English line Terminal shows above a command (Dec 6, Cathy). Claude writes one for Bash (tool_input.description);
    other tools get Derby's own short wording. */
 const PLAIN = { Edit: "Change a file", MultiEdit: "Change a file", Write: "Create or replace a file", NotebookEdit: "Change a notebook",
@@ -325,10 +336,10 @@ function askPermission(p, res) {
   const lane = session.s.lanes.find((l) => l.key === key);
   const id = crypto.randomUUID();
   const timer = setTimeout(() => settle(id, null), PERMISSION_WAIT);
-  const always = alwaysOf(p.permission_suggestions);
-  pending.set(id, { key, res, timer, always });
+  const choices = choicesOf(p);
+  pending.set(id, { key, res, timer, choices });
   res.on("close", () => settle(id, null)); // the hook gave up (Claude Code moved on)
-  lane.permission = { id, tool: p.tool_name ? String(p.tool_name).slice(0, 80) : null, detail: detailOf(p.tool_input), what: plainOf(p.tool_name, p.tool_input), always: always ? always.label : null };
+  lane.permission = { id, tool: p.tool_name ? String(p.tool_name).slice(0, 80) : null, detail: detailOf(p.tool_input), what: plainOf(p.tool_name, p.tool_input), choices: choices.map(({ id, label }) => ({ id, label })) };
   lane.state = "your_turn";
   session.emit();
 }
@@ -343,8 +354,11 @@ function settle(id, decision) {
     if (decision) lane.state = "working"; // allowed: the tool runs; denied: Claude carries on without it
     session.emit();
   }
-  if (decision === "always" && !w.always) decision = "allow";
-  if (!w.res.writableEnded) json(w.res, 200, decision === "always" ? { decision: "allow", updatedPermissions: w.always.updates } : { decision });
+  // a choice id (allow, always, edits, auto, deny) or null (Terminal). One this prompt didn't offer counts as plain Allow.
+  let out = { decision: null };
+  if (decision === "deny") out = { decision: "deny" };
+  else if (decision) { const c = (w.choices || []).find((x) => x.id === decision); out = c && c.updates ? { decision: "allow", updatedPermissions: c.updates } : { decision: "allow" }; }
+  if (!w.res.writableEnded) json(w.res, 200, out);
   return true;
 }
 const settleFor = (key, decision) => { for (const [id, w] of pending) if (w.key === key) settle(id, decision); };
@@ -453,8 +467,8 @@ const server = http.createServer(async (req, res) => {
       }
       if (url.pathname === "/api/permission") {
         if (!isMac(req)) return json(res, 403, { error: "only the Derby Mac app can answer permissions" });
-        const decision = { allow: "allow", always: "always", deny: "deny", terminal: null }[b.decision];
-        if (decision === undefined || typeof b.id !== "string") return json(res, 400, { error: "need id and decision: allow, always, deny or terminal" });
+        const decision = { allow: "allow", always: "always", edits: "edits", auto: "auto", deny: "deny", terminal: null }[b.decision];
+        if (decision === undefined || typeof b.id !== "string") return json(res, 400, { error: "need id and decision: allow, always, edits, auto, deny or terminal" });
         return json(res, settle(b.id, decision) ? 200 : 404, { ok: true });
       }
       if (url.pathname === "/api/phone") {
