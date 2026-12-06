@@ -285,3 +285,12 @@ test("session: a cloud session ends without a receipt, whether it closed itself 
   assert.deepEqual(s.state.waiting, []);
   assert.equal(s.state.lanes.length, 0);
 });
+
+test("session: a new chat first seen mid-reply joins at once (its address came with its first message)", async () => {
+  const { Session } = await import("../extension/shared/session.js");
+  const s = new Session();
+  const l = s.updateChat("chatgpt.com/c/new1", { service: "chatgpt", title: "New", userMessageCount: 1, state: "working" });
+  assert.equal(l.joined, true);
+  const old = s.updateChat("chatgpt.com/c/old1", { service: "chatgpt", title: "Old", userMessageCount: 4, state: "idle" });
+  assert.equal(old.joined, false); // an open tab you haven't used yet stays off the lawn
+});
