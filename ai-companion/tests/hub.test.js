@@ -110,6 +110,7 @@ test("permission: Deny sends a message; Open in Terminal and answering in Termin
   let done = permHook({ session_id: "p2", hook_event_name: "PermissionRequest", cwd: "/x/site", tool_name: "Write", tool_input: { file_path: "/x/site/a.js", content: "secret" } });
   let lane = await waitFor(async () => (await laneOf("p2"))?.permission && laneOf("p2"));
   assert.equal(lane.permission.detail, "/x/site/a.js"); // the path, never the contents
+  assert.equal(lane.permission.what, "Create or replace a file");
   await answer(lane.permission.id, "deny", { "x-derby-mac": token() });
   assert.equal(JSON.parse((await done).out).hookSpecificOutput.decision.behavior, "deny");
 
@@ -128,9 +129,10 @@ test("permission: Deny sends a message; Open in Terminal and answering in Termin
 test("permission: Always allow echoes Claude Code's own allow rules; auto mode is left to Terminal", async () => {
   const rule = { type: "addRules", rules: [{ toolName: "Bash", ruleContent: "npm test" }], behavior: "allow", destination: "localSettings" };
   const mode = { type: "setMode", mode: "auto", destination: "session" };
-  const done = permHook({ session_id: "p3", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "npm test" }, permission_suggestions: [rule, mode] });
+  const done = permHook({ session_id: "p3", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "npm test", description: "Run the tests" }, permission_suggestions: [rule, mode] });
   const lane = await waitFor(async () => (await laneOf("p3"))?.permission && laneOf("p3"));
   assert.equal(lane.permission.always, "Always allow npm test in this project");
+  assert.equal(lane.permission.what, "Run the tests"); // Claude's own plain-English line
   await answer(lane.permission.id, "always", { "x-derby-mac": token() });
   assert.deepEqual(JSON.parse((await done).out).hookSpecificOutput.decision, { behavior: "allow", updatedPermissions: [rule] });
   // nothing to always-allow: no button, and "always" falls back to a plain Allow

@@ -520,6 +520,11 @@ private struct PermissionBar: View {
     let allow: () -> Void, always: () -> Void, deny: () -> Void, terminal: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // Plain English first (what Terminal shows above the command), then the exact command or path
+            if let w = permission.what {
+                Text(w).font(Fonts.label(13, .bold)).foregroundStyle(Carn.ink)
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+            }
             if let d = permission.detail ?? permission.tool {
                 Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(Carn.ink)
                     .lineLimit(3).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)

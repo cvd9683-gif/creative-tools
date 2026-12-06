@@ -308,6 +308,16 @@ function alwaysOf(list) {
   const where = ok.every((s) => s.destination === "session") ? " for this chat" : ok.some((s) => s.destination === "userSettings") ? " everywhere" : " in this project";
   return { label: ("Always allow " + what.join(", ")).slice(0, 200) + where, updates: ok };
 }
+/* The plain-English line Terminal shows above a command (Dec 6, Cathy). Claude writes one for Bash (tool_input.description);
+   other tools get Derby's own short wording. */
+const PLAIN = { Edit: "Change a file", MultiEdit: "Change a file", Write: "Create or replace a file", NotebookEdit: "Change a notebook",
+  Read: "Read a file", WebFetch: "Read a web page", WebSearch: "Search the web", Glob: "Look for files", Grep: "Search inside files" };
+function plainOf(tool, input) {
+  const d = input && typeof input.description === "string" ? input.description.trim() : "";
+  if (d) return d.slice(0, 200);
+  if (PLAIN[tool]) return PLAIN[tool];
+  return typeof tool === "string" && tool.startsWith("mcp__") ? "Use " + tool.split("__")[1] : null;
+}
 function askPermission(p, res) {
   if (!p || typeof p.session_id !== "string") return json(res, 400, { error: "not a Claude Code hook payload" });
   const key = "claude-code:" + p.session_id;
@@ -318,7 +328,7 @@ function askPermission(p, res) {
   const always = alwaysOf(p.permission_suggestions);
   pending.set(id, { key, res, timer, always });
   res.on("close", () => settle(id, null)); // the hook gave up (Claude Code moved on)
-  lane.permission = { id, tool: p.tool_name ? String(p.tool_name).slice(0, 80) : null, detail: detailOf(p.tool_input), always: always ? always.label : null };
+  lane.permission = { id, tool: p.tool_name ? String(p.tool_name).slice(0, 80) : null, detail: detailOf(p.tool_input), what: plainOf(p.tool_name, p.tool_input), always: always ? always.label : null };
   lane.state = "your_turn";
   session.emit();
 }
