@@ -19,6 +19,7 @@ Last updated: Sun Dec 6.
 | 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
 | 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |
 | 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4). Dec 6: Handoff is only on the receipt, not on the row card |
+| 6b | Receipt: where the tokens went (Counted for Claude Code) and Next time tips | **Built** (Dec 6) | Cathy: end a Claude Code chat, check the numbers and tips read right |
 | 7 | Bell once on "your turn" | **Built** | Section 7 |
 | 8 | Backup demo video | **Not built** | Cathy records it Sun Dec 6 |
 | 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |
@@ -35,7 +36,7 @@ Last updated: Sun Dec 6.
 | Cloud Claude Code sessions through the relay | **Works** | Seen on Cathy's Mac Dec 4 |
 | Codex sessions | **Built** | Not tried with real Codex files: `npm run codex-check` once Codex is used |
 | ↗ for app and browser chats | **Built** for the Claude and ChatGPT apps (brings them forward). **Not built** for Grok Bot, and browser chats open the address (maybe a new tab) instead of jumping to the open tab | Mac app: Grok Bot's bundle id; browser: add `#derby-open` to the address (the extension already handles it) |
-| Derby's CPU (about 27% with horses galloping) | **Broken** | Look into it (Dec 5) |
+| Derby's CPU | **Better** (Dec 6) | Was 20 to 25% with chats working. Now about 9% with one working, 2.5% idle. Fixes: Claude app reader stops at non-chat pages and reads idle chats every 3 s; pill redraws 10 a second; sprites pre-shrunk; rows still while the dropdown is closed. Cathy: check the pill gallop doesn't look choppy |
 
 ## Derby for iPhone (Thu Dec 10)
 

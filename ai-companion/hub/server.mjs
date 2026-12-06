@@ -21,7 +21,7 @@ import { Session, emptyState } from "../extension/shared/session.js";
 import { createProjects } from "./projects.mjs";
 import { createPhoneLink } from "./relay.mjs";
 import { createCodexWatcher } from "./codex.mjs";
-import { readTranscript } from "./transcript.mjs";
+import { readTranscript, readUsage, usageOf } from "./transcript.mjs";
 import { handoffDoc, handoffFileName, handoffFieldsFrom } from "../extension/shared/model.js";
 import { execFile } from "node:child_process";
 const madeFiles = new Set(); // handoff files saved this run: the only ones Show in Finder opens
@@ -147,6 +147,17 @@ function chatName(own, firstPrompt, cwd, fallback) {
   return cwd ? path.basename(cwd) : fallback;
 }
 
+// Claude Code's own token counts for the receipt (Dec 6), read from its transcript after each reply. Only new bytes are
+// read each time; the per-reply ids stay here, the totals go on the chat.
+const usageRead = new Map();
+function countUsage(lane) {
+  if (!lane || !lane.transcriptPath) return;
+  const u = readUsage(lane.transcriptPath, usageRead.get(lane.transcriptPath));
+  if (!u) return;
+  usageRead.set(lane.transcriptPath, u);
+  const out = usageOf(u); if (out) lane.usage = out;
+}
+
 function claudeCode(p) {
   if (!p || typeof p.session_id !== "string" || !p.hook_event_name) return { ok: false, error: "not a Claude Code hook payload" };
   const key = "claude-code:" + p.session_id;
@@ -212,12 +223,13 @@ function claudeCode(p) {
       settleFor(key, null);
       const turns = (lane.turns || []).slice();
       if (turns.length && p.last_assistant_message) turns[turns.length - 1] = { prompt: turns[turns.length - 1].prompt, reply: String(p.last_assistant_message) };
+      countUsage(lane);
       session.updateChat(key, Object.assign({ state: "done", turns, tabFocused: false }, totals(turns)));
       break;
     }
     case "SessionEnd":
       settleFor(key, null);
-      if (lane) session.end(lane.id, { tabClosed: true });
+      if (lane) { countUsage(lane); session.end(lane.id, { tabClosed: true }); }
       break;
     default:
       return { ok: true, ignored: p.hook_event_name };

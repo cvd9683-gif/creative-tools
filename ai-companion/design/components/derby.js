@@ -392,36 +392,48 @@
       (o.why ? '<p class="swap__why">' + esc(o.why) + '</p>' : "") + '</div>';
   }
 
-  /** Receipt({service, task, date, prompts, replies, promptTokens, replyTokens, total, swaps[], state: "consent"|"loading"|"done", rating})
-      The calm receipt (Dec 3): one bar, one sentence, one prompt to try, Make a handoff. The numbers fold into Details.
+  /** Receipt({service, task, date, spend:[{key,label,hint?,n,amt}], counted, steps, lastContext, note, tips:[{kind,title,body,tag?,copy?,copyLabel?}],
+               swaps[], state: "consent"|"loading"|"done", rating})
+      Dec 6 (Cathy: the receipt is for using tokens better): where the tokens went, what to do next time, Make a handoff.
+      Claude Code chats are Counted (its own transcript); others are ≈ Estimate. Bars show shares, never percentages.
       The Mac app shows only this receipt at the bottom of its list (Dec 4): it finds `.widget-wrap > .receipt` and the
       "Make a handoff" and "Done" labels. Renaming any of them breaks the Mac receipt; change desktop/ with it. */
   function Receipt(o) {
     var svc = esc(SERVICE[o.service] || o.service);
-    var pt = o.promptTokensN || 0, rt = o.replyTokensN || 0, seen = pt + rt > 0;
-    var you = seen ? (pt / (pt + rt) * 100) : 50;
-    var bar = '<div class="rbar2" role="img" aria-label="' + (seen ? (pt >= rt ? "Your prompts are most of this chat" : svc + "’s replies are most of this chat") : "No text seen") + '">' +
-      '<span class="rbar2__you" style="flex-basis:' + you.toFixed(1) + '%"></span><span class="rbar2__ai" data-service="' + esc(o.service) + '"></span></div>' +
-      '<div class="rbar2__keys"><span><i class="rkey rkey--you"></i>You ' + esc(o.promptTokens) + '</span><span>' + svc + ' ' + esc(o.replyTokens) + '<i class="rkey" data-service="' + esc(o.service) + '"></i></span></div>';
+    var kind = o.counted ? "counted" : "estimate";
+    var spend = o.spend || [];
+    var max = spend.reduce(function (a, r) { return Math.max(a, r.n || 0); }, 0);
+    var rows = '<div class="rspend">' + spend.map(function (r) {
+      var w = max ? Math.max(r.n ? 1.5 : 0, (r.n || 0) / max * 100) : 0;
+      return '<div class="rspend__row" data-key="' + esc(r.key) + '"><div class="rspend__top"><span>' + esc(r.label) + (r.hint ? ' <i>(' + esc(r.hint) + ')</i>' : "") + '</span><b>' + esc(r.amt) + '</b></div>' +
+        '<div class="rspend__bar" aria-hidden="true"><span style="width:' + w.toFixed(1) + '%"' + (r.key === "reply" || r.key === "reread" ? ' data-service="' + esc(o.service) + '"' : "") + '></span></div></div>';
+    }).join("") + '</div>';
+    var tips = (o.tips || []).map(function (t, i) {
+      return '<li class="rtip" data-kind="' + esc(t.kind) + '"><p class="rtip__t"><b>' + esc(t.title) + '</b></p><p class="rtip__b">' + esc(t.body) + (t.tag ? " " + ProvenanceTag({ kind: t.tag }) : "") + '</p>' +
+        (t.copy ? '<pre class="rtip__copy">' + esc(t.copy) + '</pre><div class="rtip__foot">' + Button({ label: t.copyLabel || "Copy", icon: "copy" }) + '</div>' : "") + '</li>';
+    }).join("");
     var first = (o.swaps || [])[0];
     var sug = o.state === "loading" ? '<div class="receipt__ask" role="status"><p>Reading this chat…</p></div>'
       : o.state === "consent"
-      ? '<div class="receipt__ask"><p>Want one shorter prompt to try next time? Derby reads this chat only when you press.</p>' + Button({ label: "Find shorter prompts", icon: "eye" }) + '</div>'
+      ? '<div class="receipt__ask"><p>Want a shorter version of a prompt from this chat? Derby reads the chat only when you press.</p>' + Button({ label: "Find shorter prompts", icon: "eye" }) + '</div>'
       : first ? '<div class="swap swap--calm"><div class="swap__try"><p>' + esc(first.try) + '</p></div>' +
           (first.why ? '<p class="swap__why">' + esc(first.why) + '</p>' : "") +
           '<div class="swap__foot">' + (/fewer/.test(first.saves || "") ? '<span>' + esc(first.saves) + '</span>' + ProvenanceTag({ kind: "estimate" }) : "") +
           '<span style="margin-left:auto">' + Button({ label: "Copy prompt", icon: "copy" }) + '</span></div>' +
           '<details class="swap__orig"><summary>What you wrote <span class="field__cite">' + esc(first.cite) + '</span></summary><div class="swap__was">' + (first.was || []).map(function (w) { return '<p>“' + esc(w) + '”</p>'; }).join("") + '</div></details></div>'
-      : '<p class="receipt__note">Nothing to change. The prompts were short and clear.</p>';
+      : (tips ? "" : '<p class="receipt__note">Nothing to change. The prompts were short and clear.</p>');
     var details = '<details class="receipt__more2"><summary>Details</summary><div class="receipt__more2-body">' +
-      rline("Your " + o.prompts + " prompts", o.promptTokens) + rline(svc + "’s " + o.replies + " replies", o.replyTokens) + rline("Total", o.total, true) +
+      spend.map(function (r) { return rline(esc(r.label), esc(r.amt)); }).join("") + rline("Total", esc(o.total), true) +
+      (o.counted && o.steps ? rline("Times " + svc + " read and answered", String(o.steps)) : "") +
+      (o.counted && o.lastContext ? rline("Chat size at the end", esc(o.lastContext)) : "") +
       '<div class="receipt__sec--row"><span>Was this chat useful?</span><span class="rate" role="group" aria-label="Was it useful?">' + [["yes", "check", "Yes"], ["partly", "partly", "Partly"], ["no", "cross", "No"]].map(function (r) { return '<button type="button" aria-pressed="' + (o.rating === r[0]) + '" aria-label="' + r[2] + '">' + icon(r[1]) + '</button>'; }).join("") + '</span></div>' +
-      '<p class="receipt__fine">≈ is a guess from text length, about 4 characters a token.</p></div></details>';
+      '<p class="receipt__fine">' + (o.counted ? "Counted: Claude Code’s own record of this chat, on this Mac. Each time " + svc + " reads and answers, including steps between your messages, it reads the chat so far again."
+        : "≈ is a guess from text length, about 4 characters a token. This app doesn’t share its counts.") + '</p></div></details>';
     return '<article class="receipt receipt--calm' + (o.print ? " receipt--print" : "") + '" aria-labelledby="rc-t"><header class="receipt__head"><h2 id="rc-t" class="receipt__title">Receipt</h2>' +
       '<p class="receipt__chat"><span class="svc" data-service="' + esc(o.service) + '">' + svc + '</span><b>' + esc(o.task) + '</b></p><p class="receipt__date">' + esc(o.date) + '</p></header>' +
-      '<section class="receipt__sec"><h3 class="receipt__h">Who wrote this chat ' + ProvenanceTag({ kind: "estimate" }) + '</h3>' + bar +
+      '<section class="receipt__sec"><h3 class="receipt__h">Where the tokens went ' + ProvenanceTag({ kind: kind }) + '</h3>' + rows +
       (o.note ? '<p class="receipt__line">' + esc(o.note) + '</p>' : "") + '</section>' +
-      '<section class="receipt__sec"><h3 class="receipt__h">Try next time</h3>' + sug + '</section>' +
+      '<section class="receipt__sec"><h3 class="receipt__h">Next time</h3>' + (tips ? '<ol class="rtips">' + tips + '</ol>' : "") + sug + '</section>' +
       '<footer class="receipt__foot">' + Button({ label: "Make a handoff", icon: "handoff", variant: "primary" }) + Button({ label: "Done", variant: "quiet" }) + '</footer>' +
       details + '</article>';
   }

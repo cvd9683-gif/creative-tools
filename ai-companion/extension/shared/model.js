@@ -9,7 +9,7 @@ export const estTokens = (chars) => Math.ceil(Math.max(0, chars) / CHARS_PER_TOK
 
 /** "≈ 0.6k" style used on the receipt. Small numbers stay whole so they don't read as 0.0k. */
 export function fmtTokens(n, { approx = true } = {}) {
-  const v = n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(Math.max(0, Math.round(n / 10) * 10 || (n > 0 ? n : 0)));
+  const v = n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1000 ? (n / 1000).toFixed(n >= 1e5 ? 0 : 1) + "k" : String(Math.max(0, Math.round(n / 10) * 10 || (n > 0 ? n : 0)));
   return (approx ? "≈ " : "") + v;
 }
 
@@ -28,7 +28,10 @@ export function charTotals(turns = []) {
   return { promptChars, replyChars, prompts: turns.length, replies };
 }
 
-/** Everything the Receipt component needs, from a lane. Every number here is an estimate from text length. */
+/** Everything the Receipt component needs, from a lane.
+    Where the tokens went (Cathy, Dec 6: the receipt is for using tokens better). Claude Code chats carry Claude's own
+    counts from its transcript (`lane.usage`, hub/transcript.mjs): Counted. Browser and app chats don't share counts,
+    so those are guesses from text length: ≈ Estimate. No percentages: the bar shows the shares, the words say which is biggest. */
 export function receiptProps(lane, { now = Date.now() } = {}) {
   const turns = lane.turns || [];
   const { promptChars, replyChars, prompts, replies } = charTotals(turns);
@@ -37,14 +40,109 @@ export function receiptProps(lane, { now = Date.now() } = {}) {
   const pt = estTokens(pc), rt = estTokens(rc);
   const svc = SERVICE_NAME[lane.service] || lane.service;
   const started = lane.createdAt || now, ended = lane.endedAt || now;
+  const u = lane.usage && lane.usage.calls ? lane.usage : null;
+  let spend;
+  if (u) {
+    spend = [
+      { key: "reread", label: svc + " re-reading the chat", n: u.cacheRead },
+      { key: "new", label: "New text " + svc + " read", hint: "your messages, files, command output", n: u.input + u.cacheWrite },
+      { key: "reply", label: svc + "’s replies", n: u.output },
+    ];
+  } else {
+    // each reply reads the chat so far: the sum of everything before each turn (a guess, like the rest)
+    let before = 0, reread = 0;
+    for (const t of turns) { reread += estTokens(before); before += (t.prompt || "").length + (t.reply || "").length; }
+    spend = [
+      { key: "reread", label: svc + " re-reading the chat", n: reread },
+      { key: "you", label: "Your messages", n: pt },
+      { key: "reply", label: svc + "’s replies", n: rt },
+    ];
+  }
+  const approx = !u;
+  spend.forEach((r) => (r.amt = fmtTokens(r.n, { approx })));
+  const total = spend.reduce((a, r) => a + r.n, 0);
+  const top = total ? spend.reduce((a, r) => (r.n > a.n ? r : a)) : null;
+  const note = !total ? "Derby didn't see any text in this chat."
+    : top.key === "reread" ? "Most of this chat was " + svc + " re-reading it. Each step reads everything before it again, so every message in a long chat costs more than the last."
+    : top.key === "reply" ? "Most of this chat was " + svc + "’s replies. Asking for shorter answers saves the most."
+    : top.key === "new" ? "Most of this chat was new text " + svc + " read: your messages, files and command output."
+    : "Most of this chat is your prompts. Shorter prompts save the most.";
   return {
     service: lane.service, task: lane.task,
     date: day(started) + " · " + clock(started) + "–" + clock(ended),
     prompts: prompts || lane.sent || 0, replies: replies || 0,
-    promptTokens: fmtTokens(pt), replyTokens: fmtTokens(rt), total: fmtTokens(pt + rt),
+    promptTokens: fmtTokens(pt), replyTokens: fmtTokens(rt), total: fmtTokens(total, { approx }),
     promptTokensN: pt, replyTokensN: rt,
-    note: pt + rt === 0 ? "Derby didn't see any text in this chat." : rt >= pt ? "Most of this chat is " + svc + "’s replies. Asking for shorter answers saves the most." : "Most of this chat is your prompts. Shorter prompts save the most.",
+    counted: !!u, spend, steps: u ? u.calls : null, lastContext: u ? fmtTokens(u.lastContext, { approx: false }) : null,
+    note, tips: receiptTips(lane),
   };
+}
+
+/* ---------- Next time (Dec 6) ----------
+   Up to 3 tips, each tied to something that happened in this chat. Plain rules, no AI call, nothing sent anywhere.
+   No tip when nothing applies: the receipt says so. */
+const words = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+const short = (t, n = 60) => { const x = String(t || "").replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n).replace(/\s+\S*$/, "") + "…" : x; };
+const cites = (ns) => ns.map((n) => "#" + n).join(", ");
+const CORRECTION = /^\s*(no\b|nope|wait\b|actually\b|that'?s not|thats not|not what|still\b|it (still )?(does ?n[o']?t|did ?n[o']?t|is ?n[o']?t)|doesn'?t work|didn'?t work|wrong\b|undo\b|revert\b|you (missed|forgot))/i;
+const BIG_PASTE = 6000; // characters, about 1.5k tokens
+
+/** Prompts asked again and again: groups of 3 or more that share most of their words. */
+export function repeatedAsks(turns = []) {
+  const ps = turns.map((t, i) => ({ i: i + 1, text: t.prompt || "", w: new Set(words(t.prompt)) })).filter((p) => p.w.size >= 2 && p.text.length < 600);
+  const used = new Set(), groups = [];
+  for (const a of ps) {
+    if (used.has(a.i)) continue;
+    const g = [a];
+    for (const b of ps) {
+      if (b.i <= a.i || used.has(b.i)) continue;
+      const same = [...a.w].filter((x) => b.w.has(x)).length;
+      if (same / Math.min(a.w.size, b.w.size) >= 0.7 && same / Math.max(a.w.size, b.w.size) >= 0.5) g.push(b);
+    }
+    if (g.length >= 3) { g.forEach((p) => used.add(p.i)); groups.push(g); }
+  }
+  return groups.sort((x, y) => y.length - x.length);
+}
+
+const STOP = new Set(["the", "and", "please", "can", "you", "for", "this", "that", "with", "again", "then", "now", "let", "lets"]);
+const slug = (t) => words(t).filter((w) => !STOP.has(w)).slice(0, 4).join("-") || "my-skill";
+export function skillDraft(group) {
+  const ask = group.reduce((a, p) => (p.text.length > a.text.length ? p : a)).text.trim();
+  return "---\nname: " + slug(group[0].text) + "\ndescription: Use when I ask to " + short(group[0].text, 80).replace(/[.?!]+$/, "").toLowerCase() + ".\n---\n\n" + ask + "\n";
+}
+
+export function receiptTips(lane) {
+  const turns = lane.turns || [];
+  const u = lane.usage && lane.usage.calls ? lane.usage : null;
+  const tips = [];
+  // 1. a long chat: everything before is read again on every step
+  if (u ? u.calls >= 40 && u.lastContext >= 100000 : turns.length >= 25) {
+    tips.push({ kind: "handoff", title: "Hand off sooner",
+      body: u ? "By the end, each step re-read " + fmtTokens(u.lastContext, { approx: false }) + " tokens of earlier chat. A handoff carries what matters into a fresh chat that starts small."
+        : "This chat ran " + turns.length + " messages, and each reply read all of the ones before it. A handoff carries what matters into a fresh chat that starts small.",
+      tag: u ? "counted" : null });
+  }
+  // 2. the same ask, again and again: a skill
+  const rep = repeatedAsks(turns)[0];
+  if (rep) {
+    tips.push({ kind: "skill", title: "Make it a skill",
+      body: "You asked for “" + short(rep[0].text) + "” " + rep.length + " times (" + cites(rep.map((p) => p.i)) + "). Saved as a skill in the project’s .claude/skills folder, it becomes one short command.",
+      copy: skillDraft(rep), copyLabel: "Copy skill draft" });
+  }
+  // 3. course corrections: say more up front
+  const fixes = turns.map((t, i) => (CORRECTION.test(t.prompt || "") ? i + 1 : 0)).filter(Boolean);
+  if (fixes.length >= 3) {
+    tips.push({ kind: "prompt", title: "Say more in the first message",
+      body: fixes.length + " of your messages changed course (" + cites(fixes.slice(0, 5)) + (fixes.length > 5 ? ", …" : "") + "). Naming the goal, the files and what done looks like at the start saves those rounds." });
+  }
+  // 4. a big paste, read again on every later step
+  const big = turns.map((t, i) => ({ i: i + 1, n: (t.prompt || "").length })).filter((p) => p.n > BIG_PASTE).sort((a, b) => b.n - a.n)[0];
+  if (big && big.i < turns.length) {
+    tips.push({ kind: "paste", title: "Point to a file instead of pasting",
+      body: "Message #" + big.i + " was a big paste (" + fmtTokens(estTokens(big.n)) + " tokens), and every later step read it again. Save it as a file and name the file, so only the part that’s needed gets read.",
+      tag: "estimate" });
+  }
+  return tips.slice(0, 3);
 }
 
 /** Working horse: seconds since the reply started. Null when not working. */
