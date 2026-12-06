@@ -414,7 +414,7 @@ Mockup: `design/pill/pill-options.html`, row E. Built in `Launcher.swift` (`Laun
 - An earlier 8 s away stretch (14:27:11) also had chat-file writes.
 - A reply can go quiet for about 25 s between writes, so "done" waits 45 s of quiet.
 - "Grok Bot, M..." on the lawn was a real bot: Grok Bot's own bot, labelled `Grok Bot, Main Bot`. Rows now call it "Main Bot".
-- **Built** (`AppReader.followFiles`): on screen, a chat file that changes while exactly one bot is Working is learned as that bot's (saved in Derby's settings as chat id to bot name). Away: a learned bot's file changes, so working; 45 s quiet, so done, your turn. More than 3 chat files at once = storage tidying, ignored. Bots not learned yet still say "can't see this chat right now".
+- **Built** (`AppReader.followFiles`): on screen, each chat-file change is matched to the bots Working at that moment, narrowed across changes until one is left (Dec 6: works with several bots at once) (saved in Derby's settings as chat id to bot name). Away: a learned bot's file changes, so working; 45 s quiet, so done, your turn. More than 3 chat files at once = storage tidying, ignored. Bots not learned yet still say "can't see this chat right now".
 
 ## 2z. Grok Bot run, Dec 3, 23:17 → Dec 4, 00:03 (reader log + file watcher)
 
