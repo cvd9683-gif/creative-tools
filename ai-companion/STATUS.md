@@ -10,7 +10,7 @@ Last updated: Sun Dec 6.
 
 | # | Feature | Status | Next |
 | --- | --- | --- | --- |
-| 1 | Horse button, dropdown, row rules | **Works** | |
+| 1 | Horse button, dropdown, row rules | **Works** | Dec 6: a chat still open at 4 am keeps its row (**Built**, TEST-PLAN 10.2) |
 | 1 | Receipts only when asked; "receipts ready" note with Print / Clear | **Built** | Receipt not printing fixed Dec 5 (1b38fdb). Cathy: ✕ a row, then Print (TEST-PLAN 14.41, 8.8, 8.9) |
 | 2 | Rows: horse, name, step, ↗, ✕; click opens the checklist | **Works** | Checklist shows steps, not a to-do list, in Terminal Claude Code (no to-do tool there) |
 | 3 | Claude Code status and steps on any desktop | **Works** | |

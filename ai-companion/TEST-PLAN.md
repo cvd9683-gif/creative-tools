@@ -139,7 +139,7 @@ End the Terminal 1 row with ✕.
 | # | Do | Expect |
 | --- | --- | --- |
 | 10.1 | Mute with the bell button, finish a reply | No bell. Unmute: next one rings |
-| 10.2 | Next morning after 4 am | Yesterday's rows are gone quietly, nothing prints |
+| 10.2 | Next morning after 4 am | Rows of chats you closed yesterday are gone quietly, nothing prints. A chat you left open still has its row |
 
 ## 11. New user (second macOS account, or a classmate's Mac on Sat)
 

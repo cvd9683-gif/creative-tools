@@ -198,6 +198,24 @@ test("4 am rollover: rows leave quietly, old receipts don't wait, chats are kept
   assert.deepEqual(s.state.ended, {});
 });
 
+test("4 am rollover: a chat that's still open keeps its row; a closed one leaves", async () => {
+  const { emptyState } = await import("../extension/shared/session.js");
+  const s = new Session(Object.assign(emptyState(), { startedAt: new Date(2026, 11, 5, 15).getTime() }));
+  const open = s.addLane({ task: "still open", sent: 2, joined: true });
+  const shut = s.addLane({ task: "closed", sent: 1, joined: true });
+  s.updateLane?.(open.id, { state: "working" });
+  s.end(shut.id, { tabClosed: true });
+  assert.equal(s.rollover(new Date(2026, 11, 6, 9).getTime()), true);
+  assert.deepEqual(s.state.lanes.map((l) => l.id), [open.id]);
+  assert.equal(s.state.lanes[0].endedAt, undefined);
+  assert.deepEqual(s.state.past[0].laneIds, [shut.id]);
+  assert.deepEqual([s.state.held, s.state.waiting, s.state.queue, s.state.receipt], [[], [], [], null]);
+  // later that day it closes: it ends as usual, with a receipt waiting for Print
+  s.end(open.id, { tabClosed: true });
+  assert.ok(s.state.ended[open.id]);
+  assert.equal(s.state.lanes.length, 0);
+});
+
 test("session: Print shows every ready receipt, closed-on-their-own included, and leaves running chats alone", () => {
   const s = new Session();
   const a = s.addLane({ task: "a" }), b = s.addLane({ task: "b" }), c = s.addLane({ task: "c" }), run = s.addLane({ task: "run" });

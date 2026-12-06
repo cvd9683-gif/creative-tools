@@ -16,7 +16,7 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 ### Must
 1. **The horse button:** a small black draggable button with horses in silk colors and Derby's look (Cathy chose this over the notch island on Dec 2: the island had too little room; reconfirmed Dec 3). **Clicking** it opens and closes the dropdown described in item 2 (not hover: hover was hard to use, Cathy Dec 3); End and Handoff open as sheets inside the dropdown (one window, Dec 3). The rows follow these rules:
    - A chat gets a row only once you send a message in it.
-   - It stays until the end of the day (4 am), then leaves quietly into its project. Nothing prints. (Hub does this since Dec 3.)
+   - When its chat closes, it leaves at the end of the day (4 am), quietly, into its project. Nothing prints. A chat that's still open at 4 am keeps its row (Dec 6). (Hub does this since Dec 3.)
    - **Receipts show only when Cathy asks:** End (✕) on a row prints one. A chat that ends on its own (tab closed, Claude Code quit) never pops a receipt; it joins one "receipts ready" note with **Print** and **Clear** (Dec 4). End session (right-click menu) ends every row.
 2. **Dropdown, Agent Huddle style:**
    - **Each row:** horse with a status badge, chat name, current step, jump-to arrow, and ✕ (End).
@@ -94,6 +94,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 - **Dec 4: the relay goes online** (Cathy: "lets do the relay"), for the iPhone and for cloud Claude Code sessions. Only names, services, states and steps pass through it, never chat text.
 
 - **Dec 4: the receipt prints at the bottom of the main list (Cathy).** It slides out of a slot under the rows like a ticket from a machine, with the lawn and rows still in view above it. No separate sheet and no "< Lanes". Buttons: Make a handoff and Done; only Done takes it away, and the next receipt prints in the same spot. Closing the dropdown while one shows puts it back on the receipts-ready list.
+
+- **Dec 6: a chat that's still open at 4 am keeps its row** (Cathy: "i left it open so … when i type back in it it has to come back bc im working on it"). Only chats that closed leave at 4 am.
 
 - **Dec 4: the "Reopen the Claude app" line asks at most once a day.** Later lasts until 4 am, even if Derby restarts.
 
