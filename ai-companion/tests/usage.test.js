@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { readUsage, usageOf } from "../hub/transcript.mjs";
-import { receiptProps, receiptTips, repeatedAsks, skillDraft, firstPromptDraft } from "../extension/shared/model.js";
+import { receiptProps, receiptTips, skillArea, skillDraft, firstPromptDraft } from "../extension/shared/model.js";
 
 const line = (id, u, extra = {}) => JSON.stringify(Object.assign({ type: "assistant", message: { id, role: "assistant", content: [], usage: u } }, extra)) + "\n";
 
@@ -41,9 +41,9 @@ test("receipt: Claude Code chats are Counted; others are estimates; never a perc
 test("next time: tips only for what happened in this chat", () => {
   assert.deepEqual(receiptTips({ turns: [{ prompt: "Write a haiku", reply: "…" }] }), []);
   const turns = [
-    { prompt: "rebuild the app and measure the cpu" }, { prompt: "no, that's the wrong window" },
-    { prompt: "rebuild the app and measure cpu again" }, { prompt: "wait, it still lags" },
-    { prompt: "actually revert that" }, { prompt: "x".repeat(7000) }, { prompt: "please rebuild the app and measure the cpu" },
+    { prompt: "Make the permission card show every choice" }, { prompt: "no, this layout is too ugly and too long" },
+    { prompt: "make the buttons smaller" }, { prompt: "wait, the menu should look cleaner" },
+    { prompt: "actually put Deny next to Allow" }, { prompt: "x".repeat(7000) }, { prompt: "ok the spacing on the card is off" },
   ];
   const kinds = receiptTips({ turns }).map((t) => t.kind);
   assert.deepEqual(kinds, ["skill", "prompt", "paste"]);
@@ -51,9 +51,24 @@ test("next time: tips only for what happened in this chat", () => {
   assert.equal(long[0].kind, "handoff");
   assert.match(long[0].body, /150k tokens/);
   assert.equal(long.length, 3);
-  const g = repeatedAsks(turns)[0];
-  assert.deepEqual(g.map((p) => p.i), [1, 3, 7]);
-  assert.match(skillDraft(g), /^---\nname: rebuild-app-measure-cpu\n/);
+});
+
+test("make a skill: for the area most messages were about, in your own words", () => {
+  const turns = [
+    { prompt: "Make the permission card show every choice" }, { prompt: "no, this layout is too ugly and too long" },
+    { prompt: "make the buttons smaller" }, { prompt: "the menu should look cleaner" }, { prompt: "deploy it" },
+  ];
+  const a = skillArea(turns);
+  assert.equal(a.area.key, "design");
+  assert.deepEqual(a.hits.map((p) => p.i), [1, 2, 3, 4]);
+  const d = skillDraft(a);
+  assert.match(d, /^---\nname: design\ndescription: Use for design work in this project/);
+  assert.match(d, /- no, this layout is too ugly and too long/);
+  assert.doesNotMatch(d, /deploy it/);
+  // one area asked about only once or twice: no skill
+  assert.equal(skillArea(turns.slice(0, 2)), null);
+  const tip = receiptTips({ turns }).find((t) => t.kind === "skill");
+  assert.equal(tip.title, "Make a design skill");
 });
 
 test("receipt: a chat Derby saw no text of says so, with no numbers or tips", () => {

@@ -412,7 +412,7 @@
     }).join("") + '</div>';
     var tips = (o.tips || []).map(function (t, i) {
       return '<li class="rtip" data-kind="' + esc(t.kind) + '"><p class="rtip__t"><b>' + esc(t.title) + '</b></p><p class="rtip__b">' + esc(t.body) + (t.tag ? " " + ProvenanceTag({ kind: t.tag }) : "") + '</p>' +
-        (t.copy ? '<pre class="rtip__copy">' + esc(t.copy) + '</pre><div class="rtip__foot">' + Button({ label: t.copyLabel || "Copy", icon: "copy" }) + '</div>' : "") + '</li>';
+        (t.copy ? '<pre class="rtip__copy">' + esc(t.preview || t.copy) + '</pre>' + (t.preview ? '<textarea class="rtip__full" hidden>' + esc(t.copy) + '</textarea>' : "") + '<div class="rtip__foot">' + Button({ label: t.copyLabel || "Copy", icon: "copy" }) + '</div>' : "") + '</li>';
     }).join("");
     var none = '<p class="receipt__note">' + (o.unseen ? "No tips: Derby can’t see this chat’s messages." : "Nothing to change. The prompts were short and clear.") + '</p>';
     return '<article class="receipt receipt--calm' + (o.print ? " receipt--print" : "") + '" aria-labelledby="rc-t"><header class="receipt__head"><h2 id="rc-t" class="receipt__title">Receipt</h2>' +

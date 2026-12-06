@@ -391,7 +391,8 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
     if (t === "Make a handoff" && rLaneId) { handoff(rLaneId); return; }
     if ((t === "Find shorter prompts" || t === "Try again") && rLaneId) { findSwaps(rLaneId); return; }
     if (b.closest(".rtip") && b.closest(".rtip").querySelector(".rtip__copy")) {
-      const txt = b.closest(".rtip").querySelector(".rtip__copy").textContent;
+      const tip = b.closest(".rtip"), full = tip.querySelector(".rtip__full");
+      const txt = full ? full.value : tip.querySelector(".rtip__copy").textContent;
       try { await navigator.clipboard.writeText(txt); toast(t === "Copy skill draft" ? "Skill draft copied. Save it as SKILL.md in a folder under .claude/skills" : "Prompt copied"); } catch (err) { toast("Copy isn't allowed here. Select the text and copy it yourself.", { kind: "error" }); }
       return;
     }
