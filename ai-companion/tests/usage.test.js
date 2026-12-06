@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { readUsage, usageOf } from "../hub/transcript.mjs";
+import { receiptProps, receiptTips, repeatedAsks, skillDraft } from "../extension/shared/model.js";
+
+const line = (id, u, extra = {}) => JSON.stringify(Object.assign({ type: "assistant", message: { id, role: "assistant", content: [], usage: u } }, extra)) + "\n";
+
+test("usage: Claude Code's own counts, each reply once, only new bytes read", () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "derby-u-")), "t.jsonl");
+  const a = { input_tokens: 10, output_tokens: 50, cache_read_input_tokens: 1000, cache_creation_input_tokens: 200 };
+  // one reply saved as two lines (text, then a tool call) with the same id and usage
+  fs.writeFileSync(f, JSON.stringify({ type: "user", message: { content: "hi" } }) + "\n" + line("m1", a) + line("m1", a));
+  let u = readUsage(f);
+  assert.deepEqual(usageOf(u), { input: 10, output: 50, cacheRead: 1000, cacheWrite: 200, calls: 1, lastContext: 1210 });
+  // a second reply, half written: the half line waits
+  const b = line("m2", { input_tokens: 5, output_tokens: 20, cache_read_input_tokens: 1300, cache_creation_input_tokens: 0 });
+  fs.appendFileSync(f, b.slice(0, 30));
+  u = readUsage(f, u);
+  assert.equal(u.calls, 1);
+  fs.appendFileSync(f, b.slice(30) + line("s1", { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 9, cache_creation_input_tokens: 0 }, { isSidechain: true }));
+  u = readUsage(f, u);
+  assert.deepEqual(usageOf(u), { input: 16, output: 71, cacheRead: 2309, cacheWrite: 200, calls: 3, lastContext: 1305 });
+  assert.equal(readUsage(path.join(os.tmpdir(), "nope-derby.jsonl")), null);
+});
+
+test("receipt: Claude Code chats are Counted; others are estimates; never a percentage", () => {
+  const usage = { input: 4000, output: 1600000, cacheRead: 374000000, cacheWrite: 4800000, calls: 900, lastContext: 180000 };
+  const c = receiptProps({ service: "claude", task: "t", turns: [{ prompt: "a", reply: "b" }], usage });
+  assert.equal(c.counted, true);
+  assert.deepEqual(c.spend.map((r) => r.amt), ["374.0M", "4.8M", "1.6M"]);
+  assert.match(c.note, /re-reading/);
+  const e = receiptProps({ service: "chatgpt", task: "t", turns: [{ prompt: "p".repeat(400), reply: "r".repeat(4000) }, { prompt: "q", reply: "s" }] });
+  assert.equal(e.counted, false);
+  for (const r of e.spend) assert.match(r.amt, /^≈ /);
+  for (const p of [c, e]) assert.doesNotMatch(JSON.stringify(p), /\d\s?%/);
+});
+
+test("next time: tips only for what happened in this chat", () => {
+  assert.deepEqual(receiptTips({ turns: [{ prompt: "Write a haiku", reply: "…" }] }), []);
+  const turns = [
+    { prompt: "rebuild the app and measure the cpu" }, { prompt: "no, that's the wrong window" },
+    { prompt: "rebuild the app and measure cpu again" }, { prompt: "wait, it still lags" },
+    { prompt: "actually revert that" }, { prompt: "x".repeat(7000) }, { prompt: "please rebuild the app and measure the cpu" },
+  ];
+  const kinds = receiptTips({ turns }).map((t) => t.kind);
+  assert.deepEqual(kinds, ["skill", "prompt", "paste"]);
+  const long = receiptTips({ turns, usage: { input: 1, output: 1, cacheRead: 1, cacheWrite: 1, calls: 60, lastContext: 150000 } });
+  assert.equal(long[0].kind, "handoff");
+  assert.match(long[0].body, /150k tokens/);
+  assert.equal(long.length, 3);
+  const g = repeatedAsks(turns)[0];
+  assert.deepEqual(g.map((p) => p.i), [1, 3, 7]);
+  assert.match(skillDraft(g), /^---\nname: rebuild-app-measure-cpu\n/);
+});

@@ -47,7 +47,7 @@ There's also a critical angle. Making AI use visible should help people decide w
 **Goals**
 1. One glance tells you which chat needs you.
 2. Hover or click tells you what a chat is doing: the prompt it's working on and the steps it has shown.
-3. Ending a chat gives a short receipt: tokens (labeled as estimates), one prompt you could try next time, a useful rating, and a handoff.
+3. Ending a chat gives a short receipt: where the tokens went (Counted for Claude Code, estimates elsewhere), up to 3 tips for next time, one prompt you could try next time, a useful rating, and a handoff.
 4. A handoff you can edit and copy, so work moves between tools without starting over.
 5. It feels authored and playful, a small carnival booth, and calm rather than addictive.
 
@@ -250,7 +250,7 @@ Handoff { laneId, goal, standing, links[], changed, failed, nextStep, createdAt 
 | Reading status labels during a reply ("Thinking", "Searching the web") | **Needs testing.** Only possible when the page shows them; they may change or be absent |
 | Document Picture-in-Picture opened from an extension page (F13) | **Needs testing.** Works on web pages in Chrome (Show Up's timer) |
 | An API for consumer chat state or remaining plan usage | **Not available.** Claude shows plan usage only as % bars in Settings › Usage |
-| Exact token counts | Only on developer APIs, not personal plans. Receipt tokens are estimates from text length |
+| Exact token counts | Only on developer APIs, not personal plans. Receipt tokens are estimates from text length, except Claude Code: its own transcript on the Mac records each reply's token counts, so those receipts are Counted (Dec 6) |
 | Structured outputs for handoff and swaps | Verified (Anthropic docs) |
 | **Terms risk** | Anthropic's consumer terms prohibit scraping and automated access to Claude except via API or with explicit permission. Derby must stay read-only, never automate the site, and keep paste-in (F10) as a full fallback. Cathy is raising this with her professor |
 

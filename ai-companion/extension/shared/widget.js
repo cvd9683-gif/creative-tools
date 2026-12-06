@@ -395,6 +395,11 @@ export function createWidget({ root, store, host, overlay, toastDock, live }) {
       try { await navigator.clipboard.writeText(txt); toast("Prompt copied"); } catch (err) { toast("Copy isn't allowed here. Select the text and copy it yourself.", { kind: "error" }); }
       return;
     }
+    if (t === "Copy skill draft") {
+      const txt = b.closest(".rtip").querySelector(".rtip__copy").textContent;
+      try { await navigator.clipboard.writeText(txt); toast("Skill draft copied. Save it as SKILL.md in a folder under .claude/skills"); } catch (err) { toast("Copy isn't allowed here. Select the text and copy it yourself.", { kind: "error" }); }
+      return;
+    }
     if (["Yes", "Partly", "No"].includes(label) && rLaneId) { await store.do("rate", rLaneId, { Yes: "yes", Partly: "partly", No: "no" }[label]); render(); return; }
     if ((t === "Done" || t === "Next receipt") && rLaneId) { await store.do("receiptDone"); render(); return; }
   });

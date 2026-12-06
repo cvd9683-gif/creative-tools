@@ -19,6 +19,7 @@ Last updated: Sun Dec 6.
 | 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
 | 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |
 | 6 | Receipt at the bottom of the list; Make a handoff | **Works** | Handoff = .md file with Download (Dec 4). Dec 6: Handoff is only on the receipt, not on the row card |
+| 6b | Receipt: where the tokens went (Counted for Claude Code) and Next time tips | **Built** (Dec 6) | Cathy: end a Claude Code chat, check the numbers and tips read right |
 | 7 | Bell once on "your turn" | **Built** | Section 7 |
 | 8 | Backup demo video | **Not built** | Cathy records it Sun Dec 6 |
 | 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |

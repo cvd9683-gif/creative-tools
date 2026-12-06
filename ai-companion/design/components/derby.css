@@ -321,6 +321,23 @@
 .receipt__line { margin: 2px 0 0; font-size: 15px; line-height: 21px; }
 .receipt--calm .receipt__foot { padding-top: 2px; }
 .receipt__more2 { font-size: 14px; }
+/* where the tokens went (Dec 6): one bar per kind, sized against the biggest. No percentages. */
+.rspend { display: grid; gap: 8px; }
+.rspend__top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; line-height: 19px; }
+.rspend__top i { font-style: normal; color: var(--ink-muted); font-size: 13px; }
+.rspend__top b { font: 500 14px/19px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rspend__bar { height: 10px; border-radius: var(--radius-pill); background: var(--paper-sunk); overflow: hidden; }
+.rspend__bar span { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+.rspend__row[data-key="reread"] .rspend__bar span { background: var(--silk); }
+.rspend__row[data-key="reply"] .rspend__bar span { background: var(--silk); opacity: .55; }
+/* next time: up to 3 tips tied to this chat */
+.rtips { margin: 0; padding: 0 0 0 20px; display: grid; gap: 12px; }
+.rtip p { margin: 0; }
+.rtip__t { font-size: 15px; line-height: 20px; }
+.rtip__b { font-size: 14px; line-height: 20px; color: var(--ink); margin-top: 2px !important; }
+.rtip__copy { margin: 8px 0 0; padding: 8px 10px; max-height: 96px; overflow: auto; white-space: pre-wrap; background: var(--paper-sunk); border-radius: var(--radius-1); font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+.rtip__foot { margin-top: 6px; }
+.rtip__foot .btn { height: 28px; padding: 0 8px; }
 .swap--calm { padding-top: 0; }
 .swap__orig > summary { cursor: pointer; font-size: 13px; color: var(--ink-muted); display: inline-flex; gap: 6px; align-items: baseline; }
 .swap__orig[open] > summary { margin-bottom: 6px; }
