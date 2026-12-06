@@ -193,7 +193,6 @@ final class Hub: ObservableObject {
     func setHandoffIntoClaudeCode(_ on: Bool) { projectsPost(["action": "setting", "key": "handoffIntoClaudeCode", "value": on]) }
 
     /// Answers a Claude Code permission prompt from the dropdown: allow, always, deny or terminal.
-    /// until it is, lanes never carry `permission`, so this is never called.
     func answer(_ lane: Lane, _ decision: String) {
         guard let p = lane.permission else { return }
         var req = URLRequest(url: Self.base.appendingPathComponent("api/permission"))
