@@ -81,7 +81,7 @@ final class AppReader {
     }
     func stop() { timer?.invalidate(); timer = nil }
     /// Switched off: drop what we knew, so no lane keeps saying "can't see".
-    func forget() { last = [:]; bots = [:]; lastWrite = [:]; fileTimes = nil; setAway([]) }
+    func forget() { last = [:]; bots = [:]; lastWrite = [:]; fileTimes = nil; rosterTime = nil; setAway([]) }
 
     private func tick() {
         guard Self.allowed,
@@ -197,7 +197,6 @@ final class AppReader {
             } else if !now.working && b.unread && !now.unread {
                 postBot(key: key, name: name, state: "idle", count: b.count, extra: [:])   // you opened it
             }
-            if now.working { workedAt[name] = Date(); if !b.working { startedAt[name] = Date() } }
             b.working = now.working; b.unread = now.unread
             bots[name] = b
         }
@@ -205,69 +204,41 @@ final class AppReader {
 
     // MARK: Grok Bot off this desktop: its files (Dec 6, TESTING §2aa)
     //
-    // When Grok Bot's window is away, its sidebar stops updating, but the app keeps writing each chat's file
-    // (`…transcript.replicas.<chat id>` in sand-client-persistence) while a bot replies. Derby reads only the
-    // file names and modification times, never what's inside.
-    // - On screen: learn which chat file is which bot: the bots working each time it changes, narrowed down to one.
-    // - Away: a learned bot's file changes → working. No change for `quietDone` seconds → done, your turn.
+    // When Grok Bot's window is away or covered, its sidebar stops updating, but the app keeps writing each chat's
+    // file (`…transcript.replicas.<chat id>` in sand-client-persistence) while a bot replies. Derby reads those
+    // files' names and modification times only, never what's inside.
+    // Which file is which bot comes from Grok Bot's bot list (`…roster.last-roster`, Cathy chose this Dec 6): Derby
+    // decodes only each row's `id` and `name`. The list also holds descriptions and a preview of the last message;
+    // those fields are never decoded or kept.
+    // - Away: a bot's chat file changes → working. No change for `quietDone` seconds → done, your turn.
     // - More than 3 chat files changing in one second is Grok tidying its storage, not a reply: ignored.
 
     static let quietDone: TimeInterval = 45
     private static let filesDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Application Support/Grok Bot/sand-client-persistence")
-    private static let chatBotKey = "grokChatBots2"   // "grokChatBots" (before Dec 6, 15:45) held wrong matches
-    /// chat id → bot name, learned on screen; saved so a restart remembers it
-    private var chatBot: [String: String] = (UserDefaults.standard.dictionary(forKey: AppReader.chatBotKey) as? [String: String]) ?? [:]
+    private var chatBot: [String: String] = [:]      // chat id → bot name, from the bot list
+    private var rosterTime: Date? = nil
     private var fileTimes: [String: Date]? = nil     // chat id → last modification time (nil until the first look)
     private var lastWrite: [String: Date] = [:]      // bot → last time its chat file changed while away
-    private var maybe: [String: Set<String>] = [:]   // chat id → bots it could still belong to (learning)
-    private var workedAt: [String: Date] = [:]       // bot → last time its label said Working
-    private var startedAt: [String: Date] = [:]      // bot → when its label last turned to Working
+
+    private struct Roster: Decodable {
+        struct Value: Decodable { let rows: [Row] }
+        struct Row: Decodable { let id: String; let name: String }   // only these two fields are decoded
+        let value: Value
+    }
 
     private func followFiles(onScreen: Bool) {
         var now: [String: Date] = [:]
         for name in (try? FileManager.default.contentsOfDirectory(atPath: Self.filesDir)) ?? [] {
-            guard let id = Self.chatId(name),
-                  let t = (try? FileManager.default.attributesOfItem(atPath: (Self.filesDir as NSString).appendingPathComponent(name)))?[.modificationDate] as? Date else { continue }
-            now[id] = max(t, now[id] ?? .distantPast)
+            let path = (Self.filesDir as NSString).appendingPathComponent(name)
+            guard let t = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date else { continue }
+            if let id = Self.chatId(name) { now[id] = max(t, now[id] ?? .distantPast) }
+            else if Self.isRoster(name), t != rosterTime { rosterTime = t; readRoster(path) }
         }
         defer { fileTimes = now }
         guard let before = fileTimes else { return }   // first look: just the baseline
+        if onScreen { lastWrite = [:]; return }         // the sidebar is right while it's visible
         let changed = now.filter { id, t in before[id].map { t > $0 } ?? true }.map(\.key)
-        let tidying = changed.count > 3
-
-        if onScreen {
-            lastWrite = [:]
-            // Each time a chat file changes, it belongs to one of the bots working around then. Grok writes the file
-            // a few seconds after the Working label goes (Dec 6), so "working" means seen Working in the last 8 s.
-            // Keep narrowing the list across changes; when one bot is left, that's the file's bot. A file seen for the
-            // first time right after exactly one bot started belongs to that bot (one bot can be busy for a long time,
-            // Dec 6). A match the evidence contradicts is dropped and learned again.
-            let at = Date()
-            let recent = Set(workedAt.filter { at.timeIntervalSince($0.value) < 8 }.map(\.key))
-            guard !tidying, !recent.isEmpty else { return }
-            for id in changed {
-                if let m = chatBot[id], !recent.contains(m) {
-                    chatBot[id] = nil; maybe[id] = nil
-                    UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
-                    dlog("Grok files: dropped a chat file wrongly matched to \(m)")
-                }
-                let first = maybe[id] == nil
-                var left = (maybe[id] ?? recent).intersection(recent)
-                if left.isEmpty { left = recent }   // nobody left: something changed, start over
-                if first && left.count > 1 {
-                    let fresh = left.filter { startedAt[$0].map { at.timeIntervalSince($0) < 10 } ?? false }
-                    if fresh.count == 1 { left = fresh }
-                }
-                maybe[id] = left
-                if left.count == 1, let name = left.first, chatBot[id] != name {
-                    chatBot[id] = name
-                    UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
-                    dlog("Grok files: learned a chat file for \(name)")
-                }
-            }
-            return
-        }
-        if !tidying {
+        if changed.count <= 3 {
             for id in changed { if let name = chatBot[id] { lastWrite[name] = Date() } }
         }
         for name in Set(chatBot.values) {
@@ -286,6 +257,19 @@ final class AppReader {
             } else { continue }
             bots[name] = b
         }
+    }
+
+    private func readRoster(_ path: String) {
+        guard let data = FileManager.default.contents(atPath: path),
+              let r = try? JSONDecoder().decode(Roster.self, from: data) else { dlog("Grok files: couldn't read the bot list"); return }
+        // Grok Bot's own bot is "Grok Bot" in the list and "Grok Bot, Main Bot" in the sidebar, where Derby calls it "Main Bot"
+        chatBot = Dictionary(r.value.rows.map { ($0.id, $0.name == "Grok Bot" ? "Main Bot" : $0.name) }, uniquingKeysWith: { a, _ in a })
+        dlog("Grok files: bot list read, \(chatBot.count) bots")
+    }
+
+    static func isRoster(_ file: String) -> Bool {
+        let stem = file.hasSuffix(".blob") ? String(file.dropLast(5)) : file
+        return base32(stem)?.hasSuffix(".roster.last-roster") == true
     }
 
     /// "<base32 of …transcript.replicas.<chat id>>.blob" → chat id. Other files (send journal, roster, usage) → nil.
