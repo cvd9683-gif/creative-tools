@@ -116,14 +116,15 @@ struct LauncherButton: View {
             Capsule().fill(Color.black)
             Capsule().strokeBorder(Color.white.opacity(model.open ? 0.35 : 0.14), lineWidth: 1)
             // Redraw smoothly while something works; otherwise nothing moves.
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: model.reduceMotion || model.running == 0)) { ctx in
+            // 10 a second: enough for streaks this small, and half the drawing (CPU, Dec 6)
+            TimelineView(.animation(minimumInterval: 1.0 / 10, paused: model.reduceMotion || model.running == 0)) { ctx in
                 RimRace(lanes: shown, isAway: model.isAway, now: ctx.date, reduceMotion: model.reduceMotion)
             }
             // Derby's rider in the middle (design/riders): the newest working chat's silks, galloping with gallop D while
             // anything works; that chat's your-turn pose when nothing does; Claude's, dimmed, before any chat
             let rider = model.pillRider
             RiderView(service: rider?.service ?? "claude", working: model.running > 0,
-                      reduceMotion: model.reduceMotion, streaks: false)
+                      reduceMotion: model.reduceMotion, streaks: false, fps: 10)
                 .frame(width: 37, height: 25)
                 .offset(y: -2)
                 .opacity(rider == nil ? 0.5 : 1)
