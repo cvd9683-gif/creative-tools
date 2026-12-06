@@ -203,7 +203,7 @@ final class AppReader {
     // When Grok Bot's window is away, its sidebar stops updating, but the app keeps writing each chat's file
     // (`…transcript.replicas.<chat id>` in sand-client-persistence) while a bot replies. Derby reads only the
     // file names and modification times, never what's inside.
-    // - On screen: learn which chat file is which bot. A file that changes while exactly one bot says Working is that bot's.
+    // - On screen: learn which chat file is which bot: the bots working each time it changes, narrowed down to one.
     // - Away: a learned bot's file changes → working. No change for `quietDone` seconds → done, your turn.
     // - More than 3 chat files changing in one second is Grok tidying its storage, not a reply: ignored.
 
@@ -214,6 +214,7 @@ final class AppReader {
     private var chatBot: [String: String] = (UserDefaults.standard.dictionary(forKey: AppReader.chatBotKey) as? [String: String]) ?? [:]
     private var fileTimes: [String: Date]? = nil     // chat id → last modification time (nil until the first look)
     private var lastWrite: [String: Date] = [:]      // bot → last time its chat file changed while away
+    private var maybe: [String: Set<String>] = [:]   // chat id → bots it could still belong to (learning)
 
     private func followFiles(onScreen: Bool) {
         var now: [String: Date] = [:]
@@ -229,11 +230,18 @@ final class AppReader {
 
         if onScreen {
             lastWrite = [:]
-            let working = bots.filter { $0.value.working }.map(\.key)
-            if !tidying, working.count == 1, changed.count == 1, chatBot[changed[0]] != working[0] {
-                chatBot[changed[0]] = working[0]
-                UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
-                dlog("Grok files: learned a chat file for \(working[0])")
+            // Each time a chat file changes, it belongs to one of the bots working right then. Keep narrowing the
+            // list across changes; when one bot is left, that's the file's bot. Works with several bots at once.
+            let working = Set(bots.filter { $0.value.working }.map(\.key))
+            guard !tidying, !working.isEmpty else { return }
+            for id in changed {
+                let left = (maybe[id] ?? working).intersection(working)
+                maybe[id] = left.isEmpty ? working : left   // nobody left: something changed, start over
+                if let only = maybe[id], only.count == 1, let name = only.first, chatBot[id] != name {
+                    chatBot[id] = name
+                    UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
+                    dlog("Grok files: learned a chat file for \(name)")
+                }
             }
             return
         }
