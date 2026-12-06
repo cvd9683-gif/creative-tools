@@ -81,7 +81,7 @@ final class AppReader {
     }
     func stop() { timer?.invalidate(); timer = nil }
     /// Switched off: drop what we knew, so no lane keeps saying "can't see".
-    func forget() { last = [:]; bots = [:]; setAway([]) }
+    func forget() { last = [:]; bots = [:]; lastWrite = [:]; fileTimes = nil; setAway([]) }
 
     private func tick() {
         guard Self.allowed,
@@ -101,9 +101,12 @@ final class AppReader {
         guard let win = wins.max(by: { Self.area($0) < Self.area($1) }) else {
             // keep the chats we know about, but say we can't see them; send nothing stale
             if lastSidebar != "no window" && profile.sidebar { dlog("Grok sidebar: no \(profile.appName) window on this desktop (or minimized)"); lastSidebar = "no window" }
-            setAway(Set(last.keys).union(bots.keys.map { profile.keyPrefix + $0 })); return
+            if profile.sidebar { followFiles(onScreen: false) }
+            // bots Derby has learned to follow through their files stay live; the rest can't be seen right now
+            let followed = Set(chatBot.values)
+            setAway(Set(last.keys).union(bots.keys.filter { !followed.contains($0) }.map { profile.keyPrefix + $0 })); return
         }
-        if profile.sidebar { readSidebar(win); return }
+        if profile.sidebar { readSidebar(win); followFiles(onScreen: true); return }
         var scan = Scan()
         walk(win, 0, &scan)
         guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
@@ -150,7 +153,10 @@ final class AppReader {
             if last == working { w = true } else { u = true }
             parts.removeLast()
         }
-        return (parts.joined(separator: ", "), w, u)
+        var name = parts.joined(separator: ", ")
+        // Grok Bot's own bot is labelled "Grok Bot, Main Bot" (Dec 6): the row says "Main Bot"
+        if name.hasPrefix("Grok Bot, ") { name = String(name.dropFirst("Grok Bot, ".count)) }
+        return (name, w, u)
     }
 
     private func readSidebar(_ win: AXUIElement) {
@@ -190,6 +196,85 @@ final class AppReader {
             b.working = now.working; b.unread = now.unread
             bots[name] = b
         }
+    }
+
+    // MARK: Grok Bot off this desktop: its files (Dec 6, TESTING §2aa)
+    //
+    // When Grok Bot's window is away, its sidebar stops updating, but the app keeps writing each chat's file
+    // (`…transcript.replicas.<chat id>` in sand-client-persistence) while a bot replies. Derby reads only the
+    // file names and modification times, never what's inside.
+    // - On screen: learn which chat file is which bot. A file that changes while exactly one bot says Working is that bot's.
+    // - Away: a learned bot's file changes → working. No change for `quietDone` seconds → done, your turn.
+    // - More than 3 chat files changing in one second is Grok tidying its storage, not a reply: ignored.
+
+    static let quietDone: TimeInterval = 45
+    private static let filesDir = (NSHomeDirectory() as NSString).appendingPathComponent("Library/Application Support/Grok Bot/sand-client-persistence")
+    private static let chatBotKey = "grokChatBots"
+    /// chat id → bot name, learned on screen; saved so a restart remembers it
+    private var chatBot: [String: String] = (UserDefaults.standard.dictionary(forKey: AppReader.chatBotKey) as? [String: String]) ?? [:]
+    private var fileTimes: [String: Date]? = nil     // chat id → last modification time (nil until the first look)
+    private var lastWrite: [String: Date] = [:]      // bot → last time its chat file changed while away
+
+    private func followFiles(onScreen: Bool) {
+        var now: [String: Date] = [:]
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: Self.filesDir)) ?? [] {
+            guard let id = Self.chatId(name),
+                  let t = (try? FileManager.default.attributesOfItem(atPath: (Self.filesDir as NSString).appendingPathComponent(name)))?[.modificationDate] as? Date else { continue }
+            now[id] = max(t, now[id] ?? .distantPast)
+        }
+        defer { fileTimes = now }
+        guard let before = fileTimes else { return }   // first look: just the baseline
+        let changed = now.filter { id, t in before[id].map { t > $0 } ?? true }.map(\.key)
+        let tidying = changed.count > 3
+
+        if onScreen {
+            lastWrite = [:]
+            let working = bots.filter { $0.value.working }.map(\.key)
+            if !tidying, working.count == 1, changed.count == 1, chatBot[changed[0]] != working[0] {
+                chatBot[changed[0]] = working[0]
+                UserDefaults.standard.set(chatBot, forKey: Self.chatBotKey)
+                dlog("Grok files: learned a chat file for \(working[0])")
+            }
+            return
+        }
+        if !tidying {
+            for id in changed { if let name = chatBot[id] { lastWrite[name] = Date() } }
+        }
+        for name in Set(chatBot.values) {
+            let key = profile.keyPrefix + name
+            var b = bots[name] ?? Bot()
+            if let w = lastWrite[name], Date().timeIntervalSince(w) < Self.quietDone {
+                guard !b.working else { continue }
+                if bots[name] == nil { postBot(key: key, name: name, state: "idle", count: 0, extra: [:]) }
+                b.count += 1; b.working = true
+                dlog("Grok files: \(name) working (away)")
+                postBot(key: key, name: name, state: "working", count: b.count, extra: [:])
+            } else if b.working, lastWrite[name] != nil {
+                b.working = false; b.unread = true
+                dlog("Grok files: \(name) done (away)")
+                postBot(key: key, name: name, state: "done", count: b.count, extra: ["tabFocused": false])
+            } else { continue }
+            bots[name] = b
+        }
+    }
+
+    /// "<base32 of …transcript.replicas.<chat id>>.blob" → chat id. Other files (send journal, roster, usage) → nil.
+    static func chatId(_ file: String) -> String? {
+        let stem = file.hasSuffix(".blob") ? String(file.dropLast(5)) : file
+        guard let name = base32(stem), let r = name.range(of: ".transcript.replicas.") else { return nil }
+        let id = String(name[r.upperBound...])
+        return id.isEmpty ? nil : id
+    }
+    static func base32(_ s: String) -> String? {
+        let alphabet = Array("abcdefghijklmnopqrstuvwxyz234567")
+        var bits = 0, value = 0
+        var out: [UInt8] = []
+        for c in s.lowercased() {
+            guard let i = alphabet.firstIndex(of: c) else { return nil }
+            value = (value << 5) | i; bits += 5
+            if bits >= 8 { bits -= 8; out.append(UInt8((value >> bits) & 0xFF)); value &= (1 << bits) - 1 }
+        }
+        return String(bytes: out, encoding: .utf8)
     }
 
     private func collectButtons(_ el: AXUIElement, _ depth: Int, _ out: inout [String]) {
