@@ -388,7 +388,7 @@ private struct Placard: View {
 }
 
 /// A row opened in place: what it's doing, a permission prompt, the to-do list, the project, the last prompt,
-/// and Open / Handoff / End.
+/// and Open / End (Make a handoff is on the receipt, Dec 6).
 private struct LaneCard: View {
     let lane: Lane
     @ObservedObject var model: DropdownModel
@@ -417,6 +417,7 @@ private struct LaneCard: View {
             if let p = lane.permission {
                 PermissionBar(permission: p,
                               allow: { model.onAnswer?(lane, "allow") },
+                              always: { model.onAnswer?(lane, "always") },
                               deny: { model.onAnswer?(lane, "deny") },
                               terminal: { model.onAnswer?(lane, "terminal"); model.onOpen?(lane) })
             }
@@ -425,8 +426,12 @@ private struct LaneCard: View {
                     .font(Fonts.label(12)).foregroundStyle(Carn.muted).fixedSize(horizontal: false, vertical: true)
             }
             if let todos = lane.todos, !todos.isEmpty { TodoList(todos: todos) }
-            ProjectLine(lane: lane, projects: model.launcher.hub.projects,
-                        assign: { id, name in model.onAssign?(lane, id, name) })
+            // Dec 6 (Cathy: handoff in the card was overwhelming): the project line only while the chat is new and
+            // nothing waits on you. Make a handoff lives on the receipt.
+            if !lane.needsPermission && (lane.turns ?? []).count <= 1 {
+                ProjectLine(lane: lane, projects: model.launcher.hub.projects,
+                            assign: { id, name in model.onAssign?(lane, id, name) })
+            }
             if let prompt = lane.lastPrompt, !prompt.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("You asked").font(Fonts.label(11, .bold)).foregroundStyle(Carn.muted)
@@ -438,7 +443,6 @@ private struct LaneCard: View {
                 // one primary button: Open, when it's your turn and no permission prompt is waiting
                 if lane.isYourTurn && !lane.needsPermission { Button("Open") { model.onOpen?(lane) }.buttonStyle(CarnPrimary()) }
                 else { Button("Open") { model.onOpen?(lane) }.buttonStyle(Outline()) }
-                Button("Handoff") { model.onHandoff?(lane) }.buttonStyle(Outline())
                 Button("End") { model.onEnd?(lane) }.buttonStyle(CarnQuiet())
             }
         }
@@ -509,11 +513,11 @@ private struct ProjectLine: View {
     }
 }
 
-/// Allow / Deny / Open in Terminal for a Claude Code permission prompt. Mac only; if nobody answers here, Claude Code
-/// falls back to its own prompt in Terminal.
+/// Allow / Always allow / Deny for a Claude Code permission prompt, and "More choices in Terminal" for the rest (auto
+/// mode, or No with a note to Claude). Mac only; if nobody answers here, Claude Code falls back to its prompt in Terminal.
 private struct PermissionBar: View {
     let permission: Lane.Permission
-    let allow: () -> Void, deny: () -> Void, terminal: () -> Void
+    let allow: () -> Void, always: () -> Void, deny: () -> Void, terminal: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let d = permission.detail ?? permission.tool {
@@ -522,9 +526,15 @@ private struct PermissionBar: View {
             }
             HStack(spacing: 6) {
                 Button("Allow", action: allow).buttonStyle(CarnPrimary())
+                if permission.always != nil { Button("Always allow", action: always).buttonStyle(Outline()) }
                 Button("Deny", action: deny).buttonStyle(Outline())
-                Button("Open in Terminal", action: terminal).buttonStyle(CarnQuiet())
             }
+            if let a = permission.always {
+                Text("Always allow: " + a.replacingOccurrences(of: "Always allow ", with: ""))
+                    .font(Fonts.label(11)).foregroundStyle(Carn.muted)
+                    .lineLimit(2).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
+            }
+            Button("More choices in Terminal", action: terminal).buttonStyle(CarnQuiet()).padding(.leading, -8)
         }
     }
 }

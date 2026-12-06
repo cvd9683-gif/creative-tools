@@ -95,6 +95,8 @@ Quick test with classmates on **Sat Dec 5** uses whatever works by then.
 
 - **Dec 4: the receipt prints at the bottom of the main list (Cathy).** It slides out of a slot under the rows like a ticket from a machine, with the lawn and rows still in view above it. No separate sheet and no "< Lanes". Buttons: Make a handoff and Done; only Done takes it away, and the next receipt prints in the same spot. Closing the dropdown while one shows puts it back on the receipts-ready list.
 
+- **Dec 6: the row card is lighter, and permissions offer Always allow** (Cathy: handoff in the card "makes everything more overwhelming"; "what if they're not even looking at the terminal and don't know there's multiple options?"). The card shows the question, what you asked, Open and End. Make a handoff is only on the receipt; "Last time in <project>" shows only while a chat is new and nothing waits on you. Permission buttons: Allow, Always allow (Claude Code's own suggested rule), Deny, and "More choices in Terminal" for auto mode or No with a note.
+
 - **Dec 6: a chat that's still open at 4 am keeps its row** (Cathy: "i left it open so … when i type back in it it has to come back bc im working on it"). Only chats that closed leave at 4 am.
 
 - **Dec 4: the "Reopen the Claude app" line asks at most once a day.** Later lasts until 4 am, even if Derby restarts.

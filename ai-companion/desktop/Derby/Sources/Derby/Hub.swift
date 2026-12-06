@@ -192,8 +192,7 @@ final class Hub: ObservableObject {
     /// "Start Claude Code with the project's last handoff" (off by default).
     func setHandoffIntoClaudeCode(_ on: Bool) { projectsPost(["action": "setting", "key": "handoffIntoClaudeCode", "value": on]) }
 
-    /// Answers a Claude Code permission prompt from the dropdown. Hub side not built yet (handoff 6.3 hub spec):
-    /// until it is, lanes never carry `permission`, so this is never called.
+    /// Answers a Claude Code permission prompt from the dropdown: allow, always, deny or terminal.
     func answer(_ lane: Lane, _ decision: String) {
         guard let p = lane.permission else { return }
         var req = URLRequest(url: Self.base.appendingPathComponent("api/permission"))
