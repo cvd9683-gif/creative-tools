@@ -99,6 +99,8 @@ export class Session {
     if (lane.state === "working") lane.state = "idle";
     this.s.ended[lane.id] = lane;
     this.s.lastEnded = { laneId: lane.id, at: i, tabClosed };
+    // A cloud session sends Derby no text, so its receipt would be empty: it ends quietly (Dec 6)
+    if (lane.surface === "cloud") { this.emit(); return; }
     // Ended on its own: no slip, no print. Its receipt comes with the others at End session (Cathy, Dec 2).
     if (tabClosed) (this.s.held ||= []).push(lane.id);
     else if (this.s.receipt) this.s.waiting.push(lane.id);

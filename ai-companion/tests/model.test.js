@@ -247,3 +247,16 @@ test("session: a chat that comes back leaves the ready list; Clear empties it wi
   s.clearReady();
   assert.deepEqual(s.state.held, []); assert.equal(s.state.receipt, null);
 });
+
+test("session: a cloud session ends without a receipt, whether it closed itself or you pressed End", () => {
+  const s = new Session();
+  for (const [key, tabClosed] of [["cloud:a", true], ["cloud:b", false]]) {
+    const l0 = s.updateChat(key, { service: "claude", title: key, userMessageCount: 0 }); l0.surface = "cloud";
+    s.updateChat(key, { userMessageCount: 1, state: "working" });
+    s.end(s.state.lanes.find((l) => l.key === key).id, { tabClosed });
+  }
+  assert.equal(s.state.receipt, null);
+  assert.deepEqual(s.state.held, []);
+  assert.deepEqual(s.state.waiting, []);
+  assert.equal(s.state.lanes.length, 0);
+});
