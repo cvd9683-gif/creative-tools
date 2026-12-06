@@ -24,7 +24,7 @@ Last updated: Sun Dec 6.
 | 9 | Projects; handoff saved to the project; offered next time | **Built** | Section 9 (setting is in right-click › Settings) |
 | 10 | First-run screen with the extension button | **Built** | Section 10 |
 | 11 | Claude app on another desktop | **Works** | Reopen banner once a day (Dec 4) |
-| 11 | Grok Bot on another desktop or covered | **Built** (Dec 6) | Its window stops updating, but its chat files keep changing (TESTING 2aa). Derby learns each bot's file while Grok Bot is on screen, then follows it away: working, then your turn after 45 s quiet. Cathy: let porty reply once on screen, then send it a message and swipe away |
+| 11 | Grok Bot on another desktop or covered | **Built** (Dec 6) | Its window stops updating, but its chat files keep changing (TESTING 2aa). Derby matches files to bots from Grok Bot's bot list (id and name only), and follows them while Grok Bot is away or covered: working, then your turn after 45 s quiet. Cathy: send a bot a message, cover Grok Bot, wait for yellow |
 | 12 | No Node needed (Node inside Derby.app) | **Built** | Try on a Mac without Node (a classmate's) |
 
 ## Derby for Mac: shoulds
