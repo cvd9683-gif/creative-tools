@@ -29,7 +29,7 @@ struct Lane: Decodable, Identifiable, Equatable {
     /// A Claude Code permission prompt waiting for Allow / Always allow / Deny. `always` is the hub's wording of
     /// Claude Code's own "always allow" choice, or nil when there is none.
     let permission: Permission?
-    struct Permission: Decodable, Equatable { let id: String; let tool: String?; let detail: String?; let always: String? }
+    struct Permission: Decodable, Equatable { let id: String; let tool: String?; let detail: String?; let what: String?; let always: String? }
 
     /// The project this chat belongs to (hub/projects.mjs), with its newest handoff. None: Derby asks.
     let project: Project?
