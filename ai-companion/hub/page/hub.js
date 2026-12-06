@@ -56,11 +56,19 @@ const host = {
   // Make a handoff: the hub makes the .md file; Download (save) writes it to Downloads (Claude Code chats include their full transcript)
   handoffFile: async (lane, save) => (await fetch("/api/handoff-file", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ laneId: lane.id, save: !!save }) })).json(),
   reveal: (file) => fetch("/api/reveal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: file }) }),
-  onRender: () => foot(),
+  // In the Mac app a new receipt opens at its top (Cathy, Dec 6: it opened in the middle). The page is reused between
+  // receipts, so it kept the last one's scroll; the print animation and late fonts can move it again, so it's set twice more.
+  onRender: (s) => {
+    foot();
+    const id = mac && s && s.receipt ? s.receipt.laneId : null;
+    if (id && id !== topFor) { const up = () => window.scrollTo(0, 0); up(); requestAnimationFrame(up); setTimeout(up, 300); setTimeout(up, 1000); }
+    topFor = id;
+  },
 };
 /* Mac mode (?mac=1): the page inside Derby for Mac's window. Everything stays (receipts, status line, End session);
    the Mac app rings the bell itself, and the page reports its height so the window can fit it. */
 const mac = new URLSearchParams(location.search).has("mac");
+let topFor = null; // the receipt last scrolled to its top
 if (mac) {
   document.body.classList.add("mac");
   host.ringHere = false;

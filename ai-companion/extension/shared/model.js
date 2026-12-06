@@ -94,30 +94,6 @@ const cites = (ns) => ns.map((n) => "#" + n).join(", ");
 const CORRECTION = /^\s*(no\b|nope|wait\b|actually\b|that'?s not|thats not|not what|still\b|it (still )?(does ?n[o']?t|did ?n[o']?t|is ?n[o']?t)|doesn'?t work|didn'?t work|wrong\b|undo\b|revert\b|you (missed|forgot))/i;
 const BIG_PASTE = 6000; // characters, about 1.5k tokens
 
-/** Prompts asked again and again: groups of 3 or more that share most of their words. */
-export function repeatedAsks(turns = []) {
-  const ps = turns.map((t, i) => ({ i: i + 1, text: t.prompt || "", w: new Set(words(t.prompt)) })).filter((p) => p.w.size >= 2 && p.text.length < 600);
-  const used = new Set(), groups = [];
-  for (const a of ps) {
-    if (used.has(a.i)) continue;
-    const g = [a];
-    for (const b of ps) {
-      if (b.i <= a.i || used.has(b.i)) continue;
-      const same = [...a.w].filter((x) => b.w.has(x)).length;
-      if (same / Math.min(a.w.size, b.w.size) >= 0.7 && same / Math.max(a.w.size, b.w.size) >= 0.5) g.push(b);
-    }
-    if (g.length >= 3) { g.forEach((p) => used.add(p.i)); groups.push(g); }
-  }
-  return groups.sort((x, y) => y.length - x.length);
-}
-
-const STOP = new Set(["the", "and", "please", "can", "you", "for", "this", "that", "with", "again", "then", "now", "let", "lets"]);
-const slug = (t) => words(t).filter((w) => !STOP.has(w)).slice(0, 4).join("-") || "my-skill";
-export function skillDraft(group) {
-  const ask = group.reduce((a, p) => (p.text.length > a.text.length ? p : a)).text.trim();
-  return "---\nname: " + slug(group[0].text) + "\ndescription: Use when I ask to " + short(group[0].text, 80).replace(/[.?!]+$/, "").toLowerCase() + ".\n---\n\n" + ask + "\n";
-}
-
 /** "Say more in the first message": your first message with what you added later, ready to copy. */
 export function firstPromptDraft(turns, fixes) {
   const strip = (t) => String(t || "").trim().replace(CORRECTION, "").replace(/^[\s,.:;!-]+/, "").replace(/\s+/g, " ");
@@ -125,6 +101,41 @@ export function firstPromptDraft(turns, fixes) {
     .filter(Boolean).map((x) => short(x, 300));
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   return parts.map((x) => cap(/[.?!]$/.test(x) ? x : x + ".")).join(" ");
+}
+
+/* Make a skill for the bigger thing (Cathy, Dec 6: "if they were struggling with design a lot, then they would make a
+   design skill"). The area most of your messages were about, when it's at least 4 of them and you had to steer: the
+   skill keeps what you asked for there, in your own words, so the next chat starts knowing it. */
+const AREAS = [
+  { key: "design", name: "design", what: "how things look: layout, spacing, type, color and components",
+    re: /\b(design|layout|ugly|clean|cleaner|cluttered|font|fonts|typography|colou?rs?|spacing|padding|margin|align(ed|ment)?|buttons?|cards?|icons?|menus?|visual|ui|ux|styles?|css|pretty|look(s|ing)?|overwhelming|too (long|big|small|much)|screens?|pages?|figma|box(es)?|dark|light|bigger|smaller|wider|narrower|above|below|next to|on top|hidden|can'?t see|options?)\b/i },
+  { key: "writing", name: "writing", what: "wording, tone and length of what gets written",
+    re: /\b(write|writing|wording|word|words|rewrite|tone|sentence|paragraph|email|essay|copy|caption|title|headline|draft|slides?|deck|shorter|plain)\b/i },
+  { key: "debugging", name: "debugging", what: "finding why something breaks and fixing it",
+    re: /\b(bug|broken|error|crash(es|ed)?|fix|fails?|failing|wrong|why (is|isn'?t|does|doesn'?t|did|didn'?t)|doesn'?t work|not working|stuck|freez(e|es|ing))\b/i },
+  { key: "testing", name: "testing", what: "checking that changes work",
+    re: /\b(tests?|testing|verify|check|passes|assert|screenshot)\b/i },
+  { key: "shipping", name: "build and ship", what: "building, merging, deploying and releasing",
+    re: /\b(build|rebuild|deploy|release|merge|push|install|commit|publish|ship)\b/i },
+  { key: "data", name: "data", what: "numbers, files, counts and tables",
+    re: /\b(data|csv|spreadsheet|table|chart|numbers?|count|counts|lines|sum|total|average)\b/i },
+];
+export function skillArea(turns = []) {
+  let best = null;
+  for (const a of AREAS) {
+    const hits = turns.map((t, i) => ({ i: i + 1, text: String(t.prompt || "").trim() })).filter((p) => p.text && p.text.length < 2000 && a.re.test(p.text));
+    if (hits.length >= 4 && (!best || hits.length > best.hits.length)) best = { area: a, hits };
+  }
+  if (!best) return null;
+  const steer = best.hits.filter((p) => CORRECTION.test(p.text) || p.i > 1);
+  return steer.length ? Object.assign(best, { steer }) : null;
+}
+export function skillDraft(found) {
+  const a = found.area;
+  // your own words in that area: the corrections first, then the longest asks; at most 8
+  const ranked = [...found.steer].sort((x, y) => (CORRECTION.test(y.text) - CORRECTION.test(x.text)) || (y.text.length - x.text.length)).slice(0, 8).sort((x, y) => x.i - y.i);
+  return "---\nname: " + a.key + "\ndescription: Use for " + a.name + " work in this project: " + a.what + ".\n---\n\n# " + a.name.charAt(0).toUpperCase() + a.name.slice(1) +
+    "\n\nWhat I've asked for before. Follow it from the start:\n\n" + ranked.map((p) => "- " + short(p.text, 200)).join("\n") + "\n";
 }
 
 export function receiptTips(lane) {
@@ -138,12 +149,12 @@ export function receiptTips(lane) {
         : "This chat ran " + turns.length + " messages, and each reply read all of the ones before it. A handoff carries what matters into a fresh chat that starts small.",
       tag: u ? "counted" : null });
   }
-  // 2. the same ask, again and again: a skill
-  const rep = repeatedAsks(turns)[0];
-  if (rep) {
-    tips.push({ kind: "skill", title: "Make it a skill",
-      body: "You asked for “" + short(rep[0].text) + "” " + rep.length + " times (" + cites(rep.map((p) => p.i)) + "). Saved as a skill in the project’s .claude/skills folder, it becomes one short command.",
-      copy: skillDraft(rep), copyLabel: "Copy skill draft" });
+  // 2. most of the chat was one area, and you steered: a skill for that area
+  const area = skillArea(turns);
+  if (area) {
+    tips.push({ kind: "skill", title: "Make a " + area.area.name + " skill",
+      body: area.hits.length + " of your messages were about " + area.area.name + " (" + cites(area.hits.slice(0, 5).map((p) => p.i)) + (area.hits.length > 5 ? ", …" : "") + "). A skill keeps what you asked for, in your words, so the next chat starts knowing it. Save it as SKILL.md in a folder under .claude/skills.",
+      copy: skillDraft(area), preview: skillDraft(area).split("Follow it from the start:\n\n")[1], copyLabel: "Copy skill draft" });
   }
   // 3. course corrections: say more up front
   const fixes = turns.map((t, i) => (CORRECTION.test(t.prompt || "") ? i + 1 : 0)).filter(Boolean);
