@@ -82,7 +82,7 @@ final class AppReader {
     }
     func stop() { timer?.invalidate(); timer = nil }
     /// Switched off: drop what we knew, so no lane keeps saying "can't see".
-    func forget() { last = [:]; bots = [:]; lastWrite = [:]; fileTimes = nil; rosterTime = nil; setAway([]) }
+    func forget() { last = [:]; bots = [:]; lastWrite = [:]; loneWrite = [:]; fileTimes = nil; rosterTime = nil; setAway([]) }
 
     private func tick() {
         guard Self.allowed,
@@ -215,6 +215,9 @@ final class AppReader {
     // decodes only each row's `id` and `name`. The list also holds descriptions and a preview of the last message;
     // those fields are never decoded or kept.
     // - Away: a bot's chat file changes → working. No change for `quietDone` seconds → done, your turn.
+    // - One lone write isn't a reply (Cathy, Dec 6: agendy galloped while it wasn't working; Grok rewrites a chat's file
+    //   now and then). A write counts when you just sent a message (`…send-journal` changed in the last 15 s) or it's
+    //   the bot's second write within 30 s; a reply writes several times (TESTING.md 2aa).
     // - More than 3 chat files changing in one second is Grok tidying its storage, not a reply: ignored.
 
     static let quietDone: TimeInterval = 45
@@ -223,6 +226,8 @@ final class AppReader {
     private var rosterTime: Date? = nil
     private var fileTimes: [String: Date]? = nil     // chat id → last modification time (nil until the first look)
     private var lastWrite: [String: Date] = [:]      // bot → last time its chat file changed while away
+    private var loneWrite: [String: Date] = [:]      // bot → a single write not yet counted as a reply
+    private var sendTime: Date? = nil, sentAt: Date? = nil   // the send journal's time; when it last changed
 
     private struct Roster: Decodable {
         struct Value: Decodable { let rows: [Row] }
@@ -237,13 +242,21 @@ final class AppReader {
             guard let t = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date else { continue }
             if let id = Self.chatId(name) { now[id] = max(t, now[id] ?? .distantPast) }
             else if Self.isRoster(name), t != rosterTime { rosterTime = t; readRoster(path) }
+            else if Self.isSendJournal(name) { if let old = sendTime, t > old { sentAt = Date() }; sendTime = t }
         }
         defer { fileTimes = now }
         guard let before = fileTimes else { return }   // first look: just the baseline
-        if onScreen { lastWrite = [:]; return }         // the sidebar is right while it's visible
+        if onScreen { lastWrite = [:]; loneWrite = [:]; return }         // the sidebar is right while it's visible
         let changed = now.filter { id, t in before[id].map { t > $0 } ?? true }.map(\.key)
         if changed.count <= 3 {
-            for id in changed { if let name = chatBot[id] { lastWrite[name] = Date() } }
+            let at = Date()
+            for id in changed {
+                guard let name = chatBot[id] else { continue }
+                let reply = bots[name]?.working == true
+                    || sentAt.map { at.timeIntervalSince($0) < 15 } == true
+                    || loneWrite[name].map { at.timeIntervalSince($0) < 30 } == true
+                if reply { lastWrite[name] = at; loneWrite[name] = nil } else { loneWrite[name] = at; dlog("Grok files: \(name) wrote once (waiting for a second write)") }
+            }
         }
         for name in Set(chatBot.values) {
             let key = profile.keyPrefix + name
@@ -271,6 +284,10 @@ final class AppReader {
         dlog("Grok files: bot list read, \(chatBot.count) bots")
     }
 
+    static func isSendJournal(_ file: String) -> Bool {
+        let stem = file.hasSuffix(".blob") ? String(file.dropLast(5)) : file
+        return base32(stem)?.hasSuffix(".send-journal") == true
+    }
     static func isRoster(_ file: String) -> Bool {
         let stem = file.hasSuffix(".blob") ? String(file.dropLast(5)) : file
         return base32(stem)?.hasSuffix(".roster.last-roster") == true

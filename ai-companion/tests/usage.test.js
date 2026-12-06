@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { readUsage, usageOf } from "../hub/transcript.mjs";
-import { receiptProps, receiptTips, repeatedAsks, skillDraft } from "../extension/shared/model.js";
+import { receiptProps, receiptTips, repeatedAsks, skillDraft, firstPromptDraft } from "../extension/shared/model.js";
 
 const line = (id, u, extra = {}) => JSON.stringify(Object.assign({ type: "assistant", message: { id, role: "assistant", content: [], usage: u } }, extra)) + "\n";
 
@@ -54,4 +54,17 @@ test("next time: tips only for what happened in this chat", () => {
   const g = repeatedAsks(turns)[0];
   assert.deepEqual(g.map((p) => p.i), [1, 3, 7]);
   assert.match(skillDraft(g), /^---\nname: rebuild-app-measure-cpu\n/);
+});
+
+test("receipt: a chat Derby saw no text of says so, with no numbers or tips", () => {
+  const g = receiptProps({ service: "grok", surface: "app", task: "agendy", turns: [] });
+  assert.equal(g.unseen, true);
+  assert.deepEqual(g.spend, []);
+  assert.deepEqual(g.tips, []);
+  assert.match(g.note, /not its text or token counts/);
+});
+
+test("say more in the first message: the first message plus what was added later, ready to copy", () => {
+  const turns = [{ prompt: "Count the lines in server.mjs" }, { prompt: "no, count only the lines that aren't blank" }, { prompt: "ok" }, { prompt: "wait, also skip comment lines" }];
+  assert.equal(firstPromptDraft(turns, [2, 4]), "Count the lines in server.mjs. Count only the lines that aren't blank. Also skip comment lines.");
 });

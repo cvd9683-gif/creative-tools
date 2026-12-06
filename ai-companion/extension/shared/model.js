@@ -58,6 +58,13 @@ export function receiptProps(lane, { now = Date.now() } = {}) {
       { key: "reply", label: svc + "’s replies", n: rt },
     ];
   }
+  // Nothing seen at all: Grok bots and the Claude app share their state with Derby, never their text (Dec 6)
+  if (!u && !turns.length && !pc && !rc) {
+    return { service: lane.service, task: lane.task, date: day(started) + " · " + clock(started) + "–" + clock(ended),
+      prompts: lane.sent || 0, replies: 0, counted: false, unseen: true, spend: [], total: null,
+      note: (lane.surface === "app" ? svc + " shares only whether this chat is working with Derby" : "Derby didn't see this chat's messages") + ", not its text or token counts. So there’s nothing to count or suggest here.",
+      tips: [] };
+  }
   const approx = !u;
   spend.forEach((r) => (r.amt = fmtTokens(r.n, { approx })));
   const total = spend.reduce((a, r) => a + r.n, 0);
@@ -111,6 +118,15 @@ export function skillDraft(group) {
   return "---\nname: " + slug(group[0].text) + "\ndescription: Use when I ask to " + short(group[0].text, 80).replace(/[.?!]+$/, "").toLowerCase() + ".\n---\n\n" + ask + "\n";
 }
 
+/** "Say more in the first message": your first message with what you added later, ready to copy. */
+export function firstPromptDraft(turns, fixes) {
+  const strip = (t) => String(t || "").trim().replace(CORRECTION, "").replace(/^[\s,.:;!-]+/, "").replace(/\s+/g, " ");
+  const parts = [String(turns[0]?.prompt || "").trim().replace(/\s+/g, " "), ...fixes.filter((n) => n > 1).map((n) => strip(turns[n - 1].prompt))]
+    .filter(Boolean).map((x) => short(x, 300));
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  return parts.map((x) => cap(/[.?!]$/.test(x) ? x : x + ".")).join(" ");
+}
+
 export function receiptTips(lane) {
   const turns = lane.turns || [];
   const u = lane.usage && lane.usage.calls ? lane.usage : null;
@@ -133,7 +149,8 @@ export function receiptTips(lane) {
   const fixes = turns.map((t, i) => (CORRECTION.test(t.prompt || "") ? i + 1 : 0)).filter(Boolean);
   if (fixes.length >= 3) {
     tips.push({ kind: "prompt", title: "Say more in the first message",
-      body: fixes.length + " of your messages changed course (" + cites(fixes.slice(0, 5)) + (fixes.length > 5 ? ", …" : "") + "). Naming the goal, the files and what done looks like at the start saves those rounds." });
+      body: fixes.length + " of your messages changed course (" + cites(fixes.slice(0, 5)) + (fixes.length > 5 ? ", …" : "") + "). Here’s your first message with those added, to start with next time:",
+      copy: firstPromptDraft(turns, fixes), copyLabel: "Copy prompt" });
   }
   // 4. a big paste, read again on every later step
   const big = turns.map((t, i) => ({ i: i + 1, n: (t.prompt || "").length })).filter((p) => p.n > BIG_PASTE).sort((a, b) => b.n - a.n)[0];
