@@ -52,7 +52,11 @@ export class Session {
     let lane = this.s.lanes.find((l) => l.key === key);
     if (!lane) {
       if (u.state === "closed") return null;
-      lane = this.addLane({ key, service: u.service || "claude", task: u.title || "New chat", sent: u.userMessageCount || 0, baseSent: u.userMessageCount || 0, chatUrl: u.chatUrl, tabId: u.tabId, state: "idle", joined: false });
+      // A new chat gets its address only after its first message (chatgpt.com/ → /c/…, the Claude app's new chat), so
+      // Derby first sees it mid-reply with that message already there. Seen working, the message that started the
+      // reply was sent now: it counts (Cathy, Dec 6: a new ChatGPT chat and a new Claude app chat never got a row).
+      const n = u.userMessageCount || 0, base = u.state === "working" ? Math.max(0, n - 1) : n;
+      lane = this.addLane({ key, service: u.service || "claude", task: u.title || "New chat", sent: n, baseSent: base, chatUrl: u.chatUrl, tabId: u.tabId, state: "idle", joined: false });
       // The chat came back (Cathy, Dec 4: porty showed as "receipt ready" while it was running again). Its old receipt
       // leaves the ready list; the chat itself stays in `ended` so a handoff can still be made from it.
       const back = (id) => (this.s.ended[id] || {}).key === key;

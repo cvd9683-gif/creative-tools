@@ -131,7 +131,7 @@ final class AppReader {
         let title = scan.title ?? profile.name
         // first sight: what's on the page already is the baseline, so only new messages put the chat on the lawn
         var sent = last[key] ?? Sent(title: title, working: false, count: scan.yours)
-        if scan.working && !sent.working { sent.count += 1 }    // a reply started: you sent a message
+        if scan.working && !sent.working && last[key] != nil { sent.count += 1 }    // a reply started: you sent a message (first sight: your bubble is already counted)
         sent.count = max(sent.count, scan.yours)                 // or a new bubble of yours appeared
         sent.working = scan.working
         sent.title = title
