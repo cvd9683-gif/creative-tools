@@ -17,6 +17,8 @@ struct RiderView: View {
     var streaks = true
     /// Out of sight (the dropdown is closed): hold one frame instead of redrawing 20 times a second (CPU, Dec 6)
     var paused = false
+    /// Redraws a second. The small pill horse uses 10: a pose lasts 0.1 s, so every pose still shows (CPU, Dec 6)
+    var fps: Double = 20
     static let frameTime = 0.1, stride = 0.4
     /// lift through the stride, in the sprite's 120 × 80 units (web `@keyframes lbob`): up 6 at 35%, up 4 at 60%
     static func lift(_ f: Double) -> CGFloat {
@@ -33,7 +35,7 @@ struct RiderView: View {
             let k = g.size.width / 120
             if working && !reduceMotion && !paused {
                 // 20 a second is enough: a pose lasts 0.1 s, so each one still shows (was 30, Dec 6: CPU)
-                TimelineView(.animation(minimumInterval: 1.0 / 20)) { tl in
+                TimelineView(.animation(minimumInterval: 1.0 / fps)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate + phase
                     let frame = Int(t / Self.frameTime) % 4 + 1
                     let f = (t / Self.stride).truncatingRemainder(dividingBy: 1)
