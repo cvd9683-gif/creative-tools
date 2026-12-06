@@ -4,7 +4,7 @@ One list for what's left before **Tue Dec 8** (Mac) and **Thu Dec 10** (iPhone).
 
 **Works** = Cathy saw it work. **Built** = done in code, checked by a session, not yet tried by Cathy. **Broken** = Cathy saw it fail and it isn't fixed yet. **Not built** = not done.
 
-Last updated: Sat Dec 5.
+Last updated: Sun Dec 6.
 
 ## Derby for Mac: musts
 
@@ -14,7 +14,7 @@ Last updated: Sat Dec 5.
 | 1 | Receipts only when asked; "receipts ready" note with Print / Clear | **Built** | Receipt not printing fixed Dec 5 (1b38fdb). Cathy: ✕ a row, then Print (TEST-PLAN 14.41, 8.8, 8.9) |
 | 2 | Rows: horse, name, step, ↗, ✕; click opens the checklist | **Works** | Checklist shows steps, not a to-do list, in Terminal Claude Code (no to-do tool there) |
 | 3 | Claude Code status and steps on any desktop | **Works** | |
-| 3 | ↗ jumps to the exact Terminal window | **Not built** | Mac app: AppleScript by tty (the hub already stores it) |
+| 3 | ↗ jumps to the exact Terminal window | **Built** | Dec 6: the hook never sent a tty (hooks have none; it now walks up to the claude process). Mac app selects the tab by tty in Terminal or iTerm. Cathy: send a message in a Claude Code tab, switch tabs, press ↗; allow Automation once |
 | 3 | **Allow / Deny** from Derby | **Built** | Hook was missing from Cathy's settings; fixed Dec 5. Cathy: 4.1 to 4.10 in a **new** Claude Code window, not in auto mode |
 | 4 | ChatGPT and Claude in Arc, through the extension | **Built** | Needs the console snippet run in Arc, then section 5 of TEST-PLAN |
 | 5 | Claude app: tracked while visible, "can't see" note otherwise | **Built** | Section 6 |

@@ -18,8 +18,19 @@ async function whereAmI(event) {
   const out = { derby_term: process.env.TERM_PROGRAM || "" };
   try {
     const { execFileSync } = await import("node:child_process");
-    const tty = execFileSync("ps", ["-o", "tty=", "-p", String(process.pid)], { encoding: "utf8", timeout: 500 }).trim();
-    if (/^ttys?\d+$/.test(tty)) out.derby_tty = "/dev/" + (tty.startsWith("tty") ? tty : "tty" + tty);
+    // The hook itself has no terminal ("??"); the claude process a few parents up does. Walk up to it.
+    const rows = execFileSync("ps", ["-A", "-o", "pid=,ppid=,tty="], { encoding: "utf8", timeout: 500 });
+    const procs = new Map();
+    for (const line of rows.split("\n")) {
+      const [pid, ppid, tty] = line.trim().split(/\s+/);
+      if (pid) procs.set(pid, { ppid, tty });
+    }
+    let pid = String(process.pid);
+    for (let i = 0; i < 8 && procs.has(pid); i++) {
+      const { ppid, tty } = procs.get(pid);
+      if (/^ttys?\d+$/.test(tty)) { out.derby_tty = "/dev/" + (tty.startsWith("tty") ? tty : "tty" + tty); break; }
+      pid = ppid;
+    }
   } catch (e) { /* no terminal: leave it out */ }
   return out;
 }

@@ -12,6 +12,8 @@ struct Lane: Decodable, Identifiable, Equatable {
     let replyStartedAt: Double? // ms since 1970
     let chatUrl: String?
     let cwd: String?
+    let tty: String?           // Claude Code's terminal, e.g. /dev/ttys003 (from the hook), for ↗
+    let term: String?          // TERM_PROGRAM, e.g. Apple_Terminal
     let joined: Bool?          // false until you send a message in it this session (nil = saved before that rule)
     let sent: Int?
     let baseSent: Int?

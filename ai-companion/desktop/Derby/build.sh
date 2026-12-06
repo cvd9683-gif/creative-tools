@@ -59,6 +59,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Derby brings the Terminal tab your chat runs in to the front when you press ↗. It never types there.</string>
   <key>DerbyRoot</key><string>$ROOT</string>
 </dict></plist>
 PLIST

@@ -222,12 +222,65 @@ final class Hub: ObservableObject {
         if lane.isYourTurn { act("seen", [lane.id]) }
         switch lane.place {
         case .terminal:
+            if let tty = lane.tty, Self.selectTerminalTab(tty: tty, term: lane.term) { return }
             activate(["com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable", "com.mitchellh.ghostty"])
         case .app:
             activate([lane.service == "chatgpt" ? "com.openai.chat" : "com.anthropic.claudefordesktop"])
         case .browser:
             if let s = lane.chatUrl, let u = URL(string: s) { NSWorkspace.shared.open(u) }
         }
+    }
+
+    /// Brings forward the exact Terminal or iTerm tab running this chat, found by its tty. Only selects the tab;
+    /// never types in it. False when the app isn't running, the tab is gone, or macOS refused Automation.
+    static func selectTerminalTab(tty: String, term: String?) -> Bool {
+        guard tty.range(of: #"^/dev/ttys?\d+$"#, options: .regularExpression) != nil else { return false }
+        let script: String
+        switch term {
+        case "Apple_Terminal":
+            guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Terminal").isEmpty else { return false }
+            script = """
+            tell application "Terminal"
+              repeat with w in windows
+                repeat with t in tabs of w
+                  if tty of t is "\(tty)" then
+                    set selected of t to true
+                    set index of w to 1
+                    activate
+                    return true
+                  end if
+                end repeat
+              end repeat
+            end tell
+            return false
+            """
+        case "iTerm.app":
+            guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.googlecode.iterm2").isEmpty else { return false }
+            script = """
+            tell application "iTerm2"
+              repeat with w in windows
+                repeat with t in tabs of w
+                  repeat with s in sessions of t
+                    if tty of s is "\(tty)" then
+                      select w
+                      select t
+                      select s
+                      activate
+                      return true
+                    end if
+                  end repeat
+                end repeat
+              end repeat
+            end tell
+            return false
+            """
+        default:
+            return false
+        }
+        var err: NSDictionary?
+        let result = NSAppleScript(source: script)?.executeAndReturnError(&err)
+        if let err { NSLog("Derby: couldn't select the terminal tab: \(err)") }
+        return result?.booleanValue ?? false
     }
 
     private func activate(_ bundleIds: [String]) {
