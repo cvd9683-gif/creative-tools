@@ -188,15 +188,16 @@ export class Session {
   rollover(now = Date.now()) {
     const day = dayOf(this.s.startedAt || now);
     if (day === dayOf(now)) return false;
-    const ids = new Set([...this.s.lanes.filter(isJoined).map((l) => l.id), ...(this.s.held || []), ...this.s.waiting, ...this.s.queue, ...(this.s.receipt ? [this.s.receipt.laneId] : [])]);
-    this.s.lanes.filter(isJoined).forEach((l) => { l.endedAt ||= now; if (l.state === "working") l.state = "idle"; this.s.ended[l.id] = l; });
+    // Chats still open keep their row into the new day: you're still working in them (Dec 6). Only closed ones leave.
+    const open = this.s.lanes;
+    const ids = new Set([...(this.s.held || []), ...this.s.waiting, ...this.s.queue, ...(this.s.receipt ? [this.s.receipt.laneId] : [])].filter((id) => this.s.ended[id]));
     const past = [...(this.s.past || []), ...(ids.size ? [{ day, laneIds: [...ids] }] : [])];
     const cutoff = dayOf(now - 14 * 86400e3);
     const keep = past.filter((p) => p.day >= cutoff);
     const kept = new Set(keep.flatMap((p) => p.laneIds));
     const ended = Object.fromEntries(Object.entries(this.s.ended).filter(([id]) => kept.has(id)));
     const { muted, badge } = this.s;
-    this.s = Object.assign(emptyState(), { muted, badge, ended, past: keep, startedAt: now });
+    this.s = Object.assign(emptyState(), { muted, badge, ended, past: keep, startedAt: now, lanes: open });
     this.emit();
     return true;
   }
