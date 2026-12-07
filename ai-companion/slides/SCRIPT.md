@@ -57,7 +57,7 @@ I built it with Claude Code: 188 commits in two weeks. I made the product and de
 
 ## 13. Did it work?
 
-On Saturday I tested it with classmates. [FILL IN: what they did, what confused them, what I changed.] I also went through my own test plan: lanes, Allow and Deny, the bell, Grok when it's covered, and counted receipts all work.
+I sent Derby to a friend to set up on their own Mac, without me there. The download was the hardest part: macOS called it damaged and they needed a Terminal command. Their browser chats never showed, because the add-on steps only appeared once. And they said the dropdown was too big: "i only want the small horse." So I made an installer, prepared the add-on for the Chrome Web Store, and fixed lanes showing up for chats you didn't touch. I also went through my own test plan: lanes, Allow and Deny, the bell, Grok when it's covered, and counted receipts all work.
 
 ## 14. And they're off!
 
