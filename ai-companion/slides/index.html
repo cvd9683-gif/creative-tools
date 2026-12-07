@@ -69,6 +69,8 @@ b { font-weight: 700; }
 .caption { font: 500 18px/1.3 var(--font-mono); color: var(--ink-muted); margin-top: 12px; letter-spacing: .04em; }
 .made-up { display: inline-block; font: 600 18px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 8px 10px; border: 2px dashed var(--ink-muted); color: var(--ink-muted); }
 .todo { border: 3px dashed var(--red-ink); color: var(--red-ink); padding: 28px 32px; font-size: 28px; line-height: 1.4; }
+.who .photo { aspect-ratio: 1; width: 220px; border: 3px dashed var(--ink-muted); border-radius: 50%; display: grid; place-items: center; font: 500 18px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 24px; }
+.todo-inline { color: var(--red-ink) !important; }
 .prov-row { display: inline-flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 18px; background: var(--paper); color: var(--ink); padding: 14px 18px; border-radius: 4px; }
 .prov-row .prov { font-size: 20px; padding: 6px 10px; }
 .runner { width: 420px; height: 280px; object-fit: contain; image-rendering: auto; }
@@ -99,9 +101,21 @@ aside.notes { display: none; }
 This is a case study and a demo in one: where it started, the decisions that shaped it, what I built, and then the real thing.</aside>
 </section>
 
+<!-- Who -->
+<section id="who">
+  <p class="kick">Who will use this?</p>
+  <h2>People running<br>several AI chats at once</h2>
+  <div class="cols who" style="grid-template-columns:repeat(3,1fr);margin-top:64px" data-build>
+    <div><div class="photo">Photo</div><h3>Cathy (me)</h3><p class="muted">Claude Code in Terminal, Claude and Grok in their apps, ChatGPT in Arc. All at once.</p></div>
+    <div><div class="photo">Photo</div><h3 class="todo-inline">Name</h3><p class="todo-inline">To fill in: who they are and which AI tools they keep open.</p></div>
+    <div><div class="photo">Photo</div><h3 class="todo-inline">Name</h3><p class="todo-inline">To fill in: who they are and which AI tools they keep open.</p></div>
+  </div>
+  <aside class="notes">SAY: who this is for, by name. Real people only: me, plus the people I tested with or built it for.</aside>
+</section>
+
 <!-- 2 -->
 <section id="problem">
-  <p class="kick">The problem</p>
+  <p class="kick">Why?</p>
   <h2>Three chats.<br>Which one finished?</h2>
   <p class="lede">My AI work is spread out: <b>Claude Code</b> in Terminal, <b>Claude</b> and <b>Grok</b> in their apps, <b>ChatGPT</b> in the browser. Each one takes a while to answer, so I start another. Then I keep switching windows to check which one is done.</p>
   <div class="cols" style="grid-template-columns:repeat(3,1fr);margin-top:80px" data-build>
@@ -203,7 +217,7 @@ Then the shape: island, then a horse button. I compared pill options and picked 
 
 <!-- 6 -->
 <section id="sources">
-  <p class="kick">How Derby sees a chat</p>
+  <p class="kick">How? · Reading each app</p>
   <h2>Every app, its own way in</h2>
   <div class="rows">
     <div class="head"><span>App</span><span>How</span><span>What Derby gets</span></div>
@@ -220,7 +234,7 @@ Grok: its window stops updating when covered. Derby follows its files instead. I
 
 <!-- 7 -->
 <section id="dropdown" class="ink">
-  <p class="kick">The product · the race</p>
+  <p class="kick">What it does · the race</p>
   <h2>Click the horse</h2>
   <div style="display:grid;grid-template-columns:900px 1fr;gap:80px;margin-top:52px;align-items:start">
     <div class="figure"><img src="../design/riders/mac-dark-dropdown.png" alt="Derby's dropdown: four lanes, one waiting" style="border-radius:22px;width:900px"><p class="caption" style="color:#b9b0a0">Derby for Mac, dropdown</p></div>
@@ -238,7 +252,7 @@ The rules about when a lane appears and leaves took the most iteration.</aside>
 
 <!-- 8 -->
 <section id="permission">
-  <p class="kick">The product · permissions</p>
+  <p class="kick">What it does · permissions</p>
   <h2>Allow it<br>from the horse</h2>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:96px;margin-top:52px">
     <div>
@@ -265,7 +279,7 @@ Under More: Always allow this command in this project, Allow all edits in this c
 
 <!-- 9 -->
 <section id="receipt">
-  <p class="kick">The product · the receipt</p>
+  <p class="kick">What it does · the receipt</p>
   <h2>End a chat,<br>get a receipt</h2>
   <div style="display:grid;grid-template-columns:1fr 560px;gap:80px;margin-top:40px;align-items:start">
     <div>
@@ -309,7 +323,7 @@ The horse moves with time while the AI works. It means "still going", not progre
 
 <!-- 11 -->
 <section id="build">
-  <p class="kick">The build · what was hard</p>
+  <p class="kick">How? · what was hard</p>
   <h2>Things that<br>fought back</h2>
   <div class="rows" style="margin-top:44px">
     <div class="head"><span>Problem</span><span>What happened</span><span>What I did</span></div>
@@ -322,9 +336,23 @@ The horse moves with time while the AI works. It means "still going", not progre
 CPU numbers: measured with top on my Mac, Dec 6.</aside>
 </section>
 
+<!-- Unknown -->
+<section id="unknown">
+  <p class="kick">How? · what's unknown or impossible</p>
+  <h2>What Derby<br>can't see</h2>
+  <div class="rows" style="margin-top:44px">
+    <div class="head"><span>Limit</span><span>Why</span><span>What Derby does</span></div>
+    <div><span>Exact tokens outside Claude Code</span><p>ChatGPT, Claude.ai and Grok don't show token counts</p><p>Those receipts say <b>≈ Estimate</b></p></div>
+    <div><span>Tokens left on your plan</span><p>No app gives Derby that number</p><p>Never shows one</p></div>
+    <div><span>Covered app windows</span><p>The Claude app is only readable while its window is on screen</p><p>Can't tell until it's back on screen</p></div>
+    <div><span>Opening without a warning</span><p>That needs a signed app and a paid Apple developer account</p><p>Not yet: macOS warns first</p></div>
+  </div>
+  <aside class="notes">SAY: what I know Derby can't do, and how the design stays honest about it.</aside>
+</section>
+
 <!-- 12 -->
 <section id="how-built">
-  <p class="kick">The build · how</p>
+  <p class="kick">How? · who built what</p>
   <h2>Built with<br>Claude Code</h2>
   <div style="display:grid;grid-template-columns:420px 1fr;gap:80px;margin-top:56px">
     <div>
