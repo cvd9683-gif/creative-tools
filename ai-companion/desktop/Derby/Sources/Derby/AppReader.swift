@@ -56,6 +56,7 @@ final class AppReader {
 
     private var timer: Timer?
     private var axPid: pid_t = 0
+    private var axFailedPid: pid_t = 0
     private var quietTicks = 0
     private var last: [String: Sent] = [:]          // per chat key: what we last told the hub
     /// The window's Stop button, as last seen. Kept while the window is out of sight, so Derby never assumes a
@@ -91,10 +92,15 @@ final class AppReader {
         }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         if axPid != app.processIdentifier {
-            // Electron builds its accessibility tree only when asked
+            // Electron builds its accessibility tree only when asked. Asked while the app is still starting, it
+            // refuses (Dec 7: -25204 at launch, never asked again, so no Claude app chat showed): ask every tick
+            // until it says yes.
             let r = AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-            axPid = app.processIdentifier
-            dlog("\(profile.appName) pid \(app.processIdentifier): asked it to build its accessibility tree (\(r == .success ? "ok" : "AX error \(r.rawValue)"))")
+            if r == .success { axPid = app.processIdentifier }
+            if r == .success || axFailedPid != app.processIdentifier {
+                dlog("\(profile.appName) pid \(app.processIdentifier): asked it to build its accessibility tree (\(r == .success ? "ok" : "AX error \(r.rawValue), asking again"))")
+            }
+            if r != .success { axFailedPid = app.processIdentifier }
         }
         // The window list only covers the current desktop, so "no usable window" = can't see it right now.
         let wins = ((Self.attr(root, kAXWindowsAttribute) as? [AXUIElement]) ?? [])
@@ -119,7 +125,10 @@ final class AppReader {
         walk(win, 0, &scan)
         let seen = scan.paths.map { $0.hasPrefix("/chat/") ? "/chat/…" : $0 }.joined(separator: ", ")
         if seen != lastPages { dlog("\(profile.name) pages: \(seen.isEmpty ? "none" : seen)\(scan.isChat ? " (reading the chat)" : "")"); lastPages = seen }
-        guard scan.web != nil else { setAway(Set(last.keys)); return }   // page not built yet
+        guard scan.web != nil else {   // page not built yet: ask the app again to build it
+            _ = AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+            setAway(Set(last.keys)); return
+        }
         replyRunning = scan.working
         guard scan.isChat, let path = scan.chatPath else { setAway(Set(last.compactMap { $0.value.working ? $0.key : nil })); return }
 
