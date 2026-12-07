@@ -96,6 +96,12 @@ h2{font:800 clamp(40px,5vw,62px)/.9 var(--font-display);text-transform:uppercase
 .turf .sub{opacity:.8}
 .turf .card{border-color:transparent}
 .install{margin-bottom:40px}
+.shot{margin-top:14px;background:var(--paper-raised);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13px}
+.shot-h{font-weight:700;margin-bottom:8px}
+.shot-row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.shot-btn{flex:none;background:var(--ink);color:var(--paper);border-radius:6px;padding:5px 10px;font-size:12px;box-shadow:0 0 0 3px #f2b84b;animation:pulse-ring 1.6s ease-in-out infinite}
+@keyframes pulse-ring{50%{box-shadow:0 0 0 7px rgba(242,184,75,0)}}
+.sub.after{margin:-14px 0 28px}
 .privacy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
 .privacy ul{margin:0;padding:0;list-style:none;display:grid;gap:20px}
 .privacy li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px}
@@ -187,12 +193,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <section id="install" class="turf grain">
     <div class="wrap">
       <h2>Install in three steps</h2>
-      <p class="sub">Derby isn't on the App Store and isn't signed with a paid Apple account yet, so it needs one extra step the first time.</p>
+      <p class="sub">Derby isn't on the App Store, so your Mac asks you to say yes to it once. About a minute, no Terminal.</p>
       <ol class="install">
-        <li class="card"><span class="num">1</span><h3>Download and unzip</h3><p>Drag <b>Derby</b> into your Applications folder.</p></li>
-        <li class="card"><span class="num">2</span><h3>Let it open</h3><p>macOS calls Derby <b>"damaged"</b>. It isn't, it's just unsigned. Open <b>Terminal</b>, paste this and press Return, then open Derby. Only the first time.</p><p><code style="display:block;user-select:all;font:500 15px/1.4 var(--font-mono);background:var(--ink);color:var(--paper);border-radius:8px;padding:10px 12px;margin-top:10px">xattr -cr /Applications/Derby.app</code></p></li>
-        <li class="card"><span class="num">3</span><h3>Connect your chats</h3><p>For Claude Code, right-click Derby and choose <b>Connect Claude Code</b>. Allow Accessibility for the Claude and Grok apps. For chats in Chrome or Arc, Derby's first screen walks you through adding its extension.</p></li>
+        <li class="card"><span class="num">1</span><h3>Download and open</h3><p>Click <b>Download for Mac</b>, then open <b>Derby.pkg</b> from your Downloads. Your Mac says <b>"Not Opened"</b>. That's expected. Click <b>Done</b> (not Move to Trash).</p></li>
+        <li class="card"><span class="num">2</span><h3>Say yes once</h3><p>Open <b>System Settings</b> &rsaquo; <b>Privacy &amp; Security</b>. Scroll all the way down to <b>Security</b>. Click <b>Open Anyway</b> and type your Mac password.</p>
+          <div class="shot" aria-label="Drawing of the Security section in System Settings">
+            <div class="shot-h">Security</div>
+            <div class="shot-row"><span>"Derby.pkg" was blocked to protect your Mac.</span><b class="shot-btn">Open Anyway</b></div>
+          </div></li>
+        <li class="card"><span class="num">3</span><h3>Install</h3><p>Click <b>Continue</b>, then <b>Install</b>. When it's done, a little horse appears at the top of your screen. That's Derby.</p></li>
       </ol>
+      <p class="sub after">Then connect your chats: right-click the horse and choose <b>Connect Claude Code</b>, and allow Accessibility when asked. For chats in Chrome or Arc, choose <b>See browser chats too</b>.</p>
       <a class="btn-cta btn-cta--light" href="#" data-download>Download for Mac</a>
     </div>
   </section>
@@ -286,7 +297,7 @@ import { unlockBell, ringBell } from "../extension/shared/bell.js";
   addEventListener("scroll", () => top.classList.toggle("is-scrolled", scrollY > 8), { passive: true });
 
   // Set once the release is online (with Cathy's OK). Until then the buttons say so.
-  const DOWNLOAD_URL = "";
+  const DOWNLOAD_URL = "/Derby.pkg";
   document.querySelectorAll("[data-download]").forEach((a) => {
     if (DOWNLOAD_URL) { a.href = DOWNLOAD_URL; return; }
     a.addEventListener("click", (e) => {
