@@ -187,10 +187,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <section id="install" class="turf grain">
     <div class="wrap">
       <h2>Install in three steps</h2>
-      <p class="sub">Derby isn't on the App Store, so macOS asks you once whether to open it.</p>
+      <p class="sub">Derby isn't on the App Store and isn't signed with a paid Apple account yet, so it needs one extra step the first time.</p>
       <ol class="install">
         <li class="card"><span class="num">1</span><h3>Download and unzip</h3><p>Drag <b>Derby</b> into your Applications folder.</p></li>
-        <li class="card"><span class="num">2</span><h3>Open it once</h3><p>macOS says it can't check the developer. Go to <b>System Settings › Privacy &amp; Security</b>, scroll down, and click <b>Open Anyway</b>. Only the first time.</p></li>
+        <li class="card"><span class="num">2</span><h3>Let it open</h3><p>macOS calls Derby <b>"damaged"</b>. It isn't, it's just unsigned. Open <b>Terminal</b>, paste this and press Return, then open Derby. Only the first time.</p><p><code style="display:block;user-select:all;font:500 15px/1.4 var(--font-mono);background:var(--ink);color:var(--paper);border-radius:8px;padding:10px 12px;margin-top:10px">xattr -cr /Applications/Derby.app</code></p></li>
         <li class="card"><span class="num">3</span><h3>Connect your chats</h3><p>For Claude Code, right-click Derby and choose <b>Connect Claude Code</b>. Allow Accessibility for the Claude and Grok apps. For chats in Chrome or Arc, Derby's first screen walks you through adding its extension.</p></li>
       </ol>
       <a class="btn-cta btn-cta--light" href="#" data-download>Download for Mac</a>
