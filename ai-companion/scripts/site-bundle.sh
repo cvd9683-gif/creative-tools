@@ -19,8 +19,7 @@ sed -i '' 's#const DOWNLOAD_URL = "";#const DOWNLOAD_URL = "/Derby.zip";#' "$OUT
 grep -q 'DOWNLOAD_URL = "/Derby.zip"' "$OUT/site/index.html" || { echo "Couldn't point Download at the zip."; exit 1; }
 cat > "$OUT/vercel.json" <<'JSON'
 {
-  "cleanUrls": true,
-  "rewrites": [{ "source": "/", "destination": "/site/index.html" }],
+  "redirects": [{ "source": "/", "destination": "/site/", "permanent": false }],
   "headers": [{ "source": "/Derby.zip", "headers": [{ "key": "Content-Disposition", "value": "attachment; filename=Derby.zip" }] }]
 }
 JSON
