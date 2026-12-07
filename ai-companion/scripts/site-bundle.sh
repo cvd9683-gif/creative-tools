@@ -12,7 +12,7 @@ cp -R "$ROOT/site" "$OUT/site"
 cp "$ROOT/design/tokens.css" "$OUT/design/"
 cp -R "$ROOT/design/fonts" "$OUT/design/fonts"
 cp "$ROOT/design/components/derby.js" "$ROOT/design/components/derby.css" "$OUT/design/components/"
-cp "$ROOT"/design/riders/*.png "$OUT/design/riders/"
+cp "$ROOT"/design/riders/*-gallop-[1-4].png "$ROOT"/design/riders/*-working.png "$ROOT"/design/riders/*-your-turn.png "$OUT/design/riders/"   # the sprites only: the folder also holds screenshots of Cathy's screen
 cp "$ROOT/extension/shared/bell.js" "$OUT/extension/shared/"
 cp "$ZIP" "$OUT/Derby.zip"
 sed -i '' 's#const DOWNLOAD_URL = "";#const DOWNLOAD_URL = "/Derby.zip";#' "$OUT/site/index.html"
