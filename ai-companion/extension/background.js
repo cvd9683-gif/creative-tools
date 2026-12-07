@@ -59,7 +59,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       const tabId = sender.tab.id;
       if (jumping.has(tabId)) return reply({ ok: true }); // a tab Derby is about to close (see "Open from the Mac" below)
       // this tab moved on to another chat: its old row ends (receipt waits in the slot)
-      session.s.lanes.filter((l) => l.tabId === tabId && l.key !== msg.key).forEach((l) => session.end(l.id, { tabClosed: true }));
+      session.s.lanes.filter((l) => l.tabId === tabId && l.key !== msg.key && l.key !== (msg.update || {}).prevKey).forEach((l) => session.end(l.id, { tabClosed: true }));
       const u = Object.assign({ service: "claude" }, msg.update, { tabId }) // each site reader sends its own service;
       const lane = session.updateChat(msg.key, u);
       // also send it to the Derby hub, if it's running, so browser chats share one lawn with Claude Code and desktop apps

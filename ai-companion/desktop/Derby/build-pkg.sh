@@ -9,10 +9,12 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/build"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/derby-pkg.XXXXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-[ -d /Applications/Derby.app ] || { echo "build-pkg.sh: run build.sh first"; exit 1; }
+# The fresh build if it's there (once Derby was installed by this .pkg, build.sh can't replace /Applications/Derby.app)
+SRC="$OUT/Derby.app"; [ -d "$SRC" ] || SRC=/Applications/Derby.app
+[ -d "$SRC" ] || { echo "build-pkg.sh: run build.sh first"; exit 1; }
 
 mkdir -p "$WORK/root" "$WORK/scripts" "$OUT"
-ditto /Applications/Derby.app "$WORK/root/Derby.app"
+ditto "$SRC" "$WORK/root/Derby.app"
 
 # Quit a Derby that's running, so it can be replaced (only the Mac app, not the iPhone one in the Simulator).
 cat > "$WORK/scripts/preinstall" <<'SH'

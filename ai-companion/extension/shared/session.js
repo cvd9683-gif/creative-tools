@@ -49,6 +49,13 @@ export class Session {
       A chat only gets a row once you send a message in it during the session (`joined`). Until then it's watched
       quietly: open tabs you aren't using stay off the lawn, and ending them prints nothing. */
   updateChat(key, u) {
+    // A new chat starts at a temporary address (chatgpt.com/, then /c/local-chatgpt:…) and gets its real one a few
+    // seconds later. The tab says where it came from (prevKey), so the same lane moves to the new address instead of
+    // a second lane appearing (Cathy, Dec 7: one chat showed twice, plus a lane called just "ChatGPT").
+    if (u.prevKey && u.prevKey !== key) {
+      const old = this.s.lanes.find((l) => l.key === u.prevKey);
+      if (old) { if (!this.s.lanes.some((l) => l.key === key)) old.key = key; else this.end(old.id, { tabClosed: true }); }
+    }
     let lane = this.s.lanes.find((l) => l.key === key);
     if (!lane) {
       if (u.state === "closed") return null;

@@ -64,7 +64,7 @@
     };
   }
 
-  let lastSig = "", timer = null, lastFull = 0;
+  let lastSig = "", timer = null, lastFull = 0, prevKey = null;
   function send(force) {
     let d;
     try { d = read(); } catch (e) { log("read failed", e); d = { state: "unreadable", title: document.title }; }
@@ -78,6 +78,7 @@
     lastSig = sig;
     const update = Object.assign({}, d, { service: SITE.service, chatUrl: location.origin + location.pathname, tabFocused });
     if (!full) delete update.turns; else lastFull = Date.now();
+    if (prevKey) { update.prevKey = prevKey; prevKey = null; }
     try { chrome.runtime.sendMessage({ type: "chat", key: location.host + location.pathname, update }); }
     catch (e) { /* extension reloaded: this tab's script is orphaned until the page reloads */ observer.disconnect(); }
   }
@@ -89,7 +90,14 @@
   addEventListener("focus", () => send(true));
   // chat sites are single-page apps: watch for moving to another chat
   let path = location.pathname;
-  setInterval(() => { if (location.pathname !== path) { path = location.pathname; lastSig = ""; steps = []; send(true); hello(); } }, 1000);
+  // A new chat's first address is temporary (the home page, or /c/local-…): when it gets its real one, the next send
+  // says where it came from, so Derby keeps one lane for it.
+  const temporary = (p) => !SITE.isChat(p) || /\/local-/.test(p);
+  setInterval(() => {
+    if (location.pathname === path) return;
+    prevKey = temporary(path) ? location.host + path : null;
+    path = location.pathname; lastSig = ""; steps = []; send(true); hello();
+  }, 1000);
 
   /* When Derby finds no messages, describe the page's structure so the reader can be fixed without DevTools:
      element counts, data-testid values, data-* attribute names and roles. Never any text from the page. */
