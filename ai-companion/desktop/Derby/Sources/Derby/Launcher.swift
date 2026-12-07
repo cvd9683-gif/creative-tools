@@ -429,8 +429,9 @@ final class LauncherController {
         return NSRect(x: x, y: y, width: w, height: h)
     }
 
-    /// Once, beside the button: "See your web chats too" (FirstRun.swift).
-    private func showFirstRun() {
+    /// Once, beside the button: "See your web chats too" (FirstRun.swift). Also from the right-click menu,
+    /// so someone who pressed Not now can still add the extension (user test, Dec 7).
+    func showFirstRun() {
         let fr = FirstRunModel()
         let host = NSHostingView(rootView: FirstRunView(model: fr, root: model.hub.root))
         host.sizingOptions = []   // place() sizes the panel (heightAt), so the host can't shrink it again

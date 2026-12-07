@@ -74,12 +74,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Right-click on the button.
     @objc private func endSession() { launcher?.endSession() }
+    @objc private func showBrowserSteps() { launcher?.showFirstRun() }
 
     private func buttonMenu() -> NSMenu {
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Open Derby", action: #selector(showLawn), keyEquivalent: ""))
         // ends every chat, so it lives here and never next to Print
         menu.addItem(NSMenuItem(title: "End session", action: #selector(endSession), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "See browser chats too…", action: #selector(showBrowserSteps), keyEquivalent: ""))
         let settings = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
         let sub = NSMenu()
         settingsItems().forEach(sub.addItem)
