@@ -260,8 +260,12 @@ final class AppReader {
         guard let before = fileTimes else { return }   // first look: just the baseline
         if onScreen { lastWrite = [:]; loneWrite = [:]; return }         // the sidebar is right while it's visible
         let changed = now.filter { id, t in before[id].map { t > $0 } ?? true }.map(\.key)
-        if changed.count <= 3 {
-            let at = Date()
+        let at = Date()
+        if changed.count > 1 {
+            // Several bots' files at once is Grok syncing, not replies (Dec 7: frick, Yuh and scripty "started working"
+            // in the same second, untouched for a week). Only a bot already working keeps going.
+            for id in changed { if let name = chatBot[id], bots[name]?.working == true { lastWrite[name] = at } }
+        } else {
             for id in changed {
                 guard let name = chatBot[id] else { continue }
                 let reply = bots[name]?.working == true
