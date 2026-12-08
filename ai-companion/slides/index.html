@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../design/components/derby.css">
 <script src="../design/components/derby.js"></script>
 <style>
-/* Derby for Mac, final presentation (Tue Dec 8). A case study and a product demo in one.
+/* Derby for Mac, final presentation. A case study and a product demo in one.
    Every slide sits on the racecourse: sky, hills, the rail, the turf, horses going by.
    Few words on the slide; the rest is in the speaker notes (N). Keys: → next, ← back, F fullscreen, N notes. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -93,7 +93,7 @@ b { font-weight: 700; }
 .flow .arrow { font-family: var(--font-sans); font-weight: 400; color: var(--red-ink); }
 .who-card { width: 560px; text-align: center; }
 .who-card .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 50%; }
-.who-card .ph:has(img) { border-style: solid; border-color: var(--ink); overflow: visible; }
+.who-card .ph:has(img) { border-style: solid; border-color: var(--ink); }
 .who-card .ph { width: 260px; height: 260px; margin: 0 auto; border-radius: 50%; border: 5px dashed var(--ink-muted); background: #fffdf8aa; display: grid; place-items: center; position: relative; }
 .who-card .ph .no { position: absolute; right: 6px; bottom: 6px; }
 .who-card h3 { margin-top: 20px; }
@@ -146,7 +146,7 @@ aside.notes { display: none; }
   <p class="kick">Web Tools for Creative Work · Final</p>
   <h1 style="margin-top:34px">Derby</h1>
   <p class="lede" style="font-size:50px;margin-top:30px"><b>Which AI chat is waiting on you?</b></p>
-  <p class="mono" style="margin-top:22px;color:var(--ink)">Cathy Doss · Tue Dec 8, 2026</p>
+  <p class="mono" style="margin-top:22px;color:var(--ink)">Cathy Doss</p>
   <div class="bubble yellow" style="left:1300px;top:470px">your turn!</div>
   <img class="sprite" data-gallop="claude" alt="" style="position:absolute;left:1180px;top:540px;width:560px">
   <aside class="notes">SAY: Hi, I'm Cathy. This is Derby, a small Mac app that answers one question: which AI chat is waiting on you?
@@ -165,7 +165,7 @@ This is a case study and a demo in one: who it's for, why, what it does, how I b
   </div>
   <aside class="notes">SAY: It's for anyone with a few AI chats going at once. That's me: I keep Claude Code, the Claude app, Grok and ChatGPT going, often all at the same time. And my friend Akhil Jagarlamudi, an AI startup founder. He builds with Claude a lot, across many terminals, uses ChatGPT, Gemini now and then, and has been trying Grok Bot. His schedule is busy, so his coding sessions get interrupted.
 
-MORE: Akhil also tested Derby on his own Mac on Dec 7. His dad tries the installer next.</aside>
+MORE: Akhil also tested Derby on his own Mac. His dad tries the installer next.</aside>
 </section>
 
 <!-- 3 -->
@@ -192,15 +192,15 @@ No statistics here: I didn't run a survey.</aside>
 
 <!-- 4 -->
 <section id="proposal">
-  <p class="kick">Where it started · November</p>
+  <p class="kick">Where it started</p>
   <h2>A race for<br>your open chats</h2>
   <div class="stack" style="margin-top:44px">
     <p data-build><span class="no">1</span>&nbsp; One lane per chat</p>
     <p data-build><span class="no blue">2</span>&nbsp; The horse runs while the AI works</p>
     <p data-build><span class="no yellow">3</span>&nbsp; At the finish, it's your turn</p>
   </div>
-  <div class="photo-pin tilt-r" style="position:absolute;left:1300px;top:96px;width:452px"><video src="video/prototype-nov.mp4" muted playsinline loop style="display:block;width:420px"></video><p class="mono">First clickable prototype · made-up chats</p></div>
-  <aside class="notes">SAY: I started in November with a race. One lane per chat. The horse runs while the AI works, and when it reaches the finish, it's your turn. This is my first clickable prototype, with made-up chats. You end a chat and a receipt prints.
+  <div class="photo-pin tilt-r" style="position:absolute;left:1300px;top:96px;width:452px"><video src="video/prototype-nov.mp4" muted playsinline loop style="display:block;width:420px"></video></div>
+  <aside class="notes">SAY: I started with a race. One lane per chat. The horse runs while the AI works, and when it reaches the finish, it's your turn. This is my first clickable prototype, with made-up chats. You end a chat and a receipt prints.
 
 MORE: This is what I proposed: the race you glance at, and a report you open when you want.
 The proposal also had: a bar adding up messages against a limit you set, a "was it useful" rating, skills found on GitHub, and a six-point handoff.
@@ -216,10 +216,10 @@ It already had the honesty rule: the horse means "still going", never a fake per
     <p data-build><span class="no blue">2</span>&nbsp; The notch had no room</p>
     <p data-build><span class="no yellow">3</span>&nbsp; One horse, chats as dots</p>
   </div>
-  <div class="photo-pin tilt-l" style="position:absolute;left:880px;top:150px;width:940px;background:#2a2a2c"><video src="video/pill-options-dec4.mp4" muted playsinline loop style="display:block;width:908px"></video><p class="mono" style="color:#b9b0a0">Five pill designs, Dec 4. I picked E.</p></div>
-  <aside class="notes">SAY: I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So on November 25th it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
+  <div class="photo-pin tilt-l" style="position:absolute;left:880px;top:150px;width:940px;background:#2a2a2c"><video src="video/pill-options-dec4.mp4" muted playsinline loop style="display:block;width:908px"></video></div>
+  <aside class="notes">SAY: I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
 
-MORE: Nov 24: Chrome extension. Nov 25: Mac app, Accessibility probe. Nov 30: island app shell. Dec 2 to 3: horse button, not the notch island; click to open, not hover. Dec 4: five pill designs, picked E, "the rim is the track".
+MORE: The order: a Chrome extension, then a Mac app in the notch, then a horse button you click, then five pill designs. I picked E, "the rim is the track".
 Other things I found using it: lanes for chats I never touched (Grok synced files), Claude app never connecting (asked too early), CPU 20 to 25% cut to about 9%, the permission card "too ugly … too long".</aside>
 </section>
 
@@ -228,11 +228,11 @@ Other things I found using it: lanes for chats I never touched (Grok synced file
   <p class="kick">What I learned · round 2, Akhil</p>
   <h2>Did it work<br>for someone else?</h2>
   <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:90px;margin-top:44px">
-    <div><h3>On their own Mac, without me · Dec 7</h3><div class="stack" style="margin-top:18px;gap:10px">
+    <div><h3>On his own Mac, without me</h3><div class="stack" style="margin-top:18px;gap:10px">
       <p class="hand" style="font-size:34px" data-build>"yeah download was hard"</p>
       <p class="hand" style="font-size:34px" data-build>"it's not finding anything in my browser"</p>
-      <p class="hand" style="font-size:34px" data-build>"i only want the small horse"</p></div></div>
-    <div class="checks" data-build><h3>Changed</h3><div style="margin-top:16px"><p>Installer, no Terminal</p><p>Claude app connects</p><p>No ghost lanes</p></div><div class="mono" style="margin-top:10px;color:var(--ink)">Next: his dad tries it.</div></div>
+</div></div>
+    <div class="checks" data-build><h3>Changed</h3><div style="margin-top:16px"><p>Installer, no Terminal</p><p>Claude app connects</p><p>No ghost lanes</p></div></div>
   </div>
   <aside class="notes">SAY: Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and he needed Terminal. His browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off. Next, Akhil's dad tries it.
 
@@ -251,7 +251,6 @@ MORE: Also from this test: Claude Code inside the Claude app didn't connect; the
   <div class="tilt-r" style="position:absolute;left:1210px;top:96px;width:560px">
     <div id="receipt-live" class="widget-wrap" style="box-shadow:0 18px 40px rgba(27,26,23,.3)"></div>
   </div>
-  <p class="mono" style="position:absolute;left:128px;top:700px;color:var(--ink)">Token counts: one of my real Claude Code chats. Tips: a test chat.</p>
   <aside class="notes">SAY: Two things I'm proudest of. When Claude Code asks permission, I answer from Derby, so I don't have to go back to Terminal. And when you end a chat, you get a receipt: where the tokens went, counted from Claude Code's own record, and tips like "hand off sooner". And nothing in Derby rewards you for sending more: no points, no streaks, no limits.
 
 MORE: These numbers are from one of my real Claude Code chats. Most of it was Claude re-reading the chat. Every number says where it came from: Counted, Estimate, You said, Not available.</aside>
@@ -295,10 +294,9 @@ If live fails: play the backup video.</aside>
   <p class="kick">Try it</p>
   <h1 style="font-size:240px;margin-top:30px">Thank you</h1>
   <p style="font:500 44px/1 var(--font-mono);margin-top:40px"><a href="https://derby-site-zeta.vercel.app/site/" target="_blank" rel="noopener" style="color:inherit;text-decoration-color:var(--awning);text-decoration-thickness:4px;text-underline-offset:10px">derby-site-zeta.vercel.app</a></p>
-  <p style="font-size:34px;margin-top:30px"><b>Thursday:</b> Derby for iPhone</p>
   <div class="post" style="left:1640px;top:470px;height:300px"></div>
   <img class="sprite" data-gallop="chatgpt" alt="" style="position:absolute;left:1180px;top:500px;width:460px">
-  <aside class="notes">SAY: On Thursday I'll show Derby for iPhone: your lanes in your pocket, and a buzz when it's your turn. You can download the Mac app at this link. Thank you!
+  <aside class="notes">SAY: You can download the Mac app at this link. Thank you!
 
 MORE: Thanks. Questions.</aside>
 </section>
@@ -311,14 +309,14 @@ MORE: Thanks. Questions.</aside>
 // live pieces, drawn with Derby's own components
 (function () {
   var D = window.Derby;
-  // the receipt: Counted tokens from one real Claude Code chat (Dec 6); the tips come from a test chat
+  // the receipt: Counted tokens from one real Claude Code chat (); the tips come from a test chat
   var spend = [
     { key: "reread", label: "Claude re-reading the chat", n: 167686925, amt: "167.7M" },
     { key: "new", label: "New text Claude read", hint: "your messages, files, command output", n: 2341128, amt: "2.3M" },
     { key: "reply", label: "Claude’s replies", n: 635196, amt: "635k" },
   ];
   document.getElementById("receipt-live").innerHTML = D.Receipt({
-    service: "claude", task: "Derby CPU fix", date: "Sun, Dec 6", counted: true, spend: spend,
+    service: "claude", task: "Derby CPU fix", counted: true, spend: spend,
     note: "Most of this chat was Claude re-reading it.",
     tips: [
       { kind: "handoff", title: "Hand off sooner", body: "By the end, each step re-read 214k tokens of earlier chat.", tag: "counted" },

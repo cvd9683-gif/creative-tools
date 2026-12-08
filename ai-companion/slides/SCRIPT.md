@@ -1,4 +1,4 @@
-# Derby · final presentation script (Tue Dec 8)
+# Derby · final presentation script
 
 About 3 to 4 minutes, then questions and feedback (8 minutes in all). Read it in your own voice.
 Lines in [brackets] are yours to fill in. Lines in (parentheses) are things to do, not say.
@@ -20,11 +20,11 @@ Each chat takes a while, so I start another one. Then I spend my time checking, 
 
 ## 4. First prototype
 
-In November I proposed a race. One lane per chat, the horse runs while the AI works, and at the finish it's your turn.
+I started with a race. One lane per chat, the horse runs while the AI works, and at the finish it's your turn.
 
 ## 5. Round 1: using it myself
 
-I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So on November 25th it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
+I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
 
 ## 6. Round 2: Akhil
 
@@ -52,7 +52,7 @@ If live fails: skip it, you're short on time.
 
 ## 10. Thank you
 
-On Thursday: Derby for iPhone. You can download the Mac app at this link. Thank you!
+You can download the Mac app at this link. Thank you!
 
 ---
 
