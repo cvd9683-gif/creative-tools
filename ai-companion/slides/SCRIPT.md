@@ -29,10 +29,10 @@ Or something finished ages ago and I didn't notice.
 
 ## 4. What I looked at
 
-Before I built anything, I looked at Live Activities and the Dynamic Island on the iPhone.
-I liked how they sit at the top of your screen
-and show you something's still going,
-without you having to open the app.
+This is my moodboard from Pinterest.
+Old racing posters, screen prints, a tarot card, patterns of little runners.
+I wanted it to feel flat and printed, and fun to look at,
+not like another dashboard.
 
 ## 5. First version
 
@@ -47,12 +47,16 @@ I used it every day while I built it, and a lot broke.
 
 First, I made it a browser extension.
 But that only sees browser tabs, and half my chats are in Terminal and apps.
-So I turned it into a Mac app.
+So it had to be a Mac app.
 
-Then I put it in the notch, like the Dynamic Island.
-But there was no room for more than one chat.
-So now it's one little horse up top, and each chat is a dot.
-When it's your turn, it glows yellow.
+My first idea for the Mac was the notch, like the Dynamic Island on the iPhone.
+It's always there, and it grows when something happens.
+But on the Mac it had no room. One chat fit, not four.
+
+So I tried a bunch of shapes, and landed on a little pill up top.
+One horse, and every chat is a dot running around the edge.
+When it's your turn, the dot glows yellow.
+You can see everything at a glance, and it stays out of your way.
 
 A couple smaller things:
 it showed chats I never even opened, so now it only shows ones you use.
