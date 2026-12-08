@@ -1,91 +1,114 @@
-# Derby · final presentation script
+# Derby · what to say
 
-About 3 to 4 minutes, then questions and feedback (8 minutes in all). Read it in your own voice.
-Lines in [brackets] are yours to fill in. Lines in (parentheses) are things to do, not say.
-The same lines are in the deck's speaker notes (press N).
+About 3 to 4 minutes. Short lines, so you can glance down and keep going.
+(Parentheses) are things to do, not say.
+
+---
 
 ## 1. Derby
 
-Hi, I'm Cathy. This is Derby, a small Mac app that answers one question: which AI chat is waiting on you?
+Hi, I'm Cathy.
+This is Derby.
+It's a little Mac app that tells you which AI chat is waiting on you.
 
 ## 2. Who rides?
 
-It's for anyone with a few AI chats going at once. That's me: I keep Claude Code, the Claude app, Grok and ChatGPT going, often all at the same time.
-
-And my friend Akhil Jagarlamudi, an AI startup founder. He builds with Claude a lot, across many terminals, uses ChatGPT, Gemini now and then, and has been trying Grok Bot. His schedule is busy, so his coding sessions get interrupted.
+So who's it for?
+Anyone who has a bunch of AI chats going at once.
+That's me. I usually have Claude Code, Claude, Grok and ChatGPT all open.
+And my friend Akhil. He runs an AI startup.
+He's in Claude all day, in a bunch of terminals,
+and he gets pulled away a lot, so he loses track.
 
 ## 3. Which one's done?
 
-Each chat takes a while, so I start another one. Then I spend my time checking, or an answer sits there done because I was looking somewhere else.
+Here's the problem.
+Each chat takes a while, so I start another one.
+And then I'm just clicking around, checking.
+Or something finished ages ago and I didn't notice.
 
 ## 4. First prototype
 
-I started with a race. One lane per chat, the horse runs while the AI works, and at the finish it's your turn.
+My first idea was a horse race.
+Every chat gets a lane.
+The horse runs while the AI is working,
+and when it crosses the finish line, it's your turn.
 
 ## 5. Round 1: using it myself
 
-I used Derby every day while I built it. That was my first round of testing, and a lot went wrong.
+I used it every day while I built it, and a lot broke.
 
-First, a browser extension only sees browser tabs. My chats are also in Terminal and in desktop apps. So I fixed that by making Derby a Mac app.
+First, I made it a browser extension.
+But that only sees browser tabs, and half my chats are in Terminal and apps.
+So I turned it into a Mac app.
 
-Then I put it in the notch, like the Dynamic Island. It had too little room for more than one chat. So I changed it to one small horse button at the top, and each chat is a dot running around it. Your turn glows yellow.
+Then I put it in the notch, like the Dynamic Island.
+But there was no room for more than one chat.
+So now it's one little horse up top, and each chat is a dot.
+When it's your turn, it glows yellow.
 
-Using it, I also found lanes for chats I never touched, because Grok syncs old files. Now Derby only shows chats you actually use. And one ChatGPT chat showed up twice, because its address changes after the first message. Now it stays one lane.
-
-| Went wrong | What I fixed |
-| --- | --- |
-| Extension only sees browser tabs | Made it a Mac app |
-| Notch had no room | One horse button, chats as dots |
-| Lanes for chats I never touched | Only chats you use show up |
-| One ChatGPT chat showed up twice | It keeps one lane when its address changes |
+A couple smaller things:
+it showed chats I never even opened, so now it only shows ones you use.
+And one ChatGPT chat showed up twice. That's fixed too.
 
 ## 6. Round 2: Akhil
 
-Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most.
+Then I gave it to Akhil, and I wasn't there to help.
+That taught me the most.
 
-Installing was the hardest part. macOS said the app was damaged, and he had to use Terminal to open it. So I made a real installer. Now you download it, click Open Anyway once, and that's it. No Terminal.
+Installing was the worst part.
+His Mac said the app was damaged, and he had to use Terminal.
+So I made a real installer. Now you just download it and click Open Anyway.
 
-Claude Code inside the Claude app didn't connect for him. Derby was asking for it too early, before the app was ready. Now it waits, and the Claude app connects.
+The Claude app didn't connect for him either.
+Derby was checking too early, before the app was ready.
+Now it waits.
 
-Some things aren't fixed yet. His browser chats never showed, because the add-on is still a developer install. That gets fixed when it's in the Chrome Web Store. And the dropdown was too big for him, so a smaller one is next.
+Some things I haven't fixed yet.
+His browser chats didn't show up, because the extension isn't in the Chrome store yet.
+And he thought the menu was too big. So a smaller one is next.
 
-The big lesson: Derby has to work the way other people use AI, not just the way I do.
-
-| Went wrong | What I fixed |
-| --- | --- |
-| macOS said "damaged", needed Terminal | An installer: download, Open Anyway once |
-| Claude app didn't connect | Derby waits until the app is ready |
-| Browser chats didn't show | Not yet: Chrome Web Store is next |
-| Dropdown too big | Not yet: a smaller one is next |
+Big lesson:
+it has to work the way other people use AI, not just the way I do.
 
 ## 7. What I'm proudest of
 
-Two things. When Claude Code asks permission, I answer from Derby, so I don't have to go back to Terminal. And when you end a chat, you get a receipt: where the tokens went, counted from Claude Code's own record, and tips like "hand off sooner". And nothing in Derby rewards you for sending more: no points, no streaks, no limits.
+Two things.
+When Claude Code asks for permission, I can just click Allow right in Derby.
+I don't have to go find the Terminal.
+
+And when you finish a chat, you get a receipt.
+It shows where your tokens went, counted from Claude Code's own records.
+
+And there's nothing that rewards you for using AI more.
+No points, no streaks.
 
 ## 8. Open questions
 
-Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: would someone who isn't in tech want this at all?
+I have three questions for you.
+One: without paying Apple $99, you still have to click Open Anyway. Is that okay for a student project?
+Two: the Claude app stops sharing what's on screen when you minimize it. How else could Derby know?
+Three: would someone who isn't in tech even want this?
 
 ## 9. And they're off!
 
-Quickly, the real thing.
+Okay, real quick, here it is.
 
-(Send a message in Claude Code. A horse runs.)
-
+(Send a message in Claude Code. A horse starts running.)
 (It asks to run a command. Click Allow in Derby.)
+(It finishes. The dot turns yellow and the bell rings.)
 
-(It finishes: the lane turns yellow and the bell rings.)
-
-If live fails: skip it, you're short on time.
+(If it doesn't work, play the video, or just skip ahead.)
 
 ## 10. Thank you
 
-You can download the Mac app at this link. Thank you!
+You can download it at this link.
+Thank you!
 
 ---
 
 ## Before class
 
-- Install the newest Derby from the site (the installer).
-- Open Derby, and Terminal with Claude Code (not in auto mode, so it asks permission). Sound on.
+- Install the newest Derby from the site.
+- Open Derby and Terminal with Claude Code (not auto mode, so it asks permission). Sound on.
 - Demo prompt: "Check which files changed in this project".
