@@ -149,10 +149,10 @@ aside.notes { display: none; }
   <p class="mono" style="margin-top:22px;color:var(--ink)">Cathy Doss</p>
   <div class="bubble yellow" style="left:1300px;top:470px">your turn!</div>
   <img class="sprite" data-gallop="claude" alt="" style="position:absolute;left:1180px;top:540px;width:560px">
-  <aside class="notes">SAY: Hi, I'm Cathy. This is Derby, a small Mac app that answers one question: which AI chat is waiting on you?
-
-MORE: Derby is a small Mac app for when you have several AI chats going at once. It shows which one is still working and which one is waiting on you.
-This is a case study and a demo in one: who it's for, why, what it does, how I built it, then the real thing.</aside>
+  <aside class="notes">SAY:
+Hi, I'm Cathy.
+This is Derby.
+It's a little Mac app that tells you which AI chat is waiting on you.</aside>
 </section>
 
 <!-- 2 -->
@@ -163,9 +163,13 @@ This is a case study and a demo in one: who it's for, why, what it does, how I b
     <div class="who-card" data-build><div class="ph"><img src="people/cathy.jpg" alt="Cathy"><span class="no">1</span></div><h3>Cathy (me)</h3><p class="muted">Designer at NYU ITP. Claude Code, Claude, Grok and ChatGPT, all at once.</p></div>
     <div class="who-card" data-build><div class="ph"><img src="people/akhil.jpg" alt="Akhil"><span class="no blue">2</span></div><h3>Akhil Jagarlamudi</h3><p class="muted">AI startup founder. Builds with Claude in many terminals, on a busy schedule.</p></div>
   </div>
-  <aside class="notes">SAY: It's for anyone with a few AI chats going at once. That's me: I keep Claude Code, the Claude app, Grok and ChatGPT going, often all at the same time. And my friend Akhil Jagarlamudi, an AI startup founder. He builds with Claude a lot, across many terminals, uses ChatGPT, Gemini now and then, and has been trying Grok Bot. His schedule is busy, so his coding sessions get interrupted.
-
-MORE: Akhil also tested Derby on his own Mac.</aside>
+  <aside class="notes">SAY:
+So who's it for?
+Anyone who has a bunch of AI chats going at once.
+That's me. I usually have Claude Code, Claude, Grok and ChatGPT all open.
+And my friend Akhil. He runs an AI startup.
+He's in Claude all day, in a bunch of terminals,
+and he gets pulled away a lot, so he loses track.</aside>
 </section>
 
 <!-- 3 -->
@@ -183,11 +187,11 @@ MORE: Akhil also tested Derby on his own Mac.</aside>
       <p class="big-word" data-build>Not knowing.</p>
     </div>
   </div>
-  <aside class="notes">SAY: Each chat takes a while to answer, so I start another one. Then I spend my time checking. Or an answer sits there, done, because I was looking somewhere else. And at the end, I have no idea what a long chat actually used.
-
-MORE: my AI work is spread out. Claude Code in Terminal, Claude and Grok in their apps, ChatGPT in the browser. Each takes a while, so I start another, then keep switching windows to check which one is done.
-Checking: switching windows just to see. Waiting: an answer sits done because I was looking elsewhere. Not knowing: how much a long chat used, or how to use less next time.
-No statistics here: I didn't run a survey.</aside>
+  <aside class="notes">SAY:
+Here's the problem.
+Each chat takes a while, so I start another one.
+And then I'm just clicking around, checking.
+Or something finished ages ago and I didn't notice.</aside>
 </section>
 
 <!-- 4 -->
@@ -200,11 +204,11 @@ No statistics here: I didn't run a survey.</aside>
     <p data-build><span class="no yellow">3</span>&nbsp; At the finish, it's your turn</p>
   </div>
   <div class="photo-pin tilt-r" style="position:absolute;left:1300px;top:96px;width:452px"><video src="video/prototype-nov.mp4" muted playsinline loop style="display:block;width:420px"></video></div>
-  <aside class="notes">SAY: I started with a race. One lane per chat. The horse runs while the AI works, and when it reaches the finish, it's your turn. This is my first clickable prototype, with made-up chats. You end a chat and a receipt prints.
-
-MORE: This is what I proposed: the race you glance at, and a report you open when you want.
-The proposal also had: a bar adding up messages against a limit you set, a "was it useful" rating, skills found on GitHub, and a six-point handoff.
-It already had the honesty rule: the horse means "still going", never a fake percentage or a made-up "tokens left".</aside>
+  <aside class="notes">SAY:
+My first idea was a horse race.
+Every chat gets a lane.
+The horse runs while the AI is working,
+and when it crosses the finish line, it's your turn.</aside>
 </section>
 
 <!-- 5 -->
@@ -217,10 +221,21 @@ It already had the honesty rule: the horse means "still going", never a fake per
     <p data-build><span class="no yellow">3</span>&nbsp; One horse, chats as dots</p>
   </div>
   <div class="photo-pin tilt-l" style="position:absolute;left:880px;top:150px;width:940px;background:#2a2a2c"><video src="video/pill-options-dec4.mp4" muted playsinline loop style="display:block;width:908px"></video></div>
-  <aside class="notes">SAY: I used Derby every day while I built it. That was my first round of testing, and a lot went wrong.
-First, a browser extension only sees browser tabs. My chats are also in Terminal and in desktop apps. So I fixed that by making Derby a Mac app.
-Then I put it in the notch, like the Dynamic Island. It had too little room for more than one chat. So I changed it to one small horse button at the top, and each chat is a dot running around it. Your turn glows yellow.
-Using it, I also found lanes for chats I never touched, because Grok syncs old files. Now Derby only shows chats you actually use. And one ChatGPT chat showed up twice, because its address changes after the first message. Now it stays one lane.</aside>
+  <aside class="notes">SAY:
+I used it every day while I built it, and a lot broke.
+
+First, I made it a browser extension.
+But that only sees browser tabs, and half my chats are in Terminal and apps.
+So I turned it into a Mac app.
+
+Then I put it in the notch, like the Dynamic Island.
+But there was no room for more than one chat.
+So now it's one little horse up top, and each chat is a dot.
+When it's your turn, it glows yellow.
+
+A couple smaller things:
+it showed chats I never even opened, so now it only shows ones you use.
+And one ChatGPT chat showed up twice. That's fixed too.</aside>
 </section>
 
 <!-- 7 -->
@@ -234,11 +249,24 @@ Using it, I also found lanes for chats I never touched, because Grok syncs old f
 </div></div>
     <div class="checks" data-build><h3>Changed</h3><div style="margin-top:16px"><p>Installer, no Terminal</p><p>Claude app connects</p><p>No ghost lanes</p></div></div>
   </div>
-  <aside class="notes">SAY: Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most.
-Installing was the hardest part. macOS said the app was damaged, and he had to use Terminal to open it. So I made a real installer. Now you download it, click Open Anyway once, and that's it. No Terminal.
-Claude Code inside the Claude app didn't connect for him. Derby was asking for it too early, before the app was ready. Now it waits, and the Claude app connects.
-Some things aren't fixed yet. His browser chats never showed, because the add-on is still a developer install. That gets fixed when it's in the Chrome Web Store. And the dropdown was too big for him, so a smaller one is next.
-The big lesson: Derby has to work the way other people use AI, not just the way I do.</aside>
+  <aside class="notes">SAY:
+Then I gave it to Akhil, and I wasn't there to help.
+That taught me the most.
+
+Installing was the worst part.
+His Mac said the app was damaged, and he had to use Terminal.
+So I made a real installer. Now you just download it and click Open Anyway.
+
+The Claude app didn't connect for him either.
+Derby was checking too early, before the app was ready.
+Now it waits.
+
+Some things I haven't fixed yet.
+His browser chats didn't show up, because the extension isn't in the Chrome store yet.
+And he thought the menu was too big. So a smaller one is next.
+
+Big lesson:
+it has to work the way other people use AI, not just the way I do.</aside>
 </section>
 
 <!-- 6 -->
@@ -253,9 +281,16 @@ The big lesson: Derby has to work the way other people use AI, not just the way 
   <div class="tilt-r" style="position:absolute;left:1210px;top:96px;width:560px">
     <div id="receipt-live" class="widget-wrap" style="box-shadow:0 18px 40px rgba(27,26,23,.3)"></div>
   </div>
-  <aside class="notes">SAY: Two things I'm proudest of. When Claude Code asks permission, I answer from Derby, so I don't have to go back to Terminal. And when you end a chat, you get a receipt: where the tokens went, counted from Claude Code's own record, and tips like "hand off sooner". And nothing in Derby rewards you for sending more: no points, no streaks, no limits.
+  <aside class="notes">SAY:
+Two things.
+When Claude Code asks for permission, I can just click Allow right in Derby.
+I don't have to go find the Terminal.
 
-MORE: These numbers are from one of my real Claude Code chats. Most of it was Claude re-reading the chat. Every number says where it came from: Counted, Estimate, You said, Not available.</aside>
+And when you finish a chat, you get a receipt.
+It shows where your tokens went, counted from Claude Code's own records.
+
+And there's nothing that rewards you for using AI more.
+No points, no streaks.</aside>
 </section>
 
 <section id="open">
@@ -268,9 +303,11 @@ MORE: These numbers are from one of my real Claude Code chats. Most of it was Cl
   </div>
   <img class="sprite" src="design/riders/grok-working.png" alt="" style="position:absolute;left:1420px;top:330px;width:400px">
   <div class="bubble" style="left:1560px;top:280px">?</div>
-  <aside class="notes">SAY: Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: would someone who isn't in tech want this at all?
-
-MORE: Also open: cloud Claude Code sessions in other folders, the Chrome Web Store review, a smaller dropdown.</aside>
+  <aside class="notes">SAY:
+I have three questions for you.
+One: without paying Apple $99, you still have to click Open Anyway. Is that okay for a student project?
+Two: the Claude app stops sharing what's on screen when you minimize it. How else could Derby know?
+Three: would someone who isn't in tech even want this?</aside>
 </section>
 
 <!-- 8 -->
@@ -283,12 +320,14 @@ MORE: Also open: cloud Claude Code sessions in other folders, the Chrome Web Sto
     <p><span class="no yellow">3</span>&nbsp; Yellow lane. <b>Ding.</b></p>
     <p><span class="no ink">4</span>&nbsp; End it. The receipt prints.</p>
   </div>
-  <aside class="notes">SAY: Now the real thing.
-(Send a message in Claude Code. A horse runs.)
+  <aside class="notes">SAY:
+Okay, real quick, here it is.
+
+(Send a message in Claude Code. A horse starts running.)
 (It asks to run a command. Click Allow in Derby.)
-(It finishes: the lane turns yellow and the bell rings.)
-(End the chat. The receipt prints.)
-If live fails: play the backup video.</aside>
+(It finishes. The dot turns yellow and the bell rings.)
+
+(If it doesn't work, play the video, or just skip ahead.)</aside>
 </section>
 
 <!-- 9 -->
@@ -298,9 +337,9 @@ If live fails: play the backup video.</aside>
   <p style="font:500 44px/1 var(--font-mono);margin-top:40px"><a href="https://derby-site-zeta.vercel.app/site/" target="_blank" rel="noopener" style="color:inherit;text-decoration-color:var(--awning);text-decoration-thickness:4px;text-underline-offset:10px">derby-site-zeta.vercel.app</a></p>
   <div class="post" style="left:1640px;top:470px;height:300px"></div>
   <img class="sprite" data-gallop="chatgpt" alt="" style="position:absolute;left:1180px;top:500px;width:460px">
-  <aside class="notes">SAY: You can download the Mac app at this link. Thank you!
-
-MORE: Thanks. Questions.</aside>
+  <aside class="notes">SAY:
+You can download it at this link.
+Thank you!</aside>
 </section>
 
 </div>
