@@ -28,7 +28,7 @@ I used Derby every day while I built it, and that was my first round of testing.
 
 ## 6. Round 2: Akhil
 
-Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and he needed Terminal. His browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off. Next, Akhil's dad tries it.
+Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and he needed Terminal. His browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off.
 
 ## 7. What I'm proudest of
 
@@ -36,7 +36,7 @@ Two things. When Claude Code asks permission, I answer from Derby, so I don't ha
 
 ## 8. Open questions
 
-Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: Akhil's dad is trying it next. Would someone who isn't in tech want this at all?
+Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: would someone who isn't in tech want this at all?
 
 ## 9. And they're off!
 
