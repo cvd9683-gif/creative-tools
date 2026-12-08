@@ -27,14 +27,21 @@ Each chat takes a while, so I start another one.
 And then I'm just clicking around, checking.
 Or something finished ages ago and I didn't notice.
 
-## 4. First prototype
+## 4. What I looked at
+
+Before I built anything, I looked at Live Activities and the Dynamic Island on the iPhone.
+I liked how they sit at the top of your screen
+and show you something's still going,
+without you having to open the app.
+
+## 5. First version
 
 My first idea was a horse race.
 Every chat gets a lane.
 The horse runs while the AI is working,
 and when it crosses the finish line, it's your turn.
 
-## 5. Round 1: using it myself
+## 6. Round 1: using it myself
 
 I used it every day while I built it, and a lot broke.
 
@@ -51,7 +58,7 @@ A couple smaller things:
 it showed chats I never even opened, so now it only shows ones you use.
 And one ChatGPT chat showed up twice. That's fixed too.
 
-## 6. Round 2: Akhil
+## 7. Round 2: Akhil
 
 Then I gave it to Akhil, and I wasn't there to help.
 That taught me the most.
@@ -71,26 +78,32 @@ And he thought the menu was too big. So a smaller one is next.
 Big lesson:
 it has to work the way other people use AI, not just the way I do.
 
-## 7. What I'm proudest of
+## 8. What I changed
 
-Two things.
-When Claude Code asks for permission, I can just click Allow right in Derby.
-I don't have to go find the Terminal.
+So here's what changed after all that testing.
 
-And when you finish a chat, you get a receipt.
-It shows where your tokens went, counted from Claude Code's own records.
+First, the look.
+I made it feel like an old racing poster.
+Every AI gets its own jockey. Claude is red with a star, ChatGPT is blue with stripes.
 
-And there's nothing that rewards you for using AI more.
-No points, no streaks.
+Second, it follows every chat now.
+Claude Code in Terminal, the Claude and Grok apps,
+and ChatGPT, Claude and Grok in the browser. All in one place.
+And when Claude Code asks for permission, I can click Allow right from Derby.
 
-## 8. Open questions
+Third, the receipt. That's the part I'm proudest of.
+When you end a chat, it shows where your tokens went,
+counted from Claude Code's own records.
+And there's nothing that rewards you for using AI more. No points, no streaks.
+
+## 9. Open questions
 
 I have three questions for you.
 One: without paying Apple $99, you still have to click Open Anyway. Is that okay for a student project?
 Two: the Claude app stops sharing what's on screen when you minimize it. How else could Derby know?
 Three: would someone who isn't in tech even want this?
 
-## 9. And they're off!
+## 10. And they're off!
 
 Okay, real quick, here it is.
 
@@ -100,7 +113,7 @@ Okay, real quick, here it is.
 
 (If it doesn't work, play the video, or just skip ahead.)
 
-## 10. Thank you
+## 11. Thank you
 
 You can download it at this link.
 Thank you!
