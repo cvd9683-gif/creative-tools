@@ -115,6 +115,14 @@ Okay, real quick, here it is.
 (It asks to run a command. Click Allow in Derby.)
 (It finishes. The dot turns yellow and the bell rings.)
 
+Now I'm done with this chat, so I close it.
+
+(Type /exit in Terminal and press Return.)
+(Click the horse, then End session.)
+
+And here's the receipt. It prints right out of the bottom.
+This is where the tokens went, counted from Claude Code's own records.
+
 (If it doesn't work, play the video, or just skip ahead.)
 
 ## 11. Thank you
