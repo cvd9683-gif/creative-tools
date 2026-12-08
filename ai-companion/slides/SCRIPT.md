@@ -24,11 +24,39 @@ I started with a race. One lane per chat, the horse runs while the AI works, and
 
 ## 5. Round 1: using it myself
 
-I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
+I used Derby every day while I built it. That was my first round of testing, and a lot went wrong.
+
+First, a browser extension only sees browser tabs. My chats are also in Terminal and in desktop apps. So I fixed that by making Derby a Mac app.
+
+Then I put it in the notch, like the Dynamic Island. It had too little room for more than one chat. So I changed it to one small horse button at the top, and each chat is a dot running around it. Your turn glows yellow.
+
+Using it, I also found lanes for chats I never touched, because Grok syncs old files. Now Derby only shows chats you actually use. And one ChatGPT chat showed up twice, because its address changes after the first message. Now it stays one lane.
+
+| Went wrong | What I fixed |
+| --- | --- |
+| Extension only sees browser tabs | Made it a Mac app |
+| Notch had no room | One horse button, chats as dots |
+| Lanes for chats I never touched | Only chats you use show up |
+| One ChatGPT chat showed up twice | It keeps one lane when its address changes |
 
 ## 6. Round 2: Akhil
 
-Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and he needed Terminal. His browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off.
+Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most.
+
+Installing was the hardest part. macOS said the app was damaged, and he had to use Terminal to open it. So I made a real installer. Now you download it, click Open Anyway once, and that's it. No Terminal.
+
+Claude Code inside the Claude app didn't connect for him. Derby was asking for it too early, before the app was ready. Now it waits, and the Claude app connects.
+
+Some things aren't fixed yet. His browser chats never showed, because the add-on is still a developer install. That gets fixed when it's in the Chrome Web Store. And the dropdown was too big for him, so a smaller one is next.
+
+The big lesson: Derby has to work the way other people use AI, not just the way I do.
+
+| Went wrong | What I fixed |
+| --- | --- |
+| macOS said "damaged", needed Terminal | An installer: download, Open Anyway once |
+| Claude app didn't connect | Derby waits until the app is ready |
+| Browser chats didn't show | Not yet: Chrome Web Store is next |
+| Dropdown too big | Not yet: a smaller one is next |
 
 ## 7. What I'm proudest of
 
