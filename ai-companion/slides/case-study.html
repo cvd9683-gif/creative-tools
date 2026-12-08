@@ -3,363 +3,302 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Derby Case Study</title>
-<meta name="description" content="Derby, a Mac app that shows which AI chat is waiting on you. Final project documentation for Web Tools for Creative Work.">
+<title>Derby Process Blog</title>
+<meta name="description" content="How I made Derby, a Mac app that shows which AI chat is waiting on you. Final project for Web Tools for Creative Work.">
 <link rel="stylesheet" href="../design/tokens.css">
 <style>
-/* Derby case study (final documentation). The whole page is a day at the races:
-  the sky and the rail up top, each section a furlong marker, the turf between them.
-  Every number says where it's from (Counted, You said). Nothing here is made up. */
+/* Derby, the making-of. A blog told in order, laid out like a race: the sky and the rail up top,
+   each post a furlong post along the rail, the finish line at the end. No dates, no picture captions. */
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html{scroll-behavior:smooth}
-body{background:var(--paper);color:var(--ink);font:400 18px/1.6 var(--font-sans);overflow-x:clip}
+body{background:var(--paper);color:var(--ink);font:400 19px/1.7 var(--font-sans);overflow-x:clip}
 img,video{display:block;max-width:100%}
-a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 max(16px,4vw)}
+a{color:inherit;text-decoration-color:var(--awning);text-decoration-thickness:2px;text-underline-offset:3px}
 b{font-weight:700}
 
-/* ---------- racecourse hero ---------- */
-.course{position:relative;height:min(760px,92vh);min-height:560px;overflow:hidden;background:linear-gradient(#9fd0ee 0%,#cfe8f3 55%,#e9f3ea 70%)}
-.canopy{position:absolute;left:0;right:0;top:0;height:48px;z-index:5;
- background:radial-gradient(circle at 20px 0,var(--awning) 19px,transparent 20px) 0 28px/40px 20px repeat-x,
-       repeating-linear-gradient(90deg,var(--awning) 0 40px,var(--awning-white) 40px 80px) 0 0/100% 30px no-repeat}
+/* racecourse header */
+.course{position:relative;height:min(700px,90vh);min-height:540px;overflow:hidden;background:linear-gradient(#9fd0ee 0%,#cfe8f3 55%,#e9f3ea 70%)}
+.canopy{position:absolute;left:0;right:0;top:0;height:48px;z-index:5;background:radial-gradient(circle at 20px 0,var(--awning) 19px,transparent 20px) 0 28px/40px 20px repeat-x,repeating-linear-gradient(90deg,var(--awning) 0 40px,var(--awning-white) 40px 80px) 0 0/100% 30px no-repeat}
 .cloud{position:absolute;width:120px;height:38px;background:#fffdf8;border-radius:30px;opacity:.92;animation:drift linear infinite}
 .cloud::before,.cloud::after{content:"";position:absolute;background:#fffdf8;border-radius:50%}
 .cloud::before{width:56px;height:56px;left:18px;top:-28px}.cloud::after{width:44px;height:44px;left:58px;top:-18px}
 @keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(110vw)}}
-.hills{position:absolute;left:0;right:0;background-repeat:repeat-x;animation:pan linear infinite}
-.hills.far{bottom:200px;height:130px;animation-duration:160s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='130'%3E%3Cpath d='M0 70 C160 10 320 10 480 60 S800 110 960 70 V130 H0Z' fill='%23b6d39c'/%3E%3C/svg%3E")}
-.hills.near{bottom:200px;height:80px;animation-duration:90s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='80'%3E%3Cpath d='M0 40 C120 5 240 5 360 35 S600 70 720 40 V80 H0Z' fill='%238fbf6c'/%3E%3C/svg%3E")}
+.hills{position:absolute;left:0;right:0;bottom:200px;background-repeat:repeat-x;animation:pan linear infinite}
+.hills.far{height:130px;animation-duration:160s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='130'%3E%3Cpath d='M0 70 C160 10 320 10 480 60 S800 110 960 70 V130 H0Z' fill='%23b6d39c'/%3E%3C/svg%3E")}
+.hills.near{height:80px;animation-duration:90s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='80'%3E%3Cpath d='M0 40 C120 5 240 5 360 35 S600 70 720 40 V80 H0Z' fill='%238fbf6c'/%3E%3C/svg%3E")}
 @keyframes pan{to{background-position-x:-960px}}
-.rail{position:absolute;left:0;right:0;bottom:196px;height:36px;z-index:1;animation:pan 14s linear infinite;
- background:linear-gradient(#fffdf8,#fffdf8) 0 4px/120px 6px repeat-x,linear-gradient(90deg,#fffdf8 0 6px,transparent 6px) 0 0/120px 36px repeat-x}
-.turf{position:absolute;left:0;right:0;bottom:0;height:200px;border-top:5px solid var(--turf-lip);
- background:repeating-linear-gradient(90deg,var(--turf) 0 140px,var(--turf-stripe) 140px 280px);animation:mow 7s linear infinite}
+.rail{position:absolute;left:0;right:0;bottom:196px;height:36px;z-index:1;animation:pan 14s linear infinite;background:linear-gradient(#fffdf8,#fffdf8) 0 4px/120px 6px repeat-x,linear-gradient(90deg,#fffdf8 0 6px,transparent 6px) 0 0/120px 36px repeat-x}
+.turf{position:absolute;left:0;right:0;bottom:0;height:200px;border-top:5px solid var(--turf-lip);background:repeating-linear-gradient(90deg,var(--turf) 0 140px,var(--turf-stripe) 140px 280px);animation:mow 7s linear infinite}
 @keyframes mow{to{background-position-x:-280px}}
 .racer{position:absolute;left:0;z-index:2;animation:run linear infinite}
 @keyframes run{from{transform:translateX(-300px)}to{transform:translateX(110vw)}}
-.hero-text{position:relative;z-index:3;padding-top:96px}
+.hero{position:relative;z-index:3;max-width:820px;margin:0 auto;padding:96px 16px 0}
 .kick{font:600 14px/1.2 var(--font-mono);letter-spacing:.18em;text-transform:uppercase;color:var(--red-ink)}
-h1{font:800 clamp(72px,13vw,168px)/.82 var(--font-display);text-transform:uppercase;margin:14px 0 18px}
-.hero-text .lede{font-size:clamp(19px,2.4vw,26px);max-width:30em;line-height:1.4}
-.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;font:500 14px var(--font-mono)}
-.meta a{text-decoration:none;border-bottom:2px solid var(--awning)}
+h1{font:800 clamp(64px,12vw,150px)/.82 var(--font-display);text-transform:uppercase;margin:14px 0 16px}
+.hero p.lede{font-size:clamp(19px,2.4vw,24px);line-height:1.45;max-width:30em}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font:500 14px var(--font-mono)}
 
-/* ---------- furlong sections ---------- */
-section{padding:88px 0}
-section.turfband{background:repeating-linear-gradient(90deg,var(--turf) 0 120px,var(--turf-stripe) 120px 240px);color:#fffdf8}
-section.turfband .card{color:var(--ink)}
-section.sky{background:var(--sky)}
-.marker{display:flex;align-items:center;gap:14px;margin-bottom:10px}
-.post{flex:none;width:44px;height:44px;border-radius:50%;background:var(--bulb);color:var(--on-bulb);border:3px solid var(--ink);display:grid;place-items:center;font:800 22px/1 var(--font-display)}
-.turfband .post{border-color:#fffdf8}
-h2{font:800 clamp(44px,7vw,80px)/.88 var(--font-display);text-transform:uppercase;margin:6px 0 18px}
-h3{font:700 21px/1.3 var(--font-sans);margin-bottom:6px}
-.sub{font-size:20px;max-width:36em;margin-bottom:36px;opacity:.85}
-p+p{margin-top:12px}
-.grid{display:grid;gap:20px}
-.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (max-width:820px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--paper-raised);border:2px solid var(--ink);border-radius:18px;padding:24px;box-shadow:0 5px 0 var(--ink)}
-.card p{font-size:16.5px;color:var(--ink-muted)}
-.photo{width:100%;object-fit:cover;object-position:50% 30%;overflow:hidden;aspect-ratio:1;border-radius:14px;background:var(--paper-sunk);border:2px dashed var(--line);display:grid;place-items:center;font:500 13px var(--font-mono);color:var(--ink-muted);margin-bottom:14px}
+/* the blog: one column, a rail down the left with a post for each entry */
+.blog{max-width:820px;margin:0 auto;padding:72px 16px 40px;position:relative}
+.post{position:relative;padding:0 0 76px 56px}
+.post::before{content:"";position:absolute;left:14px;top:30px;bottom:-30px;width:6px;border-radius:3px;background:repeating-linear-gradient(var(--awning) 0 16px,#fffdf8 16px 32px);border:1.5px solid var(--rule)}
+.post:last-of-type::before{display:none}
+.num{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--bulb);color:var(--on-bulb);border:3px solid var(--ink);display:grid;place-items:center;font:800 18px/1 var(--font-display);z-index:1}
+.post h2{font:800 clamp(36px,5.6vw,58px)/.92 var(--font-display);text-transform:uppercase;margin:6px 0 18px}
+.post p{margin-bottom:14px}
+.quote{font:500 clamp(22px,3vw,28px)/1.3 var(--font-hand);color:var(--red-ink);margin:18px 0}
+.pic{margin:26px 0;border-radius:14px;overflow:hidden;border:2px solid var(--ink);box-shadow:0 6px 0 var(--ink);background:#fffdf8}
+.pic.dark{background:#232220}
+.pic video{width:100%;height:320px;object-fit:cover;object-position:top}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0}
+@media (max-width:700px){.two,.three{grid-template-columns:minmax(0,1fr)}.post{padding-left:46px}}
+.card{background:var(--paper-raised);border:2px solid var(--ink);border-radius:16px;padding:18px;box-shadow:0 4px 0 var(--ink)}
+.card h3{font:700 19px/1.3 var(--font-sans);margin-bottom:4px}
+.card p{font-size:16px;color:var(--ink-muted);margin:0}
+.face{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;margin-bottom:12px;background:var(--paper-sunk);border:2px dashed var(--line);display:grid;place-items:center;font:500 13px var(--font-mono);color:var(--ink-muted)}
+img.face{border:0}
 .todo{color:var(--red-ink)!important;font-style:italic}
-.silk{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:0}
-.tag{display:inline-block;font:600 11px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:999px;padding:4px 8px;vertical-align:2px}
-.tag.counted{background:var(--prov-counted,#1b1a17);color:#fffdf8;border-color:transparent}
-.tag.said{background:var(--bulb-tint)}
-.tag.tedious{color:var(--red-ink)}
-.tag.fine{color:var(--turf-rail)}
-.pin{background:#fffdf8;padding:12px 12px 10px;border-radius:6px;box-shadow:0 12px 30px rgba(27,26,23,.25)}
-.pin p{font:500 13px/1.4 var(--font-mono);color:var(--ink-muted);margin-top:8px}
-.tilt-l{transform:rotate(-1.5deg)}.tilt-r{transform:rotate(1.5deg)}
-.quote{font:500 clamp(22px,3vw,30px)/1.25 var(--font-hand);color:var(--red-ink)}
-.turfband .quote{color:#fffdf8}
-.turfband .kick{color:#fffdf8}
-.pin video{width:100%;height:290px;object-fit:cover;object-position:top}
-
-/* workflow map: a lap of the track */
-.lap{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;counter-reset:f}
-@media (max-width:820px){.lap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.lap li{counter-increment:f;background:var(--paper-raised);border:2px solid var(--ink);border-radius:14px;padding:16px;position:relative}
-.lap li::before{content:counter(f);position:absolute;top:-14px;left:14px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fffdf8;display:grid;place-items:center;font:800 15px/1 var(--font-display)}
-.lap li p{font-size:15.5px;color:var(--ink-muted);margin-top:6px}
-
-/* the build: a timeline down the rail */
-.timeline{list-style:none;position:relative;padding-left:34px}
-.timeline::before{content:"";position:absolute;left:10px;top:6px;bottom:6px;width:4px;background:repeating-linear-gradient(var(--awning) 0 14px,#fffdf8 14px 28px);border-radius:2px}
-.timeline li{position:relative;padding:0 0 26px}
-.timeline li::before{content:"";position:absolute;left:-31px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--bulb);border:3px solid var(--ink)}
-.timeline .when{font:600 13px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--red-ink)}
-.timeline p{color:var(--ink-muted);font-size:16.5px}
-.pivot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:28px 0 8px;font:800 clamp(22px,3vw,30px)/1 var(--font-display);text-transform:uppercase}
-.pivot span{color:var(--ink);background:var(--paper-raised);border:2px solid var(--ink);border-radius:999px;padding:10px 18px}
+ul.list{margin:8px 0 16px 0;padding-left:22px}
+ul.list li{margin-bottom:8px}
+.pivot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:20px 0;font:800 20px/1 var(--font-display);text-transform:uppercase}
+.pivot span{background:var(--paper-raised);border:2px solid var(--ink);border-radius:999px;padding:9px 14px}
 .pivot span.win{background:var(--bulb)}
 .pivot i{font-style:normal;color:var(--red-ink)}
-
-/* how it works diagram */
-.flow{display:grid;grid-template-columns:minmax(0,1.2fr) 40px minmax(0,1fr) 40px minmax(0,1fr);align-items:center;gap:10px}
-@media (max-width:820px){.flow{grid-template-columns:minmax(0,1fr)}.flow .arrow{transform:rotate(90deg);justify-self:center}}
-.gates{display:grid;gap:8px}
-.gate{display:flex;justify-content:space-between;gap:10px;background:var(--paper-raised);border:2px solid var(--ink);border-radius:10px;padding:9px 12px;font-size:15px}
-.gate code{font:500 12.5px var(--font-mono);color:var(--ink-muted);text-align:right}
-.box{background:var(--ink);color:#fffdf8;border-radius:16px;padding:18px;text-align:center}
-.box small{display:block;font:500 12.5px/1.4 var(--font-mono);opacity:.75;margin-top:6px}
-.arrow{font:800 30px/1 var(--font-display);text-align:center;color:var(--red-ink)}
-
-table{width:100%;border-collapse:collapse;background:var(--paper-raised);border:2px solid var(--ink);border-radius:14px;overflow:hidden;font-size:15.5px}
-th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--rule)}
-th{font:600 12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;background:var(--paper-sunk)}
-tr:last-child td{border-bottom:0}
-.tablewrap{overflow-x:auto;border-radius:14px}
-.tablewrap table{min-width:640px}
-
-/* the jockey's log: chat bubbles */
-.chat{display:grid;gap:14px;max-width:820px}
-.msg{max-width:88%;border-radius:18px;padding:14px 18px;font-size:16.5px;border:2px solid var(--ink)}
+.gates{display:grid;gap:8px;margin:20px 0}
+.gate{display:flex;justify-content:space-between;gap:10px;background:var(--paper-raised);border:2px solid var(--ink);border-radius:10px;padding:9px 12px;font-size:16px}
+.gate code{font:500 13px var(--font-mono);color:var(--ink-muted);text-align:right}
+.silk{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.tag{display:inline-block;font:600 11px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 8px;vertical-align:3px;background:var(--prov-counted,#1b1a17);color:#fffdf8}
+.big{font:800 clamp(56px,9vw,96px)/.85 var(--font-display)}
+.chat{display:grid;gap:12px;margin:18px 0}
+.msg{max-width:90%;border-radius:18px;padding:12px 16px;font-size:16.5px;border:2px solid var(--ink)}
 .msg.me{justify-self:end;background:var(--bulb-tint);border-bottom-right-radius:4px;font-family:var(--font-hand);font-size:19px}
 .msg.ai{justify-self:start;background:var(--paper-raised);border-bottom-left-radius:4px}
-.msg .who{display:block;font:600 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:4px;font-style:normal}
-.pair{padding:22px 0;border-top:2px dashed var(--rule)}
+.who{display:block;font:600 11px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:2px;font-style:normal}
+.pair{display:grid;gap:10px;padding:16px 0;border-top:2px dashed var(--rule)}
 .pair:first-child{border-top:0}
-.rules{list-style:none;display:grid;gap:10px}
-.rules li{background:var(--paper-raised);border-left:6px solid var(--awning);border-radius:8px;padding:10px 14px;font-size:16px}
-.big{font:800 clamp(64px,10vw,120px)/.85 var(--font-display)}
-
+.rules{list-style:none;display:grid;gap:8px;margin:16px 0}
+.rules li{background:var(--paper-raised);border-left:6px solid var(--awning);border-radius:8px;padding:9px 14px;font-size:16px}
 .finish{background:repeating-conic-gradient(var(--ink) 0 25%,#fffdf8 0 50%) 0 0/28px 28px;height:28px}
-footer{padding:40px 0 60px;font:500 14px var(--font-mono);color:var(--ink-muted)}
+footer{padding:36px 16px 60px;text-align:center;font:500 14px var(--font-mono);color:var(--ink-muted)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 
-<header class="course" aria-label="Derby">
- <div class="canopy"></div>
- <div class="cloud" style="top:120px;animation-duration:110s;animation-delay:-20s"></div>
- <div class="cloud" style="top:230px;animation-duration:140s;animation-delay:-80s;scale:.7"></div>
- <div class="hills far"></div><div class="hills near"></div><div class="rail"></div><div class="turf"></div>
- <div class="racer" style="bottom:100px;width:150px;animation-duration:16s;animation-delay:-4s"><img data-gallop="chatgpt" alt=""></div>
- <div class="racer" style="bottom:110px;width:150px;animation-duration:20s;animation-delay:-12s"><img data-gallop="grok" alt=""></div>
- <div class="racer" style="bottom:20px;width:220px;animation-duration:12s;animation-delay:-7s"><img data-gallop="claude" alt=""></div>
- <div class="wrap hero-text">
-  <p class="kick">Case study · Web Tools for Creative Work</p>
-  <h1>Derby</h1>
-  <p class="lede"><b>Which AI chat is waiting on you?</b> A small horse at the top of your Mac. Each AI chat runs a lane. When the AI is done, the lane turns yellow and a bell rings once.</p>
-  <p class="meta"><span>Cathy Doss</span><a href="https://derby-site-zeta.vercel.app/site/">Download for Mac</a><a href="./">The slides</a></p>
- </div>
+<header class="course">
+  <div class="canopy"></div>
+  <div class="cloud" style="top:120px;animation-duration:110s;animation-delay:-20s"></div>
+  <div class="cloud" style="top:230px;animation-duration:140s;animation-delay:-80s;scale:.7"></div>
+  <div class="hills far"></div><div class="hills near"></div><div class="rail"></div><div class="turf"></div>
+  <div class="racer" style="bottom:100px;width:150px;animation-duration:16s;animation-delay:-4s"><img data-gallop="chatgpt" alt=""></div>
+  <div class="racer" style="bottom:110px;width:150px;animation-duration:20s;animation-delay:-12s"><img data-gallop="grok" alt=""></div>
+  <div class="racer" style="bottom:20px;width:220px;animation-duration:12s;animation-delay:-7s"><img data-gallop="claude" alt=""></div>
+  <div class="hero">
+    <p class="kick">The making of · Web Tools for Creative Work</p>
+    <h1>Derby</h1>
+    <p class="lede"><b>Which AI chat is waiting on you?</b> How a horse race at the top of my screen went from an idea, to a browser extension, to a Mac app someone else could install.</p>
+    <p class="meta"><span>By Cathy Doss</span><a href="https://derby-site-zeta.vercel.app/site/">Download Derby</a><a href="./">The slides</a></p>
+  </div>
 </header>
 
-<!-- 1 · users -->
-<section id="riders">
- <div class="wrap">
-  <div class="marker"><span class="post">1</span><span class="kick">Post parade · who rides</span></div>
-  <h2>The riders</h2>
-  <p class="sub">People who keep several AI chats going at once, across different apps.</p>
-  <div class="grid g3">
-   <div class="card"><img class="photo" src="people/cathy.jpg" alt="Cathy"><h3>Cathy Doss (me)</h3><p>Designer and grad student at NYU ITP. I keep Claude Code in Terminal, the Claude app, Grok Bot and ChatGPT in Arc going at the same time, and lose track of which one is done.</p></div>
-   <div class="card"><div class="photo"><img src="people/akhil.jpg" alt="Akhil" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;border-radius:12px">Photo</div><h3>Akhil Jagarlamudi</h3><p>AI startup founder. Builds with Claude a lot, often across many terminals at once. Uses ChatGPT, Gemini on occasion, and has been exploring Grok Bot. A busy schedule means his vibe coding sessions sometimes get interrupted.</p></div>
-   <div class="card"><div class="photo">Photo</div><h3>Akhil's dad</h3><p class="todo">Not in tech. Testing the new installer next. Results to fill in.</p></div>
-  </div>
- </div>
-</section>
+<main class="blog">
 
-<!-- 2 · workflow -->
-<section id="workflow" class="sky">
- <div class="wrap">
-  <div class="marker"><span class="post">2</span><span class="kick">The course · how it goes today</span></div>
-  <h2>One lap with<br>four AI chats</h2>
-  <p class="sub">My own workflow before Derby. The tedious parts are all in the waiting.</p>
-  <ol class="lap">
-   <li><h3>Ask</h3><p>Send a prompt in one app. <span class="tag fine">The fun part</span></p></li>
-   <li><h3>Wait</h3><p>The answer takes a while, so I start another chat somewhere else.</p></li>
-   <li><h3>Check</h3><p>Switch windows just to see which one is done. <span class="tag tedious">Tedious</span></p></li>
-   <li><h3>Miss it</h3><p>A finished answer sits there because I was looking elsewhere. <span class="tag tedious">Frustrating</span></p></li>
-   <li><h3>Approve</h3><p>Claude Code stops to ask permission. Nothing happens until I go back to Terminal. <span class="tag tedious">Tedious</span></p></li>
-   <li><h3>Repeat</h3><p>Across Terminal, the Claude app, Grok and a browser tab.</p></li>
-   <li><h3>End</h3><p>No idea what a long chat used, or how to use less next time. <span class="tag tedious">Not knowing</span></p></li>
-   <li><h3>Start over</h3><p>A new chat forgets everything, so I scroll back and re-explain.</p></li>
-  </ol>
- </div>
-</section>
+<article class="post">
+  <span class="num">1</span>
+  <p class="kick">Out of the gate</p>
+  <h2>Too many chats, no idea which one's done</h2>
+  <p>My AI work is spread out. Claude Code in Terminal, the Claude app, Grok Bot, ChatGPT in Arc, often all at once. Each answer takes a while, so I start another chat. Then I spend my time switching windows just to check. Or an answer sits there, finished, because I was looking somewhere else.</p>
+  <p>Claude Code is the worst for this: it stops to ask permission, and nothing happens until I go back to Terminal and say yes. And at the end of a long chat I had no idea what it used, or how to use less next time.</p>
+  <p class="quote">The fun part is asking. The tedious part is all the waiting and checking.</p>
+</article>
 
-<!-- 3 · proposal -->
-<section id="proposal">
- <div class="wrap grid g2" style="align-items:center;gap:48px">
-  <div>
-   <div class="marker"><span class="post">3</span><span class="kick">Starting gate</span></div>
-   <h2>A race for your open chats</h2>
-   <p>One lane per chat. The horse runs while the AI works. At the finish it's your turn, and a bell rings once. When you end a chat, a <b>receipt</b> prints: where the tokens went, and tips for next time.</p>
-   <p>Two rules from the start: <b>no points, streaks or limits</b>, so it never turns AI use into a game, and <b>every number says where it came from</b>: Counted, Estimate, You said, or Not available.</p>
+<article class="post">
+  <span class="num">2</span>
+  <p class="kick">The riders</p>
+  <h2>Who it's for</h2>
+  <p>People who keep several AI chats going at the same time, across different apps.</p>
+  <div class="three">
+    <div class="card"><img class="face" src="people/cathy.jpg" alt="Cathy"><h3>Cathy (me)</h3><p>Designer and grad student at NYU ITP. Claude Code, the Claude app, Grok Bot and ChatGPT at the same time.</p></div>
+    <div class="card"><div class="face">Photo<img src="people/akhil.jpg" alt="Akhil" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;border-radius:12px;grid-area:1/1"></div><h3>Akhil Jagarlamudi</h3><p>AI startup founder. Builds with Claude a lot, across many terminals. Uses ChatGPT, Gemini on occasion, and has been exploring Grok Bot. A busy schedule means his vibe coding sessions sometimes get interrupted.</p></div>
+    <div class="card"><div class="face">Photo</div><h3>Akhil's dad</h3><p class="todo">Not in tech. Trying the installer next.</p></div>
   </div>
-  <div class="pin tilt-r"><video src="video/prototype-nov.mp4" muted autoplay loop playsinline></video></div>
- </div>
-</section>
+</article>
 
-<!-- 4 · build -->
-<section id="build" class="turfband">
- <div class="wrap">
-  <div class="marker"><span class="post">4</span><span class="kick">Back stretch · building it</span></div>
-  <h2>Where Derby lives</h2>
-  <p class="sub">The idea stayed. Where it lives changed three times, each time because of something I hit while using it.</p>
-  <div class="pivot"><span>Browser extension</span><i>→</i><span>Notch island</span><i>→</i><span class="win">One horse, chats as dots</span></div>
-  <div class="grid g3" style="margin-top:28px">
-   <div class="card"><h3>1 · The extension only saw tabs</h3><p>It started as a Chrome extension. Then I hit the wall: my chats are also in Terminal and in desktop apps, and an extension only sees browser tabs. So Derby became a Mac app.</p></div>
-   <div class="card"><h3>2 · The island had no room</h3><p>The first Mac version lived in the notch, like the iPhone's Dynamic Island. It had too little room for the lanes. So it became a horse button you click.</p></div>
-   <div class="card"><h3>3 · The rim is the track</h3><p>I drew five pill designs and picked E. Each chat is a small streak running round the pill's edge, and your turn glows yellow. Click the horse for the full race.</p></div>
-  </div>
-  <div class="grid g2" style="margin-top:36px;align-items:start;gap:28px">
-   <div class="pin tilt-l"><img src="../design/inspo/dynamic-island-states.png" alt="Dynamic Island states used as inspiration"></div>
-   <div class="pin tilt-r"><img src="../design/pill/pill-options.png" alt="Five pill designs, A to E"></div>
-  </div>
- </div>
-</section>
+<article class="post">
+  <span class="num">3</span>
+  <p class="kick">The first idea</p>
+  <h2>A race for your open chats</h2>
+  <p>I proposed a race. One lane per chat. The horse runs while the AI works. When it reaches the finish, it's your turn, and a bell rings once. When you end a chat, a receipt prints: where the tokens went, and tips for next time.</p>
+  <div class="pic"><video src="video/prototype-nov.mp4" muted autoplay loop playsinline aria-label="The first clickable prototype"></video></div>
+  <p>Two rules from the start. <b>No points, streaks or limits</b>: making AI use visible shouldn't turn it into a game you play more. And <b>every number says where it came from</b>: Counted, Estimate, You said, or Not available. If Derby can't count it, it says so.</p>
+</article>
 
-<section id="how">
- <div class="wrap">
-  <div class="marker"><span class="post">5</span><span class="kick">Under the saddle · the technical part</span></div>
-  <h2>Every app,<br>its own gate</h2>
-  <p class="sub">There's no one way to ask an app "is my chat done?", so each app needed its own way in. Everything meets in a small hub on my Mac, and chat text stays on the Mac.</p>
-  <div class="flow">
-   <div class="gates">
+<article class="post">
+  <span class="num">4</span>
+  <p class="kick">First build</p>
+  <h2>A browser extension</h2>
+  <p>The first real version was a Chrome extension. It read claude.ai, then ChatGPT and Grok, and drew the race in a side panel. Each site needed its own reader, because each page is built differently: what counts as "your message", and what shows that the AI is still writing.</p>
+</article>
+
+<article class="post">
+  <span class="num">5</span>
+  <p class="kick">Hitting the wall</p>
+  <h2>An extension only sees tabs</h2>
+  <p>As soon as I used it, it was obvious: half my chats weren't in the browser. Claude Code lives in Terminal. Claude and Grok have their own Mac apps. A browser extension can't see any of them.</p>
+  <p>So Derby had to become a Mac app. Before building it, I tested whether a Mac app could even read those other apps. It can, through macOS Accessibility, the same system screen readers use. That test decided the project.</p>
+  <div class="pivot"><span>Browser extension</span><i>→</i><span>Mac app</span></div>
+</article>
+
+<article class="post">
+  <span class="num">6</span>
+  <p class="kick">Where should it live?</p>
+  <h2>Trying the notch</h2>
+  <p>My first idea for the Mac was the notch, like the iPhone's Dynamic Island: always there, out of the way, growing when something happens.</p>
+  <div class="pic"><img src="../design/inspo/dynamic-island-states.png" alt="Dynamic Island states, used as inspiration"></div>
+  <p>I built it, and it didn't work. With a few chats going there was too little room for lanes. So I moved Derby to one small horse button at the top of the screen, and you click it to open the race.</p>
+</article>
+
+<article class="post">
+  <span class="num">7</span>
+  <p class="kick">The pill</p>
+  <h2>One horse, chats as dots</h2>
+  <p>The button needed to show something without opening. I drew five designs for it: silk bars, bulb rows, a little oval, the horse leading, and the rim as the track.</p>
+  <div class="pic dark"><img src="../design/pill/pill-options.png" alt="Five designs for the pill, A to E"></div>
+  <p>I picked <b>E: the rim is the track</b>. Each chat is a small streak of its colour running around the pill's edge, and your turn glows yellow at the top. The horse gallops in the middle. Click it and the whole race drops down.</p>
+  <div class="pic dark"><img src="../design/riders/mac-dark-dropdown.png" alt="Derby for Mac with its lanes open"></div>
+  <div class="pivot"><span>Notch</span><i>→</i><span>Horse button</span><i>→</i><span class="win">The rim is the track</span></div>
+</article>
+
+<article class="post">
+  <span class="num">8</span>
+  <p class="kick">Under the saddle</p>
+  <h2>Every app, its own gate</h2>
+  <p>There's no one way to ask an app "is my chat done?", so every app needed its own way in. Everything meets in a small hub on my Mac, and chat text never leaves it.</p>
+  <div class="gates">
     <div class="gate"><span><i class="silk" style="background:var(--silk-claude)"></i>Claude Code</span><code>its official hooks</code></div>
     <div class="gate"><span><i class="silk" style="background:var(--silk-claude)"></i>Claude app</span><code>macOS Accessibility</code></div>
-    <div class="gate"><span><i class="silk" style="background:var(--silk-grok)"></i>Grok app</span><code>Accessibility, then its files</code></div>
+    <div class="gate"><span><i class="silk" style="background:var(--silk-grok)"></i>Grok Bot</span><code>Accessibility, then its files</code></div>
     <div class="gate"><span><i class="silk" style="background:var(--silk-chatgpt)"></i>ChatGPT, claude.ai</span><code>Derby's browser add-on</code></div>
     <div class="gate"><span><i class="silk" style="background:var(--silk-imported)"></i>Cloud sessions</span><code>a hook and a small relay</code></div>
-   </div>
-   <div class="arrow">→</div>
-   <div class="box"><b>The hub</b><small>Node, no dependencies. Listens on 127.0.0.1 only.</small></div>
-   <div class="arrow">→</div>
-   <div class="box" style="background:var(--awning)"><b>The horse</b><small>A Swift Mac app. The pill, the race, Allow and Deny, receipts.</small></div>
   </div>
-  <div class="grid g2" style="margin-top:44px">
-   <div class="card"><h3>Hard problems</h3><p><b>Hidden windows.</b> The Claude and Grok apps stop updating what they share when they're covered, minimized or on another desktop. For Grok, Derby falls back to its files' names and times. For the Claude app it says "can't see this chat right now" instead of showing something old.</p><p><b>CPU.</b> Reading a chat page is thousands of Accessibility calls. Derby used 20 to 25% CPU; reading less often when nothing runs brought it to about 9%, measured with <code>top</code>.</p><p><b>New chats.</b> A new chat gets its address only after the first message, so Derby has to move the lane, not add a second one.</p></div>
-   <div class="card"><h3>Shipping it to someone else</h3><p>Apple charges $99 a year to sign apps, which didn't make sense for one student app. So Derby ships as a free installer (<code>pkgbuild</code>): one "Open Anyway" in System Settings, then a normal install. No Terminal.</p><p>The Node runtime and the hub are packed inside the app, so nothing else needs installing.</p></div>
+  <p>The hub is a small Node server that only listens on the Mac itself. The app is Swift. Node and the hub are packed inside the app, so nothing else needs installing.</p>
+  <p>The hardest part was that apps stop sharing what's on screen when their window is covered, minimized or on another desktop. For Grok, Derby falls back to the names and times of its files. For the Claude app, it says "can't see this chat right now" instead of showing something old.</p>
+</article>
+
+<article class="post">
+  <span class="num">9</span>
+  <p class="kick">Round 1 of testing</p>
+  <h2>Living with it every day</h2>
+  <p>I used Derby the whole time I built it. That was my first round of testing, and most of the design came from it.</p>
+  <ul class="list">
+    <li><b>A lane for every open tab felt like noise.</b> Now a chat only gets a lane once you send it a message.</li>
+    <li><b>A lane could go away while I was still using that chat.</b> In my words: <span class="quote" style="font-size:21px">"when i type back in it, it has to come back bc im working on it."</span> Now an open chat keeps its lane.</li>
+    <li><b>Answering permission prompts meant going back to Terminal.</b> So Derby shows the prompt, and I can Allow or Deny from the horse. My first version listed every choice and was <span class="quote" style="font-size:21px">"too ugly … too long"</span>, so now it's Allow, Deny, and More.</li>
+    <li><b>Derby was using 20 to 25% of the CPU.</b> Reading a chat page is thousands of Accessibility calls. Reading less often when nothing is running brought it to about 9%, measured with <code>top</code>.</li>
+    <li><b>Projects were too much.</b> I built them, then cut them.</li>
+    <li><b>Grok bots I hadn't touched in a week got lanes.</b> Grok had synced three bots' files in the same second. Now several bots changing at once counts as a sync, not replies.</li>
+    <li><b>The Claude app never connected all day.</b> Derby asked it for its reading support too early and never asked again. Now it keeps asking.</li>
+  </ul>
+</article>
+
+<article class="post">
+  <span class="num">10</span>
+  <p class="kick">The end of a chat</p>
+  <h2>A receipt</h2>
+  <p>When you end a chat, Derby prints a receipt. It's about using tokens better next time: where they went, up to three tips, and a handoff file so the next chat can pick up where this one stopped.</p>
+  <div class="pic"><img src="../design/receipt-calm.png" alt="A Derby receipt"></div>
+  <p>For Claude Code the numbers are <span class="tag">Counted</span> from Claude Code's own record. One of my long chats showed most of the tokens went to Claude re-reading the chat, which is why the first tip is often "hand off sooner".</p>
+</article>
+
+<article class="post">
+  <span class="num">11</span>
+  <p class="kick">Round 2 of testing</p>
+  <h2>Handing it to Akhil</h2>
+  <p>Then I sent Derby to Akhil to set up on his own Mac, with only the website and my texts. I wasn't there. It taught me more than anything else.</p>
+  <p class="quote">"yeah download was hard"</p>
+  <p>macOS called Derby "damaged" and he needed a Terminal command just to open it.</p>
+  <p class="quote">"it's not finding anything in my browser"</p>
+  <p>The browser add-on is still a developer install, and its steps only showed once.</p>
+  <p class="quote">"i only want the small horse"</p>
+  <p>The dropdown was too big for him. He also uses Claude Code inside the Claude app, not only in Terminal, and Derby didn't connect to it.</p>
+  <p>The lesson: Derby has to work the way other people use AI, not just the way I do.</p>
+</article>
+
+<article class="post">
+  <span class="num">12</span>
+  <p class="kick">Making it installable</p>
+  <h2>An installer, without paying $99</h2>
+  <p>Apple charges $99 a year to sign apps so they open with no warning. That didn't make sense for one student app. So I made a free installer instead: you click Open Anyway once in System Settings, then install it like any other app. No Terminal.</p>
+  <p>I also fixed what Akhil found that I could: the Claude app connects now, chats you didn't touch stay off, and a new ChatGPT chat keeps one lane instead of two.</p>
+</article>
+
+<article class="post">
+  <span class="num">13</span>
+  <p class="kick">Round 3, and what's next</p>
+  <h2>Still in the race</h2>
+  <ul class="list">
+    <li><b>Akhil's dad</b> tries the installer next, as someone who isn't in tech. <span class="todo">Results to fill in.</span></li>
+    <li><b>The browser add-on in the Chrome Web Store</b>, so it's one click.</li>
+    <li><b>A smaller dropdown</b>, for people who only want the small horse.</li>
+    <li><b>Claude Code cloud chats in any folder</b>, read from the Claude app window.</li>
+    <li><b>Derby for iPhone</b>: your lanes in your pocket, and a buzz on your turn.</li>
+  </ul>
+</article>
+
+<article class="post">
+  <span class="num">14</span>
+  <p class="kick">Photo finish</p>
+  <h2>What I learned</h2>
+  <p><b>Installing is part of the design.</b> The hardest part for someone else wasn't the race. It was getting Derby onto their Mac at all.</p>
+  <p><b>Design for how other people work.</b> I built for my own setup. Akhil's is different, and his dad's will be too.</p>
+  <p><b>A wrong lane breaks trust.</b> One lane for a chat you never touched makes the whole thing feel wrong. Quiet and right beats busy.</p>
+</article>
+
+<article class="post">
+  <span class="num">15</span>
+  <p class="kick">The jockey's log</p>
+  <h2>How I used Claude</h2>
+  <p>I made the product and design calls. Claude Code wrote most of the code, on my Mac and in the cloud. I wrote a spec first and kept it as the source of truth, and each session started from a handoff note that said where things stood.</p>
+  <div class="two">
+    <div class="card"><p class="big">211</p><p>commits to Derby <span class="tag">Counted</span></p></div>
+    <div class="card"><p class="big">69</p><p>automated tests run before every commit <span class="tag">Counted</span></p></div>
   </div>
-  <div class="grid g2" style="margin-top:28px;align-items:start;gap:28px">
-   <div class="pin tilt-l" style="background:#232220"><img src="../design/riders/mac-dark-dropdown.png" alt="Derby for Mac dropdown with lanes"></div>
-   <div class="pin tilt-r"><img src="../design/receipt-calm.png" alt="A Derby receipt"></div>
-  </div>
- </div>
-</section>
-
-<!-- 6 · testing -->
-<section id="testing" class="sky">
- <div class="wrap">
-  <div class="marker"><span class="post">6</span><span class="kick">Final turn · using it</span></div>
-  <h2>Two rounds<br>of testing</h2>
-  <p class="sub"><b>Round 1:</b> me, using Derby every day while I built it . <b>Round 2:</b> Akhil, setting it up on their own Mac without me . <b>Round 3:</b> Akhil's dad, next.</p>
-
-  <h3 style="margin:8px 0 14px">Round 1 · using it myself</h3>
-  <div class="tablewrap"><table>
-   <tr><th>What I hit</th><th>Why</th><th>What I changed</th></tr>
-   <tr><td>Chats in Terminal and the Claude app never showed</td><td>A browser extension only sees browser tabs</td><td>Derby became a Mac app</td></tr>
-   <tr><td>The notch was too cramped</td><td>Too little room for lanes</td><td>A horse button you click, then pill E</td></tr>
-   <tr><td>Answering permission prompts meant going back to Terminal</td><td>Claude Code waits until you answer</td><td>Allow and Deny right from Derby. My first card was <span class="quote" style="font-size:20px">"too ugly … too long"</span>, so now it's Allow, Deny, and More</td></tr>
-   <tr><td>A lane could go while I was still using that chat</td><td>Lanes cleared at the end of the day, even for open chats</td><td>An open chat keeps its lane: <span class="quote" style="font-size:20px">"when i type back in it, it has to come back"</span></td></tr>
-   <tr><td>Derby was using 20 to 25% CPU</td><td>Reading every page constantly</td><td>Read less often when idle: about 9%</td></tr>
-   <tr><td>Projects were too much</td><td>More to read than a glance allows</td><td>Cut projects</td></tr>
-   <tr><td>No Claude app chat got a lane all day</td><td>Derby asked the app for its reading support too early and never asked again</td><td>Keeps asking until the app says yes </td></tr>
-   <tr><td>Grok bots I hadn't used for a week got lanes</td><td>Grok synced three bots' files in the same second</td><td>Several bots changing at once counts as a sync </td></tr>
-  </table></div>
-
-  <h3 style="margin:44px 0 14px">Round 2 · Akhil, on his own Mac</h3>
-  <div class="tablewrap"><table>
-   <tr><th>What they did</th><th>Their words</th><th>What I changed</th></tr>
-   <tr><td>Downloaded Derby. macOS called it "damaged" and they needed Terminal</td><td class="quote" style="font-size:20px">"yeah download was hard"</td><td>A real installer: Open Anyway once, no Terminal</td></tr>
-   <tr><td>Used ChatGPT in the browser</td><td class="quote" style="font-size:20px">"it's not finding anything in my browser"</td><td>The add-on steps can be reopened. Next: the Chrome Web Store, so it's one click</td></tr>
-   <tr><td>Used Claude Code inside the Claude app</td><td class="quote" style="font-size:20px">"it's not connecting to my claude"</td><td>Open: cloud sessions in other folders</td></tr>
-   <tr><td>Derby asked to restart the Claude app</td><td class="quote" style="font-size:20px">"that never worked bc my claude was always running the background"</td><td>Open: a quieter ask, or none</td></tr>
-   <tr><td>Opened the dropdown</td><td class="quote" style="font-size:20px">"i only want the small horse"</td><td>Open: a smaller dropdown</td></tr>
-  </table></div>
-
-  <div class="card" style="margin-top:44px">
-   <h3>Round 3 · Akhil's dad</h3>
-   <p class="todo">Testing the new installer, as someone who isn't in tech. Results to fill in.</p>
-  </div>
- </div>
-</section>
-
-<!-- 7 · reflect -->
-<section id="reflect" class="turfband">
- <div class="wrap">
-  <div class="marker"><span class="post">7</span><span class="kick">Photo finish · what I learned</span></div>
-  <h2>What I'd tell<br>myself in November</h2>
-  <div class="grid g3" style="margin-top:28px">
-   <div class="card"><h3>Installing is part of the design</h3><p>The hardest part for someone else wasn't the race. It was getting Derby onto their Mac at all.</p></div>
-   <div class="card"><h3>Design for how others use AI</h3><p>I built for my own setup. Akhil uses Claude Code inside the Claude app, not only in Terminal, and his own mix of apps.</p></div>
-   <div class="card"><h3>A wrong lane breaks trust</h3><p>One lane for a chat you never touched makes the whole thing feel wrong. Quiet and right beats busy.</p></div>
-  </div>
-  <h3 style="margin:44px 0 14px;color:#fffdf8">What's next</h3>
-  <div class="grid g2">
-   <div class="card"><p><b>The browser add-on in the Chrome Web Store</b>, so it's one click for anyone.</p><p><b>A smaller dropdown</b>, for people who only want the small horse.</p></div>
-   <div class="card"><p><b>Cloud sessions in any folder</b>, read from the Claude app window.</p><p><b>Derby for iPhone</b>: your lanes in your pocket, and a buzz on your turn.</p></div>
-  </div>
- </div>
-</section>
-
-<!-- 8 · AI use -->
-<section id="ai">
- <div class="wrap">
-  <div class="marker"><span class="post">8</span><span class="kick">The jockey's log · how I used AI</span></div>
-  <h2>Built with<br>Claude Code</h2>
-  <p class="sub">I made the product and design calls. Claude Code wrote most of the code, on my Mac and in the cloud. The point was to keep my judgment in the loop, not hand it off.</p>
-  <div class="grid g3" style="margin-bottom:40px">
-   <div class="card"><p class="big">211</p><p>commits to Derby <span class="tag counted">Counted</span></p></div>
-   <div class="card"><p class="big">69</p><p>automated tests that run before every commit <span class="tag counted">Counted</span></p></div>
-   <div class="card"><p class="big">1</p><p>spec everything answers to: <code>PRD.md</code>, plus a scope file and handoff notes between sessions</p></div>
-  </div>
-
-  <div class="grid g2" style="align-items:start;gap:36px">
-   <div>
-    <h3>How I worked with it</h3>
-    <p>I wrote a spec first and kept it as the source of truth. Each session started from a handoff note that said where things stood. I tested every change on my own Mac and told Claude what felt wrong, in my own words.</p>
-    <p>Long chats got expensive: Derby's own receipt showed most of one long chat was Claude re-reading it. That's why the receipt's first tip is "hand off sooner", and why I kept handoff notes.</p>
-   </div>
-   <div>
-    <h3>Rules I gave it (from <code>CLAUDE.md</code>)</h3>
-    <ul class="rules">
-     <li>Never show points, streaks, rewards or limits.</li>
-     <li>Never make up quota or "tokens left".</li>
-     <li>Every number carries a tag: Counted, Estimate, You said, or Not available.</li>
-     <li>Derby only reads. It never types or sends a message.</li>
-     <li>Chat text stays on the Mac. The hub listens on 127.0.0.1 only.</li>
-     <li>Run the tests before committing.</li>
-    </ul>
-   </div>
-  </div>
-
-  <h3 style="margin:56px 0 4px">Example chats</h3>
-  <p style="color:var(--ink-muted);margin-bottom:10px">My messages are copied as I typed them. Claude's side is summarized.</p>
+  <p><b>The rules I gave it</b>, in the project's <code>CLAUDE.md</code>:</p>
+  <ul class="rules">
+    <li>Never show points, streaks, rewards or limits.</li>
+    <li>Never make up quota or "tokens left".</li>
+    <li>Every number carries a tag: Counted, Estimate, You said, or Not available.</li>
+    <li>Derby only reads. It never types or sends a message.</li>
+    <li>Chat text stays on the Mac.</li>
+  </ul>
+  <p><b>Some real chats.</b> My messages are copied as I typed them. Claude's side is summarized.</p>
   <div class="chat">
-   <div class="pair grid"><div class="msg me"><i class="who">Me</i>why are bots that i didnt even type in or interact with today or in the past week just randomly show up</div>
-    <div class="msg ai"><i class="who">Claude Code</i>Read Derby's log and found Grok had synced three bots' files in the same second. Derby counted each change as a reply. Changed the rule: several bots changing at once is a sync, not replies.</div></div>
-   <div class="pair grid"><div class="msg me"><i class="who">Me</i>how can we ensure that it'll still work on another laptop without us using another laptop?</div>
-    <div class="msg ai"><i class="who">Claude Code</i>Suggested a fresh user account on my Mac as a clean laptop, and building a real installer so nobody needs Terminal.</div></div>
-   <div class="pair grid"><div class="msg me"><i class="who">Me</i>idc if the apple developer makes it easy i just need it to wokr and be cheap it doent make sense to pay 100$ for one app</div>
-    <div class="msg ai"><i class="who">Claude Code</i>Kept the free installer, and rewrote the site's install steps to three, with a drawing of exactly where "Open Anyway" is.</div></div>
-   <div class="pair grid"><div class="msg me"><i class="who">Me</i>can we make the design more like the field witht he background and have some motionand also the horses here and there</div>
-    <div class="msg ai"><i class="who">Claude Code</i>Put every slide on a racecourse: awning, drifting clouds, hills, the rail, mowed turf, and horses galloping past.</div></div>
+    <div class="pair"><div class="msg me"><i class="who">Me</i>why are bots that i didnt even type in or interact with today or in the past week just randomly show up</div>
+      <div class="msg ai"><i class="who">Claude Code</i>Read Derby's log and found Grok had synced three bots' files in the same second, which Derby counted as replies. Changed the rule so a sync isn't a reply.</div></div>
+    <div class="pair"><div class="msg me"><i class="who">Me</i>how can we ensure that it'll still work on another laptop without us using another laptop?</div>
+      <div class="msg ai"><i class="who">Claude Code</i>Suggested a fresh user account on my Mac as a clean laptop, and building a real installer so nobody needs Terminal.</div></div>
+    <div class="pair"><div class="msg me"><i class="who">Me</i>idc if the apple developer makes it easy i just need it to wokr and be cheap it doent make sense to pay 100$ for one app</div>
+      <div class="msg ai"><i class="who">Claude Code</i>Kept the free installer, and rewrote the site's install steps to three, with a drawing of exactly where Open Anyway is.</div></div>
+    <div class="pair"><div class="msg me"><i class="who">Me</i>can we make the design more like the field witht he background and have some motionand also the horses here and there</div>
+      <div class="msg ai"><i class="who">Claude Code</i>Put every slide on a racecourse: awning, drifting clouds, hills, the rail, mowed turf, and horses galloping past.</div></div>
   </div>
+  <p><b>Where it helped:</b> macOS Accessibility, Swift, packaging an installer, and debugging from logs. Things I couldn't have built alone in a semester.</p>
+  <p><b>Where it didn't:</b> it can't tell what feels wrong. Every design change here started with me using Derby and saying so. And its code had real bugs I only found by using it, like asking the Claude app too early and never asking again.</p>
+</article>
 
-  <div class="card" style="margin-top:40px">
-   <h3>Where AI helped, and where it didn't</h3>
-   <p><b>Helped:</b> reading macOS Accessibility, Swift, packaging an installer, and debugging from logs. Things I couldn't have built alone in a month.</p>
-   <p><b>Didn't:</b> it can't tell what feels wrong. Every design change on this page started with me using Derby and saying so. And its code had real bugs I only found by using it, like asking the Claude app too early and never asking again.</p>
-  </div>
- </div>
-</section>
+</main>
 
 <div class="finish" aria-hidden="true"></div>
-<footer><div class="wrap">Derby · Cathy Doss · Web Tools for Creative Work · <a href="https://derby-site-zeta.vercel.app/site/">derby-site-zeta.vercel.app</a></div></footer>
+<footer>Derby · Cathy Doss · <a href="https://derby-site-zeta.vercel.app/site/">derby-site-zeta.vercel.app</a></footer>
 
 <script>
-// galloping riders, each a frame apart
 (function () {
- var imgs = [].slice.call(document.querySelectorAll("[data-gallop]")), t = 0;
- function frame() { imgs.forEach(function (im, i) { im.src = "../design/riders/" + im.dataset.gallop + "-gallop-" + (((t + i) % 4) + 1) + ".png"; }); t++; }
- frame();
- if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(frame, 110);
+  var imgs = [].slice.call(document.querySelectorAll("[data-gallop]")), t = 0;
+  function frame() { imgs.forEach(function (im, i) { im.src = "../design/riders/" + im.dataset.gallop + "-gallop-" + (((t + i) % 4) + 1) + ".png"; }); t++; }
+  frame();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(frame, 110);
 })();
 </script>
 </body>
