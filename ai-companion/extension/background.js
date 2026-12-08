@@ -157,6 +157,13 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 chrome.runtime.onInstalled.addListener((d) => {
   chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }); // Arc and some Chromium browsers have no side panel
   if (d.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("pages/onboarding.html") });
+  // Chat tabs that were already open still run the old page reader, which goes quiet once the extension is
+  // installed or reloaded (Cathy, Dec 8: ChatGPT never showed until the tab was reloaded). Start the reader in them now.
+  for (const cs of chrome.runtime.getManifest().content_scripts || []) {
+    chrome.tabs.query({ url: cs.matches }, (tabs) => {
+      for (const t of tabs || []) chrome.scripting?.executeScript({ target: { tabId: t.id }, files: cs.js }).catch(() => {});
+    });
+  }
 });
 chrome.runtime.onStartup.addListener(() => chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }));
 
