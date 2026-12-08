@@ -1,6 +1,7 @@
-# Derby · final presentation script
+# Derby · final presentation script (Tue Dec 8)
 
-Read it in your own voice. Lines in [brackets] are yours to fill in. Lines in (parentheses) are things to do, not say.
+About 3 to 4 minutes, then questions and feedback (8 minutes in all). Read it in your own voice.
+Lines in [brackets] are yours to fill in. Lines in (parentheses) are things to do, not say.
 The same lines are in the deck's speaker notes (press N).
 
 ## 1. Derby
@@ -13,55 +14,33 @@ It's for anyone with a few AI chats going at once. That's me: Claude Code, Claud
 
 [NAME 2: who they are and which AI tools they keep open.]
 
-[NAME 3: who they are and which AI tools they keep open.]
-
 ## 3. Which one's done?
 
-Each chat takes a while to answer, so I start another one. Then I spend my time checking. Or an answer sits there, done, because I was looking somewhere else. And at the end, I have no idea what a long chat actually used.
+Each chat takes a while, so I start another one. Then I spend my time checking, or an answer sits there done because I was looking somewhere else.
 
 ## 4. First prototype
 
-I started in November with a race. One lane per chat. The horse runs while the AI works, and when it reaches the finish, it's your turn. This is my first clickable prototype, with made-up chats. You end a chat and a receipt prints.
+In November I proposed a race. One lane per chat, the horse runs while the AI works, and at the finish it's your turn.
 
-## 5. Kept, cut, changed
+## 5. Round 1: using it myself
 
-The idea held up. What changed was where it lives and what you get at the end. I cut the message limit, because a limit turns usage into a score, and I didn't want Derby to be a game. I cut Gemini, and on December 6th I cut projects: it was too much. The extension became a Mac app, the report became a receipt, and guessed tokens became counted ones for Claude Code.
+I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So on November 25th it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
 
-## 6. It had to be a Mac app
+## 6. Round 2: a friend
 
-The biggest decision was on November 25th. A browser extension only sees browser tabs, but my chats are also in Terminal and in desktop apps. So Derby became a button at the top of the screen. I tried the notch first, then a horse button, then five designs for it. I picked E: the rim is the track. Each chat runs around the edge, and your turn glows yellow.
+Then I sent it to a friend to set up on their own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and they needed Terminal. Their browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off. Next, his dad tries it.
 
-## 7. Every app, its own gate
+## 7. What I'm proudest of
 
-There's no single way to know if a chat is done, so every app needed its own way in. Claude Code has hooks. The Claude app and Grok I read through Accessibility, and when Grok is covered, through its files. ChatGPT comes through the extension. Everything meets on my Mac, and chat text stays there.
+Two things. When Claude Code asks permission, I answer from Derby, so I don't have to go back to Terminal. And when you end a chat, you get a receipt: where the tokens went, counted from Claude Code's own record, and tips like "hand off sooner". And nothing in Derby rewards you for sending more: no points, no streaks, no limits.
 
-## 8. Click the horse
+## 8. Open questions
 
-Click the horse and you get the race. One lane per chat, and yellow means your turn. When a lane should come and go took the most tries. A lane appears when you send a message, and it stays until 4 am. A chat that's still open keeps its lane, because, in my words, "when I type back in it, it has to come back."
+Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: my friend's dad is trying it next. Would someone who isn't in tech want this at all?
 
-## 9. Allow it from the horse
+## 9. And they're off!
 
-This is the one I use most. When Claude Code asks permission, I answer from Derby instead of going back to Terminal. My first version listed every choice. It was too ugly and too long. Now it's Allow and Deny, and the rest is under More.
-
-## 10. End a chat, get a receipt
-
-When you end a chat, it prints a receipt. It's about using tokens better next time: where they went, up to three tips, and a handoff for the next chat. These numbers are counted from one of my real Claude Code chats. Most of it was Claude re-reading the chat, which is why the first tip is to hand off sooner.
-
-## 11. Honest numbers, no game
-
-Two rules I held the whole way. No points, streaks or limits: nothing that rewards you for sending more. And every number says where it came from: counted, estimate, you said, or not available. Derby can't count tokens in ChatGPT or Grok, so those receipts say estimate. And it never shows "tokens left", because no app gives it that.
-
-## 12. Built with Claude Code
-
-I built it with Claude Code: 188 commits in two weeks. I made the product and design calls and kept a spec and a decision log. Claude Code wrote most of the code. The hardest part was performance: Derby was using 20 to 25 percent CPU, and I got it down to about 9.
-
-## 13. Did it work?
-
-I sent Derby to a friend to set up on their own Mac, without me there. The download was the hardest part: macOS called it damaged and they needed a Terminal command. Their browser chats never showed, because the add-on steps only appeared once. And they said the dropdown was too big: "i only want the small horse." So I made an installer, prepared the add-on for the Chrome Web Store, and fixed lanes showing up for chats you didn't touch. I also went through my own test plan: lanes, Allow and Deny, the bell, Grok when it's covered, and counted receipts all work.
-
-## 14. And they're off!
-
-Now the real thing.
+Quickly, the real thing.
 
 (Send a message in Claude Code. A horse runs.)
 
@@ -69,18 +48,16 @@ Now the real thing.
 
 (It finishes: the lane turns yellow and the bell rings.)
 
-(End the chat. The receipt prints.)
+If live fails: skip it, you're short on time.
 
-If live fails: play the backup video.
+## 10. Thank you
 
-## 15. Thank you
-
-On Thursday I'll show Derby for iPhone: your lanes in your pocket, and a buzz when it's your turn. You can download the Mac app at this link. Thank you!
+On Thursday: Derby for iPhone. You can download the Mac app at this link. Thank you!
 
 ---
 
 ## Before class
 
+- Install the newest Derby from the site (the installer).
 - Open Derby, and Terminal with Claude Code (not in auto mode, so it asks permission). Sound on.
 - Demo prompt: "Check which files changed in this project".
-- Have the backup video ready.

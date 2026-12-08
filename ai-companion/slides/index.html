@@ -209,179 +209,71 @@ It already had the honesty rule: the horse means "still going", never a fake per
 </section>
 
 <!-- 5 -->
-<section id="changes">
-  <p class="kick">What changed</p>
-  <h2>Kept, cut, changed</h2>
-  <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:70px;margin-top:48px">
-    <div class="stack" data-build><h3 style="color:var(--turf-rail)">Kept</h3><p>The lanes</p><p>The bell</p><p>Handoffs</p><p>Honest numbers</p></div>
-    <div class="stack" data-build><h3 style="color:var(--red-ink)">Cut</h3><p class="strike">Message limit</p><p class="strike">GitHub skills</p><p class="strike">Gemini</p><p class="strike">Projects</p></div>
-    <div class="stack" data-build><h3>Changed</h3><p>Extension <span class="hand">→</span> <b>Mac app</b></p><p>Report <span class="hand">→</span> <b>receipt</b></p><p>Guessed <span class="hand">→</span> <b>counted</b> tokens</p></div>
-  </div>
-  <aside class="notes">SAY: The idea held up. What changed was where it lives and what you get at the end. I cut the message limit, because a limit turns usage into a score, and I didn't want Derby to be a game. I cut Gemini, and on December 6th I cut projects: it was too much. The extension became a Mac app, the report became a receipt, and guessed tokens became counted ones for Claude Code.
-
-MORE: The core idea survived. What changed is where it lives and what the end of a chat gives you.
-Dates: limit and GitHub skills cut Nov 24. Mac app Nov 25. Handoff became a .md file copied from the chat Dec 4. Counted tokens for Claude Code and projects cut Dec 6.
-Why the limit went: a limit bar turns usage into a score. I didn't want Derby to feel like a game you play more.
-Projects: built, then cut on Dec 6. It was too much.</aside>
-</section>
-
-<!-- 6 -->
 <section id="mac">
-  <p class="kick">Big decision · Nov 25</p>
+  <p class="kick">What I learned · round 1, using it myself</p>
   <h2>It had to be<br>a Mac app</h2>
-  <p class="lede" style="max-width:640px">My chats aren't only in the browser.</p>
-  <div class="flow" style="margin-top:44px;flex-direction:column;align-items:flex-start;gap:14px" data-build>
-    <span>Notch island <span class="arrow">↓</span></span><span>Horse button <span class="arrow">↓</span></span><span style="background:var(--bulb);padding:4px 12px">The rim is the track</span>
+  <div class="stack" style="margin-top:40px;max-width:700px">
+    <p data-build><span class="no">1</span>&nbsp; An extension only sees tabs</p>
+    <p data-build><span class="no blue">2</span>&nbsp; The notch had no room</p>
+    <p data-build><span class="no yellow">3</span>&nbsp; One horse, chats as dots</p>
   </div>
-  <div class="photo-pin tilt-l" style="position:absolute;left:820px;top:150px;width:1000px;background:#2a2a2c"><video src="video/pill-options-dec4.mp4" muted playsinline loop style="display:block;width:968px"></video><p class="mono" style="color:#b9b0a0">Five pill designs, Dec 4. I picked E.</p></div>
-  <aside class="notes">SAY: The biggest decision was on November 25th. A browser extension only sees browser tabs, but my chats are also in Terminal and in desktop apps. So Derby became a button at the top of the screen. I tried the notch first, then a horse button, then five designs for it. I picked E: the rim is the track. Each chat runs around the edge, and your turn glows yellow.
+  <div class="photo-pin tilt-l" style="position:absolute;left:880px;top:150px;width:940px;background:#2a2a2c"><video src="video/pill-options-dec4.mp4" muted playsinline loop style="display:block;width:908px"></video><p class="mono" style="color:#b9b0a0">Five pill designs, Dec 4. I picked E.</p></div>
+  <aside class="notes">SAY: I used Derby every day while I built it, and that was my first round of testing. First: a browser extension only sees browser tabs, and my chats are also in Terminal and in desktop apps. So on November 25th it became a Mac app. I tried the notch, like the Dynamic Island, but it had too little room. So it became one small horse button at the top, and each chat is a dot running around its rim. Your turn glows yellow.
 
-MORE: The biggest decision. A browser extension only sees browser tabs. My chats also live in Terminal and in desktop apps. So Derby became a small button at the top of the screen.
-Dec 2: a horse button, not the notch island; the island had too little room. Dec 3: click to open, not hover. Dec 4: "the rim is the track": each chat is a streak running round the pill's edge, and your turn glows yellow.</aside>
+MORE: Nov 24: Chrome extension. Nov 25: Mac app, Accessibility probe. Nov 30: island app shell. Dec 2 to 3: horse button, not the notch island; click to open, not hover. Dec 4: five pill designs, picked E, "the rim is the track".
+Other things I found using it: lanes for chats I never touched (Grok synced files), Claude app never connecting (asked too early), CPU 20 to 25% cut to about 9%, the permission card "too ugly … too long".</aside>
 </section>
 
 <!-- 7 -->
-<section id="sources">
-  <p class="kick">How? · reading each app</p>
-  <h2>Every app, its own gate</h2>
-  <div class="gates" style="margin-top:70px">
-    <div class="gate" data-build><img class="sprite" data-gallop="claude" alt=""><h3>Claude Code</h3><p class="mono">its hooks</p></div>
-    <div class="gate" data-build><img class="sprite" data-gallop="claude" alt=""><h3>Claude app</h3><p class="mono">Accessibility</p></div>
-    <div class="gate" data-build><img class="sprite" data-gallop="grok" alt=""><h3>Grok Bot</h3><p class="mono">its files</p></div>
-    <div class="gate" data-build><img class="sprite" data-gallop="chatgpt" alt=""><h3>ChatGPT</h3><p class="mono">extension</p></div>
-    <div class="gate" data-build><img class="sprite" data-gallop="other" alt=""><h3>Cloud</h3><p class="mono">a small relay</p></div>
+<section id="testing">
+  <p class="kick">What I learned · round 2, a friend</p>
+  <h2>Did it work<br>for someone else?</h2>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:90px;margin-top:44px">
+    <div><h3>On their own Mac, without me · Dec 7</h3><div class="stack" style="margin-top:18px;gap:10px">
+      <p class="hand" style="font-size:34px" data-build>"yeah download was hard"</p>
+      <p class="hand" style="font-size:34px" data-build>"it's not finding anything in my browser"</p>
+      <p class="hand" style="font-size:34px" data-build>"i only want the small horse"</p></div></div>
+    <div class="checks" data-build><h3>Changed</h3><div style="margin-top:16px"><p>Installer, no Terminal</p><p>Claude app connects</p><p>No ghost lanes</p></div><div class="mono" style="margin-top:10px;color:var(--ink)">Next: his dad tries it.</div></div>
   </div>
-  <aside class="notes">SAY: There's no single way to know if a chat is done, so every app needed its own way in. Claude Code has hooks. The Claude app and Grok I read through Accessibility, and when Grok is covered, through its files. ChatGPT comes through the extension. Everything meets on my Mac, and chat text stays there.
+  <aside class="notes">SAY: Then I sent it to a friend to set up on their own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and they needed Terminal. Their browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off. Next, his dad tries it.
 
-MORE: There's no one API for "is my chat done". Each app needed its own way in. All of it meets in a hub on my Mac (127.0.0.1 only), and chat text stays on the computer.
-Claude Code: official hooks plus its own record on the Mac: state, step, permission prompts, token counts.
-Claude app: macOS Accessibility, while its window is on screen.
-Grok Bot: Accessibility; when covered, its files' names and times. From its bot list, id and name only (Dec 6).
-ChatGPT and claude.ai: Derby's browser extension in Chrome or Arc.
-Cloud sessions: a hook posts state and step to a relay. Never chat text.</aside>
+MORE: Also from this test: Claude Code inside the Claude app didn't connect; the restart-Claude message failed because Claude kept running in the background; Grok showed nothing (which Grok app?).</aside>
 </section>
 
-<!-- 8 -->
-<section id="dropdown">
-  <p class="kick">What it does · the race</p>
-  <h2>Click<br>the horse</h2>
-  <p class="lede" style="max-width:640px">One lane per chat. <b style="background:var(--bulb);padding:0 8px">Yellow</b> means your turn.</p>
-  <p class="hand" style="font-size:34px;margin-top:40px;max-width:640px" data-build>"when i type back in it, it has to come back bc im working on it"</p>
-  <div class="photo-pin tilt-r vslot" data-video="video/mac-dropdown.mp4" style="position:absolute;left:880px;top:120px;width:960px;background:#232220"><img src="../design/riders/mac-dark-dropdown.png" alt="" style="width:928px"><p class="mono" style="color:#b9b0a0">Derby for Mac</p></div>
-  <aside class="notes">SAY: Click the horse and you get the race. One lane per chat, and yellow means your turn. When a lane should come and go took the most tries. A lane appears when you send a message, and it stays until 4 am. A chat that's still open keeps its lane, because, in my words, "when I type back in it, it has to come back."
-
-MORE: Each lane is a chat. Yellow is your turn. Click a lane for its step. ✕ ends it and prints its receipt.
-The rules about when a lane comes and goes took the most iteration: Dec 2, a chat gets a lane only once you send it a message. Dec 3, lanes stay until 4 am. Dec 6, a chat still open at 4 am keeps its lane.
-Dec 6: a lighter card; handoff moved to the receipt because in the card it "makes everything more overwhelming."</aside>
-</section>
-
-<!-- 9 -->
-<section id="permission">
-  <p class="kick">What it does · permissions</p>
-  <h2>Allow it<br>from the horse</h2>
-  <p class="lede" style="max-width:760px">Answer Claude Code from anywhere.</p>
-  <p class="hand" style="font-size:36px;margin-top:40px" data-build>first try: "too ugly … too long"</p>
-  <div class="vslot" data-video="video/mac-allow.mp4" style="position:absolute;left:1040px;top:190px;width:760px"><div class="tilt-l" >
-    <div style="background:#1f1e1b;color:#efe8da;border-radius:26px;padding:40px 44px;box-shadow:0 18px 40px rgba(27,26,23,.3)">
-      <p style="font-size:34px;font-weight:700">Check which files changed</p>
-      <p style="font:500 26px/1.4 var(--font-mono);background:#11100e;border-radius:12px;padding:16px 20px;margin-top:18px;color:#d8d0c0">git status --short</p>
-      <div style="display:flex;gap:16px;margin-top:28px;align-items:center">
-        <span style="background:var(--awning);color:#fff;border-radius:14px;padding:14px 32px;font-size:30px;font-weight:700">Allow</span>
-        <span style="border:2px solid #8d8676;border-radius:14px;padding:12px 28px;font-size:30px">Deny</span>
-        <span style="font-size:28px;color:#b9b0a0;margin-left:8px">More ▾</span>
-      </div>
-    </div>
-    <p class="mono" style="margin-top:14px">A drawing. The real one is in the demo.</p>
-  </div></div>
-  <aside class="notes">SAY: This is the one I use most. When Claude Code asks permission, I answer from Derby instead of going back to Terminal. My first version listed every choice. It was too ugly and too long. Now it's Allow and Deny, and the rest is under More.
-
-MORE: The feature I use most. A permission prompt used to mean going back to Terminal.
-My question: "what if they're not even looking at the terminal and don't know there's multiple options?" So Derby shows every choice Terminal shows.
-Dec 6: the first version listed every choice: "too ugly … too long." Now Allow and Deny, the rest under More, with a plain-English line above the command.
-Under More: always allow this command in this project, allow all edits in this chat, allow and switch to auto mode, tell Claude what to do instead.</aside>
-</section>
-
-<!-- 10 -->
+<!-- 6 -->
 <section id="receipt">
-  <p class="kick">What it does · the receipt</p>
-  <h2>End a chat,<br>get a receipt</h2>
+  <p class="kick">What I'm proudest of</p>
+  <h2>Allow it.<br>Get a receipt.</h2>
   <div class="stack" style="margin-top:44px">
-    <p data-build><span class="no">1</span>&nbsp; Where the tokens went</p>
-    <p data-build><span class="no blue">2</span>&nbsp; Tips for next time</p>
-    <p data-build><span class="no yellow">3</span>&nbsp; A handoff for the next chat</p>
+    <p data-build><span class="no">1</span>&nbsp; Answer Claude from anywhere</p>
+    <p data-build><span class="no blue">2</span>&nbsp; Counted tokens, real tips</p>
+    <p data-build><span class="no yellow">3</span>&nbsp; No points, no limits</p>
   </div>
   <div class="tilt-r" style="position:absolute;left:1210px;top:96px;width:560px">
     <div id="receipt-live" class="widget-wrap" style="box-shadow:0 18px 40px rgba(27,26,23,.3)"></div>
   </div>
   <p class="mono" style="position:absolute;left:128px;top:700px;color:var(--ink)">Token counts: one of my real Claude Code chats. Tips: a test chat.</p>
-  <aside class="notes">SAY: When you end a chat, it prints a receipt. It's about using tokens better next time: where they went, up to three tips, and a handoff for the next chat. These numbers are counted from one of my real Claude Code chats. Most of it was Claude re-reading the chat, which is why the first tip is to hand off sooner.
+  <aside class="notes">SAY: Two things I'm proudest of. When Claude Code asks permission, I answer from Derby, so I don't have to go back to Terminal. And when you end a chat, you get a receipt: where the tokens went, counted from Claude Code's own record, and tips like "hand off sooner". And nothing in Derby rewards you for sending more: no points, no streaks, no limits.
 
-MORE: The receipt is for using tokens better. It started as "who wrote more", then I asked what would actually help next time.
-My words: "how their interactions with AI were calculated into tokens, and how next time they can utilize their tokens better … skills or better prompts, and then also the handoff."
-Dec 6: Claude Code receipts are Counted, from Claude Code's own record. Most of a long chat is Claude re-reading it, which is why a handoff helps.
-Skills: for the bigger thing, not one ask: "if they were struggling with design a lot … a design skill."</aside>
+MORE: These numbers are from one of my real Claude Code chats. Most of it was Claude re-reading the chat. Every number says where it came from: Counted, Estimate, You said, Not available.</aside>
 </section>
 
-<!-- 11 -->
-<section id="rules">
-  <p class="kick">Design rules I held</p>
-  <h2>Honest numbers,<br>no game</h2>
-  <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:40px;max-width:1300px">
-    <p class="big-word strike" style="font-size:72px" data-build>Points</p>
-    <p class="big-word strike" style="font-size:72px" data-build>Streaks</p>
-    <p class="big-word strike" style="font-size:72px" data-build>Limits</p>
-    <p class="big-word strike" style="font-size:72px" data-build>"Tokens left"</p>
+<section id="open">
+  <p class="kick">Open questions</p>
+  <h2>Still in<br>the race</h2>
+  <div class="stack" style="margin-top:40px;max-width:1150px">
+    <p data-build><span class="no">1</span>&nbsp; Can install feel like a normal app <b>without $99</b>?</p>
+    <p data-build><span class="no blue">2</span>&nbsp; How do I see a chat when its app is <b>hidden</b>?</p>
+    <p data-build><span class="no yellow">3</span>&nbsp; Does a <b>non-tech</b> user want this?</p>
   </div>
-  <div class="prov-row" id="prov" data-build></div>
-  <p class="mono" style="margin-top:14px;color:var(--ink)">Every number says where it's from. Can't count it? It says ≈ Estimate.</p>
-  <img class="sprite" src="../design/riders/other-your-turn.png" alt="" style="position:absolute;left:1440px;top:370px;width:400px">
-  <aside class="notes">SAY: Two rules I held the whole way. No points, streaks or limits: nothing that rewards you for sending more. And every number says where it came from: counted, estimate, you said, or not available. Derby can't count tokens in ChatGPT or Grok, so those receipts say estimate. And it never shows "tokens left", because no app gives it that.
+  <img class="sprite" src="../design/riders/grok-working.png" alt="" style="position:absolute;left:1420px;top:330px;width:400px">
+  <div class="bubble" style="left:1560px;top:280px">?</div>
+  <aside class="notes">SAY: Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: my friend's dad is trying it next. Would someone who isn't in tech want this at all?
 
-MORE: The proposal named a risk: making usage visible could turn it into a game you play more. So nothing in Derby rewards sending. No percentages or times for AI work either: no chat says how far along it is.
-The horse moves while the AI works. It means "still going", not progress.
-Derby only reads. It never types or sends a message. The one thing it answers is a permission prompt, when you press Allow or Deny.</aside>
+MORE: Also open: cloud Claude Code sessions in other folders, the Chrome Web Store review, a smaller dropdown.</aside>
 </section>
 
-<!-- 12 -->
-<section id="build">
-  <p class="kick">How? · who built what</p>
-  <h2>Built with<br>Claude Code</h2>
-  <div style="display:flex;align-items:flex-end;gap:40px;margin-top:30px">
-    <p style="font:800 200px/.8 var(--font-display)">188</p>
-    <div style="padding-bottom:14px"><p style="font-size:36px">commits, Nov 24 to Dec 7</p><span class="prov prov--counted" style="font-size:20px">Counted</span></div>
-  </div>
-  <p class="lede" style="margin-top:30px">I made the calls. Claude Code wrote most of the code.</p>
-  <p style="margin-top:24px" data-build><b>Hardest part:</b> CPU 20 to 25% <span class="hand">→</span> about 9% <span class="mono">measured with top</span></p>
-  <img class="sprite" src="../design/riders/grok-working.png" alt="" style="position:absolute;left:1420px;top:300px;width:420px">
-  <div class="bubble" style="left:1560px;top:250px">phew</div>
-  <aside class="notes">SAY: I built it with Claude Code: 188 commits in two weeks. I made the product and design calls and kept a spec and a decision log. Claude Code wrote most of the code. The hardest part was performance: Derby was using 20 to 25 percent CPU, and I got it down to about 9.
-
-MORE: Pick one or two.
-Grok Bot's window stops updating when it's covered or on another desktop, so Derby follows its files' names and times, matched to bots by id and name.
-CPU: Derby used 20 to 25% with chats working. Read less often when idle, redraw the pill less. Now about 9%, measured with top on my Mac, Dec 6.
-New chats: a brand-new chat's address only appears after the first message, so a chat first seen mid-answer counts that message.
-Cloud chats: the relay rejected them; the hook now goes through the cloud's network proxy, which adds the key.</aside>
-</section>
-
-<!-- 13 -->
-<section id="testing">
-  <p class="kick">Testing</p>
-  <h2>Did it work?</h2>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:90px;margin-top:44px">
-    <div><h3>A friend, on their own Mac · Dec 7</h3><div class="stack" style="margin-top:18px;gap:10px">
-      <p class="hand" style="font-size:34px">"yeah download was hard"</p>
-      <p class="hand" style="font-size:34px">"it's not finding anything in my browser"</p>
-      <p class="hand" style="font-size:34px">"i only want the small horse"</p>
-      <p style="font-size:26px;margin-top:8px"><b>Changed:</b> a double-click installer, the browser add-on going to the Chrome Web Store, and no lanes for chats you didn't touch.</p></div></div>
-    <div class="checks"><h3>My test plan</h3><div style="margin-top:16px"><p>Lanes</p><p>Allow / Deny</p><p>The bell</p><p>Grok, covered</p><p>Counted receipts</p></div></div>
-  </div>
-  <aside class="notes">SAY: I sent Derby to a friend to set up on their own Mac, without me there. The download was the hardest part: macOS called it damaged and they needed a Terminal command. Their browser chats never showed, because the add-on steps only appeared once. And they said the dropdown was too big: \"i only want the small horse.\" So I made an installer, prepared the add-on for the Chrome Web Store, and fixed lanes showing up for chats you didn't touch. I also went through my own test plan: lanes, Allow and Deny, the bell, Grok when it's covered, and counted receipts all work.
-
-MORE: FILL IN before Tuesday: what happened at the Sat Dec 5 classmate test. Use only what actually happened.
-My plan: lanes, dropdown and Claude Code work. Allow / Deny with every choice works. Bell works. Grok Bot covered or away works. Receipts with counted tokens work, tested Dec 6.</aside>
-</section>
-
-<!-- 14 -->
+<!-- 8 -->
 <section id="demo">
   <p class="kick">Live demo</p>
   <h2>And they're off!</h2>
@@ -399,7 +291,7 @@ My plan: lanes, dropdown and Claude Code work. Allow / Deny with every choice wo
 If live fails: play the backup video.</aside>
 </section>
 
-<!-- 15 -->
+<!-- 9 -->
 <section id="end">
   <p class="kick">Try it</p>
   <h1 style="font-size:240px;margin-top:30px">Thank you</h1>
@@ -434,7 +326,7 @@ MORE: Thanks. Questions.</aside>
       { kind: "skill", title: "Make a design skill", body: "5 of your messages were about design.", copy: "- this layout is too ugly and too long\n- put Allow and Deny next to each other", copyLabel: "Copy skill draft" },
     ],
   }).replace(/<p class="receipt__fine">[\s\S]*?<\/p>/, "");
-  document.getElementById("prov").innerHTML = ["counted", "estimate", "said", "na"].map(function (k) { return D.ProvenanceTag({ kind: k }); }).join("");
+  var provEl = document.getElementById("prov"); if (provEl) provEl.innerHTML = ["counted", "estimate", "said", "na"].map(function (k) { return D.ProvenanceTag({ kind: k }); }).join("");
   // galloping riders, each a frame apart so they don't move in lockstep
   var tick = 0, imgs = [].slice.call(document.querySelectorAll("[data-gallop]"));
   function gallop() {
