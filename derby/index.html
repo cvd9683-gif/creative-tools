@@ -91,8 +91,10 @@ b { font-weight: 700; }
 .stack p { font-size: 34px; }
 .flow { display: flex; align-items: center; gap: 22px; font: 800 44px/1 var(--font-display); text-transform: uppercase; }
 .flow .arrow { font-family: var(--font-sans); font-weight: 400; color: var(--red-ink); }
-.who-card { width: 380px; text-align: center; }
-.who-card .ph { width: 210px; height: 210px; margin: 0 auto; border-radius: 50%; border: 5px dashed var(--ink-muted); background: #fffdf8aa; display: grid; place-items: center; position: relative; }
+.who-card { width: 560px; text-align: center; }
+.who-card .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 50%; }
+.who-card .ph:has(img) { border-style: solid; border-color: var(--ink); overflow: visible; }
+.who-card .ph { width: 260px; height: 260px; margin: 0 auto; border-radius: 50%; border: 5px dashed var(--ink-muted); background: #fffdf8aa; display: grid; place-items: center; position: relative; }
 .who-card .ph .no { position: absolute; right: 6px; bottom: 6px; }
 .who-card h3 { margin-top: 20px; }
 .who-card p { font-size: 26px; margin-top: 8px; }
@@ -158,16 +160,12 @@ This is a case study and a demo in one: who it's for, why, what it does, how I b
   <p class="kick">Who will use this?</p>
   <h2>Who rides?</h2>
   <div style="display:flex;gap:60px;margin-top:56px">
-    <div class="who-card" data-build><div class="ph"><span class="mono">Photo</span><span class="no">1</span></div><h3>Cathy (me)</h3><p class="muted">Four AI tools at once</p></div>
-    <div class="who-card" data-build><div class="ph"><span class="mono">Photo</span><span class="no blue">2</span></div><h3 class="todo">Name</h3><p class="todo">To fill in</p></div>
-    <div class="who-card" data-build><div class="ph"><span class="mono">Photo</span><span class="no ink">3</span></div><h3 class="todo">Name</h3><p class="todo">To fill in</p></div>
+    <div class="who-card" data-build><div class="ph"><img src="people/cathy.jpg" alt="Cathy"><span class="no">1</span></div><h3>Cathy (me)</h3><p class="muted">Designer at NYU ITP. Claude Code, Claude, Grok and ChatGPT, all at once.</p></div>
+    <div class="who-card" data-build><div class="ph"><img src="people/akhil.jpg" alt="Akhil" onerror="this.remove()"><span class="mono">Photo</span><span class="no blue">2</span></div><h3>Akhil Jagarlamudi</h3><p class="muted">AI startup founder. Builds with Claude in many terminals, between meetings.</p></div>
   </div>
-  <aside class="notes">SAY: It's for anyone with a few AI chats going at once. That's me: Claude Code, Claude, Grok and ChatGPT, often all at the same time.
-[NAME 2: who they are and which AI tools they keep open.]
-[NAME 3: who they are and which AI tools they keep open.]
+  <aside class="notes">SAY: It's for anyone with a few AI chats going at once. That's me: I keep Claude Code, the Claude app, Grok and ChatGPT going, often all at the same time. And my friend Akhil Jagarlamudi, an AI startup founder. He builds with Claude a lot, across many terminals, uses ChatGPT, Gemini now and then, and has been trying Grok Bot. His schedule is busy, so his coding sessions get interrupted.
 
-MORE: who this is for, by name. Real people only: me, plus the people I tested with or built it for.
-Me: Claude Code in Terminal, Claude and Grok in their apps, ChatGPT in Arc. All at once.</aside>
+MORE: Akhil also tested Derby on his own Mac on Dec 7. His dad tries the installer next.</aside>
 </section>
 
 <!-- 3 -->
@@ -227,7 +225,7 @@ Other things I found using it: lanes for chats I never touched (Grok synced file
 
 <!-- 7 -->
 <section id="testing">
-  <p class="kick">What I learned · round 2, a friend</p>
+  <p class="kick">What I learned · round 2, Akhil</p>
   <h2>Did it work<br>for someone else?</h2>
   <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:90px;margin-top:44px">
     <div><h3>On their own Mac, without me · Dec 7</h3><div class="stack" style="margin-top:18px;gap:10px">
@@ -236,7 +234,7 @@ Other things I found using it: lanes for chats I never touched (Grok synced file
       <p class="hand" style="font-size:34px" data-build>"i only want the small horse"</p></div></div>
     <div class="checks" data-build><h3>Changed</h3><div style="margin-top:16px"><p>Installer, no Terminal</p><p>Claude app connects</p><p>No ghost lanes</p></div><div class="mono" style="margin-top:10px;color:var(--ink)">Next: his dad tries it.</div></div>
   </div>
-  <aside class="notes">SAY: Then I sent it to a friend to set up on their own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and they needed Terminal. Their browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off. Next, his dad tries it.
+  <aside class="notes">SAY: Then I sent it to Akhil to set up on his own Mac, without me there. That taught me the most. Installing was the hardest part: macOS called it damaged and he needed Terminal. His browser chats never showed, because the add-on is still a developer install. And the dropdown was too big: "i only want the small horse." Derby has to work the way other people use AI, not just the way I do. So now there's an installer with no Terminal, the Claude app connects, and chats you didn't touch stay off. Next, Akhil's dad tries it.
 
 MORE: Also from this test: Claude Code inside the Claude app didn't connect; the restart-Claude message failed because Claude kept running in the background; Grok showed nothing (which Grok app?).</aside>
 </section>
@@ -269,7 +267,7 @@ MORE: These numbers are from one of my real Claude Code chats. Most of it was Cl
   </div>
   <img class="sprite" src="design/riders/grok-working.png" alt="" style="position:absolute;left:1420px;top:330px;width:400px">
   <div class="bubble" style="left:1560px;top:280px">?</div>
-  <aside class="notes">SAY: Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: my friend's dad is trying it next. Would someone who isn't in tech want this at all?
+  <aside class="notes">SAY: Three questions I'd love your thoughts on. One: without paying Apple $99, macOS still makes you click Open Anyway. Is that OK for a student tool? Two: the Claude app stops sharing what's on screen when it's minimized or on another desktop. How else could Derby know? Three: Akhil's dad is trying it next. Would someone who isn't in tech want this at all?
 
 MORE: Also open: cloud Claude Code sessions in other folders, the Chrome Web Store review, a smaller dropdown.</aside>
 </section>

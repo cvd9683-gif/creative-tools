@@ -62,7 +62,7 @@ p+p{margin-top:12px}
 @media (max-width:820px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--paper-raised);border:2px solid var(--ink);border-radius:18px;padding:24px;box-shadow:0 5px 0 var(--ink)}
 .card p{font-size:16.5px;color:var(--ink-muted)}
-.photo{aspect-ratio:1;border-radius:14px;background:var(--paper-sunk);border:2px dashed var(--line);display:grid;place-items:center;font:500 13px var(--font-mono);color:var(--ink-muted);margin-bottom:14px}
+.photo{width:100%;object-fit:cover;object-position:50% 30%;overflow:hidden;aspect-ratio:1;border-radius:14px;background:var(--paper-sunk);border:2px dashed var(--line);display:grid;place-items:center;font:500 13px var(--font-mono);color:var(--ink-muted);margin-bottom:14px}
 .todo{color:var(--red-ink)!important;font-style:italic}
 .silk{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:0}
 .tag{display:inline-block;font:600 11px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:999px;padding:4px 8px;vertical-align:2px}
@@ -156,9 +156,9 @@ footer{padding:40px 0 60px;font:500 14px var(--font-mono);color:var(--ink-muted)
     <h2>The riders</h2>
     <p class="sub">People who keep several AI chats going at once, across different apps.</p>
     <div class="grid g3">
-      <div class="card"><div class="photo">Photo</div><h3>Cathy (me)</h3><p>Designer and student. Claude Code in Terminal, Claude and Grok in their apps, ChatGPT in Arc. Often all at the same time.</p></div>
-      <div class="card"><div class="photo">Photo</div><h3 class="todo">Friend's name</h3><p>Uses Claude Code inside the Claude app, Grok and a browser. Tested Derby on their own Mac on Dec 7.</p></div>
-      <div class="card"><div class="photo">Photo</div><h3 class="todo">Friend's dad</h3><p class="todo">Not in tech. Testing the new installer next. Results to fill in.</p></div>
+      <div class="card"><img class="photo" src="people/cathy.jpg" alt="Cathy"><h3>Cathy Doss (me)</h3><p>Designer and grad student at NYU ITP. I keep Claude Code in Terminal, the Claude app, Grok Bot and ChatGPT in Arc going at the same time, and lose track of which one is done.</p></div>
+      <div class="card"><div class="photo"><img src="people/akhil.jpg" alt="Akhil" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;border-radius:12px">Photo</div><h3>Akhil Jagarlamudi</h3><p>AI startup founder. Builds with Claude a lot, often across many terminals at once. Uses ChatGPT, Gemini on occasion, and has been exploring Grok Bot. A busy schedule means his vibe coding sessions sometimes get interrupted.</p></div>
+      <div class="card"><div class="photo">Photo</div><h3>Akhil's dad</h3><p class="todo">Not in tech. Testing the new installer next. Results to fill in.</p></div>
     </div>
   </div>
 </section>
@@ -248,7 +248,7 @@ footer{padding:40px 0 60px;font:500 14px var(--font-mono);color:var(--ink-muted)
   <div class="wrap">
     <div class="marker"><span class="post">6</span><span class="kick">Final turn · using it</span></div>
     <h2>Two rounds<br>of testing</h2>
-    <p class="sub"><b>Round 1:</b> me, using Derby every day while I built it (Nov 25 to Dec 7). <b>Round 2:</b> a friend, setting it up on their own Mac without me (Dec 7). <b>Round 3:</b> his dad, next.</p>
+    <p class="sub"><b>Round 1:</b> me, using Derby every day while I built it (Nov 25 to Dec 7). <b>Round 2:</b> Akhil, setting it up on their own Mac without me (Dec 7). <b>Round 3:</b> Akhil's dad, next.</p>
 
     <h3 style="margin:8px 0 14px">Round 1 · using it myself</h3>
     <div class="tablewrap"><table>
@@ -263,7 +263,7 @@ footer{padding:40px 0 60px;font:500 14px var(--font-mono);color:var(--ink-muted)
       <tr><td>Grok bots I hadn't used for a week got lanes</td><td>Grok synced three bots' files in the same second</td><td>Several bots changing at once counts as a sync (Dec 7)</td></tr>
     </table></div>
 
-    <h3 style="margin:44px 0 14px">Round 2 · a friend, on their own Mac</h3>
+    <h3 style="margin:44px 0 14px">Round 2 · Akhil, on his own Mac</h3>
     <div class="tablewrap"><table>
       <tr><th>What they did</th><th>Their words</th><th>What I changed</th></tr>
       <tr><td>Downloaded Derby. macOS called it "damaged" and they needed Terminal</td><td class="quote" style="font-size:20px">"yeah download was hard"</td><td>A real installer: Open Anyway once, no Terminal</td></tr>
@@ -274,7 +274,7 @@ footer{padding:40px 0 60px;font:500 14px var(--font-mono);color:var(--ink-muted)
     </table></div>
 
     <div class="card" style="margin-top:44px">
-      <h3>Round 3 · his dad</h3>
+      <h3>Round 3 · Akhil's dad</h3>
       <p class="todo">Testing the new installer, as someone who isn't in tech. Results to fill in.</p>
     </div>
   </div>
@@ -287,7 +287,7 @@ footer{padding:40px 0 60px;font:500 14px var(--font-mono);color:var(--ink-muted)
     <h2>What I'd tell<br>myself in November</h2>
     <div class="grid g3" style="margin-top:28px">
       <div class="card"><h3>Installing is part of the design</h3><p>The hardest part for someone else wasn't the race. It was getting Derby onto their Mac at all.</p></div>
-      <div class="card"><h3>Design for how others use AI</h3><p>I built for my own setup. My friend uses Claude Code inside the Claude app, not in Terminal, and their own mix of apps.</p></div>
+      <div class="card"><h3>Design for how others use AI</h3><p>I built for my own setup. Akhil uses Claude Code inside the Claude app, not only in Terminal, and his own mix of apps.</p></div>
       <div class="card"><h3>A wrong lane breaks trust</h3><p>One lane for a chat you never touched makes the whole thing feel wrong. Quiet and right beats busy.</p></div>
     </div>
     <h3 style="margin:44px 0 14px;color:#fffdf8">What's next</h3>
