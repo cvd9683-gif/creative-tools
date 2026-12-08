@@ -87,6 +87,13 @@ b { font-weight: 700; }
 .gate .mono { margin-top: 6px; }
 .big-word { font: 800 92px/.95 var(--font-display); text-transform: uppercase; }
 .strike { text-decoration: line-through; text-decoration-color: var(--red-ink); text-decoration-thickness: 7px; color: var(--ink-muted); }
+.changed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; margin-top: 36px; }
+.changed .frame { height: 270px; background: #fffdf8; padding: 12px; box-shadow: 0 12px 26px rgba(27,26,23,.25); display: grid; place-items: center; overflow: hidden; }
+.changed .frame img { max-width: 100%; max-height: 100%; display: block; }
+.changed .receipt-frame { place-items: start center; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.changed .receipt-frame .widget-wrap { width: 560px; transform: scale(.62); transform-origin: top center; margin-bottom: -9999px; }
+.changed h3 { margin-top: 20px; font-size: 40px; display: flex; align-items: center; gap: 14px; }
+.changed p { font-size: 26px; margin-top: 6px; }
 .stack { display: grid; gap: 14px; }
 .stack p { font-size: 34px; }
 .flow { display: flex; align-items: center; gap: 22px; font: 800 44px/1 var(--font-display); text-transform: uppercase; }
@@ -194,9 +201,27 @@ And then I'm just clicking around, checking.
 Or something finished ages ago and I didn't notice.</aside>
 </section>
 
+<!-- inspiration -->
+<section id="inspo">
+  <p class="kick">Where it started</p>
+  <h2>What I<br>looked at</h2>
+  <div class="stack" style="margin-top:40px;max-width:560px">
+    <p data-build><span class="no">1</span>&nbsp; Live Activities</p>
+    <p data-build><span class="no blue">2</span>&nbsp; The Dynamic Island</p>
+  </div>
+  <div class="photo-pin tilt-r" style="position:absolute;left:1240px;top:80px;width:520px"><img src="design/inspo/live-activities-1.png" alt="Live Activities" style="display:block;width:488px"></div>
+  <div class="photo-pin tilt-l" style="position:absolute;left:760px;top:250px;width:560px"><img src="design/inspo/dynamic-island-states.png" alt="Dynamic Island" style="display:block;width:528px"></div>
+  <div class="photo-pin tilt-r" style="position:absolute;left:1300px;top:440px;width:470px"><img src="design/inspo/live-activities-2.png" alt="Live Activities" style="display:block;width:438px"></div>
+  <aside class="notes">SAY:
+Before I built anything, I looked at Live Activities and the Dynamic Island on the iPhone.
+I liked how they sit at the top of your screen
+and show you something's still going,
+without you having to open the app.</aside>
+</section>
+
 <!-- 4 -->
 <section id="proposal">
-  <p class="kick">Where it started</p>
+  <p class="kick">My first version</p>
   <h2>A race for<br>your open chats</h2>
   <div class="stack" style="margin-top:44px">
     <p data-build><span class="no">1</span>&nbsp; One lane per chat</p>
@@ -271,26 +296,29 @@ it has to work the way other people use AI, not just the way I do.</aside>
 
 <!-- 6 -->
 <section id="receipt">
-  <p class="kick">What I'm proudest of</p>
-  <h2>Allow it.<br>Get a receipt.</h2>
-  <div class="stack" style="margin-top:44px">
-    <p data-build><span class="no">1</span>&nbsp; Answer Claude from anywhere</p>
-    <p data-build><span class="no blue">2</span>&nbsp; Counted tokens, real tips</p>
-    <p data-build><span class="no yellow">3</span>&nbsp; No points, no limits</p>
-  </div>
-  <div class="tilt-r" style="position:absolute;left:1210px;top:96px;width:560px">
-    <div id="receipt-live" class="widget-wrap" style="box-shadow:0 18px 40px rgba(27,26,23,.3)"></div>
+  <p class="kick">After testing</p>
+  <h2>What I changed</h2>
+  <div class="changed">
+    <div data-build><div class="frame"><img src="design/identity-board.png" alt="Derby's racing poster look"></div><h3><span class="no">1</span> The look</h3><p class="muted">A racing poster, a jockey per AI.</p></div>
+    <div data-build><div class="frame"><img src="design/riders/mac-dark-dropdown.png" alt="Derby following chats from different apps"></div><h3><span class="no blue">2</span> Every chat</h3><p class="muted">Terminal, apps and browser.</p></div>
+    <div data-build><div class="frame receipt-frame"><div id="receipt-live" class="widget-wrap"></div></div><h3><span class="no yellow">3</span> The receipt</h3><p class="muted">Where your tokens went, counted.</p></div>
   </div>
   <aside class="notes">SAY:
-Two things.
-When Claude Code asks for permission, I can just click Allow right in Derby.
-I don't have to go find the Terminal.
+So here's what changed after all that testing.
 
-And when you finish a chat, you get a receipt.
-It shows where your tokens went, counted from Claude Code's own records.
+First, the look.
+I made it feel like an old racing poster.
+Every AI gets its own jockey. Claude is red with a star, ChatGPT is blue with stripes.
 
-And there's nothing that rewards you for using AI more.
-No points, no streaks.</aside>
+Second, it follows every chat now.
+Claude Code in Terminal, the Claude and Grok apps,
+and ChatGPT, Claude and Grok in the browser. All in one place.
+And when Claude Code asks for permission, I can click Allow right from Derby.
+
+Third, the receipt. That's the part I'm proudest of.
+When you end a chat, it shows where your tokens went,
+counted from Claude Code's own records.
+And there's nothing that rewards you for using AI more. No points, no streaks.</aside>
 </section>
 
 <section id="open">
