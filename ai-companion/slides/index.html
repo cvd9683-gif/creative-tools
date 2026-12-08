@@ -55,6 +55,7 @@ body { font-family: var(--font-sans); color: var(--ink); }
 @keyframes inback { from { transform: translateX(-5%); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-build] { transition: opacity .4s ease, transform .45s cubic-bezier(.3,1.5,.5,1); }
 [data-build].hidden { opacity: 0; transform: translateY(24px) scale(.96); }
+.snap [data-build] { transition: none !important; }
 
 /* type */
 .kick { font: 500 22px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--red-ink); }
@@ -295,7 +296,7 @@ If live fails: play the backup video.</aside>
 <section id="end">
   <p class="kick">Try it</p>
   <h1 style="font-size:240px;margin-top:30px">Thank you</h1>
-  <p style="font:500 44px/1 var(--font-mono);margin-top:40px">derby-site-zeta.vercel.app</p>
+  <p style="font:500 44px/1 var(--font-mono);margin-top:40px"><a href="https://derby-site-zeta.vercel.app/site/" target="_blank" rel="noopener" style="color:inherit;text-decoration-color:var(--awning);text-decoration-thickness:4px;text-underline-offset:10px">derby-site-zeta.vercel.app</a></p>
   <p style="font-size:34px;margin-top:30px"><b>Thursday:</b> Derby for iPhone</p>
   <div class="post" style="left:1640px;top:470px;height:300px"></div>
   <img class="sprite" data-gallop="chatgpt" alt="" style="position:absolute;left:1180px;top:500px;width:460px">
@@ -356,6 +357,7 @@ const slides = [...stage.querySelectorAll(':scope > section')];
 let cur = 0, step = 0;
 function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%, -50%)`; }
 const builds = slides.map(sl => [...sl.querySelectorAll('[data-build]')]);
+builds.flat().forEach(el => el.classList.add('hidden'));
 function show(i, dir = 1, atEnd = false) {
   const prev = slides[cur];
   cur = Math.max(0, Math.min(slides.length - 1, i));
@@ -364,7 +366,11 @@ function show(i, dir = 1, atEnd = false) {
   sl.classList.add('on');
   if (prev !== sl) { void sl.offsetWidth; sl.classList.add(dir > 0 ? 'in' : 'in-back'); }
   step = atEnd ? builds[cur].length : 0;
+  // set each step's start state instantly, so words don't flash on and fade away as the slide comes in
+  sl.classList.add('snap');
   builds[cur].forEach((el, k) => el.classList.toggle('hidden', k >= step));
+  void sl.offsetWidth;
+  sl.classList.remove('snap');
   document.getElementById('hud').textContent = `${cur + 1} / ${slides.length}`;
   const n = sl.querySelector('aside.notes');
   document.getElementById('notes-text').textContent = n ? n.textContent : '';
