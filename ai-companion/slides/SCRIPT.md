@@ -137,3 +137,32 @@ Thank you!
 - Install the newest Derby from the site.
 - Open Derby and Terminal with Claude Code (not auto mode, so it asks permission). Sound on.
 - Demo prompt: "Check which files changed in this project".
+
+---
+
+## If someone asks how it works
+
+Derby has one small server running on your Mac (only your Mac can talk to it).
+Three kinds of readers send it updates. Derby draws the horses from that.
+
+**Terminal (Claude Code).**
+Claude Code lets you run a little script at certain moments. These are called hooks.
+Derby adds its hooks once, for every folder.
+You send a message, and the horse starts running.
+Claude runs a command or edits a file, and Derby shows the step, like "Running a command".
+Claude needs permission, and Derby shows Allow and Deny. Claude waits for your answer.
+Claude finishes, and it's your turn: yellow, plus the bell.
+For the receipt, Derby reads the token counts that Claude Code already writes down for every chat. So those numbers are counted, not guessed.
+
+**Browser (ChatGPT, Claude, Grok).**
+A browser extension looks at the chat page.
+While the AI is writing, the page shows a Stop button. Stop button = working. Gone = done.
+It counts your messages so it knows you sent something.
+It only reads. It never types or clicks anything.
+
+**Desktop apps (the Claude app, Grok).**
+The Mac has accessibility features that let an app read what's on screen, the same thing screen readers use.
+Derby uses that to look for the Claude app's "Stop response" button, and for Grok's "Working" label next to each bot.
+The catch: if the window is minimized or on another desktop, the Mac stops updating it.
+So Derby says "Can't see this chat right now" instead of guessing.
+For Grok, it also watches when Grok's chat files were last changed, just the times, never what's inside.
