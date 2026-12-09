@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pill options</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components/derby.css">
+<style>
+  body { margin: 0; padding: 28px 32px 40px; background: #2a2a2c; color: #f3ebd8; font: 15px/1.4 var(--font-sans); }
+  h1 { font: 800 30px/1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 4px; }
+  .sub { margin: 0 0 22px; color: #bdb6a6; }
+  .grid { display: grid; grid-template-columns: 230px repeat(3, 300px); gap: 18px 24px; align-items: center; }
+  .colh { font: 700 13px/1 var(--font-sans); color: #bdb6a6; text-transform: uppercase; letter-spacing: .06em; }
+  .opt b { display: block; font: 800 22px/1 var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
+  .opt span { font-size: 13px; color: #cfc8b8; }
+  .stage { height: 120px; display: grid; place-items: center; }
+  .pill { width: 124px; height: 52px; border-radius: 26px; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 2px 8px rgba(0,0,0,.4); position: relative; overflow: hidden; transform: scale(2); }
+  .pill.dim { opacity: .5; }
+  .pill svg.fx { position: absolute; inset: 0; }
+  .hz { position: absolute; width: 60px; height: 40px; transform-origin: 0 0; }
+  .hz .horse { filter: none; --silk: #e2412d; --on-silk: #fff; }
+  /* the shadow is drawn for turf; on black it reads as a smudge, so hide it here */
+  .hz svg path[fill^="rgba(40,58,8"] { display: none; }
+</style></head>
+<body>
+<h1>The pill: keep the horse, show the race</h1>
+<p class="sub">Shown at 2×. Every chat moves by time since it started, never real progress. Yellow is only for your turn. All motion stops with Reduce Motion.</p>
+<div class="grid" id="grid">
+  <div></div><div class="colh">1 chat working</div><div class="colh">2 working, 1 your turn</div><div class="colh">Nothing running</div>
+</div>
+<script src="../components/derby.js"></script>
+<script>
+const SILK = { claude: "#e2412d", chatgpt: "#3346b8", grok: "#f3eee2", gemini: "#f5c400" };
+const BULB = "#f5c400";
+const now0 = performance.now();
+const SCEN = [
+  [{ svc: "claude", st: "working", t0: 14 }],
+  [{ svc: "claude", st: "working", t0: 40 }, { svc: "chatgpt", st: "working", t0: 8 }, { svc: "grok", st: "turn" }],
+  [],
+];
+// same curve as the app: up to 82% of the way, slowing down (50 s time constant)
+const frac = (l, t) => l.st === "turn" ? 1 : l.st === "working" ? 0.82 * (1 - Math.exp(-(l.t0 + t) / 50)) : 0;
+const anyWorking = (ls) => ls.some((l) => l.st === "working");
+const turnLane = (ls) => ls.find((l) => l.st === "turn");
+const horse = (ls, x, y, s) => '<span class="hz" style="left:' + x + 'px;top:' + y + 'px;transform:scale(' + s + ')">' + Derby.Horse({ pose: anyWorking(ls) ? "gallop" : "still" }) + '</span>';
+const svg = (inner) => '<svg class="fx" viewBox="0 0 124 52" width="124" height="52">' + inner + '</svg>';
+const glow = '<defs><filter id="g" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="1.6"/></filter></defs>';
+
+const OPTIONS = [
+  { name: "A · Silk bars", note: "Horse on the left. Each chat is a thin bar that fills in its silk colour. Your turn fills the bar and lights a bulb at the end.",
+    draw(ls, t) {
+      const n = Math.max(ls.length, 1), gap = 8, top = 26 - (n - 1) * gap / 2, x0 = 52, x1 = 108;
+      let s = glow;
+      for (let i = 0; i < n; i++) {
+        const y = top + i * gap, l = ls[i];
+        s += '<rect x="' + x0 + '" y="' + (y - 1.5) + '" width="' + (x1 - x0) + '" height="3" rx="1.5" fill="rgba(255,255,255,.16)"/>';
+        if (!l) continue;
+        const w = (x1 - x0) * frac(l, t);
+        s += '<rect x="' + x0 + '" y="' + (y - 1.5) + '" width="' + w + '" height="3" rx="1.5" fill="' + (l.st === "turn" ? BULB : SILK[l.svc]) + '"/>';
+        if (l.st === "turn") s += '<circle cx="' + (x1 + 4) + '" cy="' + y + '" r="3.4" fill="' + BULB + '" filter="url(#g)"/><circle cx="' + (x1 + 4) + '" cy="' + y + '" r="2.4" fill="' + BULB + '"/>';
+      }
+      return svg(s) + horse(ls, 10, 13, .62);
+    } },
+  { name: "B · Bulb rows", note: "Carnival marquee. Each chat is a row of five bulbs that light one by one in its silk colour. Your turn lights the whole row yellow.",
+    draw(ls, t) {
+      const n = Math.max(ls.length, 1), gap = 9, top = 26 - (n - 1) * gap / 2;
+      let s = glow;
+      for (let i = 0; i < n; i++) {
+        const y = top + i * gap, l = ls[i];
+        const lit = l ? (l.st === "turn" ? 5 : Math.ceil(frac(l, t) / 0.82 * 4.0)) : 0;
+        for (let k = 0; k < 5; k++) {
+          const cx = 56 + k * 11, on = k < lit, c = l && l.st === "turn" ? BULB : l ? SILK[l.svc] : "#fff";
+          if (on && l.st === "turn") s += '<circle cx="' + cx + '" cy="' + y + '" r="3.2" fill="' + BULB + '" filter="url(#g)"/>';
+          s += '<circle cx="' + cx + '" cy="' + y + '" r="2.6" fill="' + (on ? c : "rgba(255,255,255,.13)") + '"/>';
+        }
+      }
+      return svg(s) + horse(ls, 8, 13, .62);
+    } },
+  { name: "C · Little oval", note: "A tiny racecourse beside the horse. Each chat runs round the oval toward the post at the top. Your turn waits at the post, lit yellow.",
+    draw(ls, t) {
+      const cx = 86, cy = 26, rx = 24, ry = 14;
+      let s = glow + '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.2"/>' +
+        '<line x1="' + cx + '" y1="' + (cy - ry - 4) + '" x2="' + cx + '" y2="' + (cy - ry + 3) + '" stroke="#fff" stroke-width="1.2"/>';
+      ls.forEach((l, i) => {
+        // start just after the post, run clockwise; finish = back at the post
+        const a = -Math.PI / 2 + (frac(l, t) * 2 * Math.PI) + (l.st === "turn" ? 0 : 0.18 + i * 0.06);
+        const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
+        if (l.st === "turn") s += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + BULB + '" filter="url(#g)"/>';
+        s += '<circle cx="' + x + '" cy="' + y + '" r="3" fill="' + (l.st === "turn" ? BULB : SILK[l.svc]) + '"/>';
+      });
+      return svg(s) + horse(ls, 6, 13, .62);
+    } },
+  { name: "D · Horse leads", note: "The horse itself runs along the pill, at the front-runner. Silk ribbons trail behind it, one per chat. Your turn: the horse is at the post and the bulb lights.",
+    draw(ls, t) {
+      const x0 = 14, x1 = 104, n = Math.max(ls.length, 1), gap = 4, base = 36;
+      const lead = ls.length ? Math.max(...ls.map((l) => frac(l, t))) : 0;
+      let s = glow + '<line x1="' + x0 + '" y1="40" x2="' + (x1 + 10) + '" y2="40" stroke="rgba(255,255,255,.16)" stroke-width="1"/>' +
+        '<line x1="' + (x1 + 8) + '" y1="16" x2="' + (x1 + 8) + '" y2="41" stroke="#fff" stroke-width="1.2"/>';
+      const tl = turnLane(ls);
+      s += '<circle cx="' + (x1 + 8) + '" cy="14" r="3.2" fill="' + (tl ? BULB : "rgba(255,255,255,.2)") + '"' + (tl ? ' filter="url(#g)"' : "") + '/>' + (tl ? '<circle cx="' + (x1 + 8) + '" cy="14" r="2.3" fill="' + BULB + '"/>' : "");
+      ls.forEach((l, i) => {
+        const y = base - (n - 1 - i) * gap, w = (x1 - x0 - 26) * frac(l, t);
+        s += '<rect x="' + x0 + '" y="' + (y - 1) + '" width="' + Math.max(0, w) + '" height="2" rx="1" fill="' + (l.st === "turn" ? BULB : SILK[l.svc]) + '" opacity=".95"/>';
+      });
+      const hx = x0 - 4 + (x1 - x0 - 26) * lead;
+      return svg(s) + horse(ls, hx, 13, .62);
+    } },
+  { name: "E · The rim is the track", note: "The pill's own edge is the course. Each chat is a short silk streak running round the rim toward the top right. Your turn glows there. The horse gallops in the middle.",
+    draw(ls, t) {
+      // a rounded-rect path just inside the edge, starting top-left of the straight, running clockwise
+      const p = "M26 3 H98 A23 23 0 0 1 98 49 H26 A23 23 0 0 1 26 3 Z";
+      let s = glow + '<path id="rim" d="' + p + '" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.2"/>';
+      const L = 2 * 72 + Math.PI * 46; // perimeter
+      ls.forEach((l, i) => {
+        const f = l.st === "turn" ? 1 : frac(l, t);
+        // finish = top right (end of the top straight): offset by 72 so the run ends there
+        const end = (72 + f * (L - 0)) % L - 0.001, len = l.st === "turn" ? 10 : 14;
+        s += '<path d="' + p + '" fill="none" stroke="' + (l.st === "turn" ? BULB : SILK[l.svc]) + '" stroke-width="' + (l.st === "turn" ? 3 : 2.4) + '" stroke-linecap="round" pathLength="' + L + '" stroke-dasharray="' + len + ' ' + (L - len) + '" stroke-dashoffset="' + (-(end - len + L) % L) + '"' + (l.st === "turn" ? ' filter="url(#g)"' : "") + '/>';
+        if (l.st === "turn") s += '<path d="' + p + '" fill="none" stroke="' + BULB + '" stroke-width="2.4" stroke-linecap="round" pathLength="' + L + '" stroke-dasharray="' + len + ' ' + (L - len) + '" stroke-dashoffset="' + (-(end - len + L) % L) + '"/>';
+      });
+      return svg(s) + horse(ls, 43, 12, .62);
+    } },
+];
+
+const grid = document.getElementById("grid");
+const cells = [];
+OPTIONS.forEach((o) => {
+  grid.insertAdjacentHTML("beforeend", '<div class="opt"><b>' + o.name + '</b><span>' + o.note + '</span></div>');
+  SCEN.forEach((ls) => {
+    const st = document.createElement("div"); st.className = "stage";
+    st.innerHTML = '<div class="pill' + (ls.length ? "" : " dim") + '"></div>';
+    grid.appendChild(st); cells.push({ o, ls, el: st.firstChild });
+  });
+});
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let lastHorse = new Map();
+function frame() {
+  const t = reduce ? 0 : (performance.now() - now0) / 1000;
+  for (const c of cells) {
+    // keep the galloping horse element alive so its CSS animation doesn't restart every frame
+    const html = c.o.draw(c.ls, t);
+    const tmp = document.createElement("div"); tmp.innerHTML = html;
+    const newSvg = tmp.querySelector("svg.fx"), newHz = tmp.querySelector(".hz");
+    const oldSvg = c.el.querySelector("svg.fx"), oldHz = c.el.querySelector(".hz");
+    if (oldSvg) oldSvg.replaceWith(newSvg); else c.el.appendChild(newSvg);
+    if (oldHz) { oldHz.style.left = newHz.style.left; oldHz.style.top = newHz.style.top; } else c.el.appendChild(newHz);
+  }
+  if (!reduce) requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body></html>

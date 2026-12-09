@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Turf greens</title>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../components/derby.css">
+<style>
+body{margin:0;padding:28px;background:#f3ebd8;font:15px/1.4 var(--font-sans);color:#24201a;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+h2{margin:0 0 4px;font:800 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.03em} p{margin:0 0 12px;color:#5e5546}
+.box{border:2px solid #24201a;border-radius:16px;overflow:hidden;background:var(--paper-raised)}
+.deep{--turf:#3d8738;--turf-stripe:#4a9645;--turf-riser:#2c6f29;--turf-lip:#7cc96b;--sky:#e4ece3;--hill:#b6d39c}
+.lrider--run{animation:none}
+</style></head><body>
+<div><h2>A · Chartreuse</h2><p>The poster identity: site, icon, browser panel.</p><div class="box" id="a"></div></div>
+<div class="deep"><h2>B · Deeper green</h2><p>The new preview and the Mac lanes (the older palette).</p><div class="box" id="b"></div></div>
+<script src="../components/derby.js"></script>
+<script>
+const races=[{n:1,service:"claude",task:"creative-tools",state:"your_turn"},{n:2,service:"chatgpt",task:"Trip planning",state:"your_turn"},{n:3,service:"grok",task:"Essay draft",state:"working",elapsed:40}];
+for(const id of ["a","b"]) document.getElementById(id).innerHTML=Derby.Lawn({races});
+</script></body></html>

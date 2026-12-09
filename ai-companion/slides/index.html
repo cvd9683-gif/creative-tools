@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derby · Final</title>
+<link rel="stylesheet" href="../design/tokens.css">
+<link rel="stylesheet" href="../design/components/derby.css">
+<script src="../design/components/derby.js"></script>
+<style>
+/* Derby for Mac, final presentation. A case study and a product demo in one.
+   Every slide sits on the racecourse: sky, hills, the rail, the turf, horses going by.
+   Few words on the slide; the rest is in the speaker notes (N). Keys: → next, ← back, F fullscreen, N notes. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #12110e; overflow: hidden; }
+body { font-family: var(--font-sans); color: var(--ink); }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+
+/* ---------- the racecourse, behind every slide ---------- */
+#scene { position: absolute; inset: 0; background: linear-gradient(#9fd0ee 0%, #cfe8f3 52%, #e9f3ea 66%); }
+.canopy { position: absolute; left: 0; right: 0; top: 0; height: 64px; z-index: 5;
+  background:
+    radial-gradient(circle at 25px 0, var(--awning) 24px, transparent 25px) 0 38px / 50px 26px repeat-x,
+    repeating-linear-gradient(90deg, var(--awning) 0 50px, var(--awning-white) 50px 100px) 0 0 / 100% 40px no-repeat; }
+.cloud { position: absolute; width: 150px; height: 46px; background: #fffdf8; border-radius: 40px; opacity: .92; animation: drift linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fffdf8; border-radius: 50%; }
+.cloud::before { width: 70px; height: 70px; left: 22px; top: -34px; }
+.cloud::after { width: 54px; height: 54px; left: 72px; top: -22px; }
+@keyframes drift { from { transform: translateX(-260px); } to { transform: translateX(2200px); } }
+.hills { position: absolute; left: 0; right: 0; background-repeat: repeat-x; animation: pan linear infinite; }
+.hills.far { top: 612px; height: 130px; animation-duration: 160s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='130'%3E%3Cpath d='M0 70 C160 10 320 10 480 60 S800 110 960 70 V130 H0Z' fill='%23b6d39c'/%3E%3C/svg%3E"); }
+.hills.near { top: 668px; height: 80px; animation-duration: 90s;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='80'%3E%3Cpath d='M0 40 C120 5 240 5 360 35 S600 70 720 40 V80 H0Z' fill='%238fbf6c'/%3E%3C/svg%3E"); }
+@keyframes pan { to { background-position-x: -960px; } }
+.rail { position: absolute; left: 0; right: 0; top: 724px; height: 40px; animation: pan 14s linear infinite;
+  background:
+    linear-gradient(#fffdf8, #fffdf8) 0 4px / 120px 7px repeat-x,
+    linear-gradient(90deg, #fffdf8 0 6px, transparent 6px) 0 0 / 120px 40px repeat-x; }
+.turf { position: absolute; left: 0; right: 0; top: 760px; bottom: 0; border-top: 5px solid var(--turf-lip);
+  background: repeating-linear-gradient(90deg, var(--turf) 0 160px, var(--turf-stripe) 160px 320px); animation: mow 7s linear infinite; }
+.turf::after { content: ""; position: absolute; left: 0; right: 0; top: 112px; height: 4px; background: var(--turf-rail); opacity: .35; }
+@keyframes mow { to { background-position-x: -320px; } }
+.racer { position: absolute; left: 0; animation: run linear infinite; }
+.racer img { display: block; width: 100%; }
+@keyframes run { from { transform: translateX(-420px); } to { transform: translateX(2340px); } }
+@media (prefers-reduced-motion: reduce) { #scene *, .bob { animation-play-state: paused !important; } }
+
+/* ---------- slides sit on top ---------- */
+#stage > section { position: absolute; inset: 0; visibility: hidden; padding: 112px 128px 0; z-index: 2; }
+#stage > section.on { visibility: visible; }
+#stage > section.in { animation: in .55s cubic-bezier(.2,.7,.2,1) both; }
+#stage > section.in-back { animation: inback .55s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes in { from { transform: translateX(5%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes inback { from { transform: translateX(-5%); opacity: 0; } to { transform: none; opacity: 1; } }
+[data-build] { transition: opacity .4s ease, transform .45s cubic-bezier(.3,1.5,.5,1); }
+[data-build].hidden { opacity: 0; transform: translateY(24px) scale(.96); }
+.snap [data-build] { transition: none !important; }
+
+/* type */
+.kick { font: 500 22px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--red-ink); }
+h1 { font: 800 300px/.8 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+h2 { font: 800 120px/.86 var(--font-display); text-transform: uppercase; letter-spacing: .01em; margin-top: 18px; }
+h3 { font: 800 40px/1 var(--font-display); text-transform: uppercase; letter-spacing: .03em; }
+p { font-size: 32px; line-height: 1.35; }
+.lede { font-size: 40px; line-height: 1.3; margin-top: 24px; max-width: 1100px; }
+.muted { color: var(--ink-muted); }
+.hand { font-family: var(--font-hand); color: var(--red-ink); }
+.mono { font: 500 20px/1.3 var(--font-mono); letter-spacing: .05em; color: var(--ink-muted); }
+b { font-weight: 700; }
+
+/* cute bits */
+.bubble { position: absolute; background: var(--paper-raised); border: 3px solid var(--ink); border-radius: 26px; padding: 8px 20px 10px; font: 500 32px/1.15 var(--font-hand); color: var(--ink); white-space: nowrap; box-shadow: 0 4px 0 var(--ink); }
+.bubble::after { content: ""; position: absolute; left: 34px; bottom: -16px; width: 22px; height: 22px; background: var(--paper-raised); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(45deg); }
+.bubble.yellow, .bubble.yellow::after { background: var(--bulb); }
+.no { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--ink); font: 800 38px/1 var(--font-display); color: #fff; background: var(--silk-claude); flex: none; }
+.no.blue { background: var(--silk-chatgpt); } .no.ink { background: var(--silk-grok); } .no.pink { background: var(--silk-imported); color: var(--ink); } .no.yellow { background: var(--bulb); color: var(--ink); }
+.tilt-l { transform: rotate(-2.5deg); } .tilt-r { transform: rotate(2deg); }
+.photo-pin { background: #fffdf8; padding: 16px 16px 14px; box-shadow: 0 14px 30px rgba(27,26,23,.28); }
+.photo-pin img { display: block; }
+.photo-pin .mono { margin-top: 10px; }
+.sprite { display: block; width: 240px; }
+.gates { display: flex; gap: 24px; align-items: flex-end; }
+.gate { width: 300px; text-align: center; position: relative; }
+.gate .sprite { margin: 0 auto; }
+.gate h3 { font-size: 34px; margin-top: 4px; }
+.gate .mono { margin-top: 6px; }
+.big-word { font: 800 92px/.95 var(--font-display); text-transform: uppercase; }
+.strike { text-decoration: line-through; text-decoration-color: var(--red-ink); text-decoration-thickness: 7px; color: var(--ink-muted); }
+.changed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; margin-top: 36px; }
+.changed .frame { height: 270px; background: #fffdf8; padding: 12px; box-shadow: 0 12px 26px rgba(27,26,23,.25); display: grid; place-items: center; overflow: hidden; }
+.changed .frame img { max-width: 100%; max-height: 100%; display: block; }
+.changed .receipt-frame { place-items: start center; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.changed .receipt-frame .widget-wrap { width: 560px; transform: scale(.62); transform-origin: top center; margin-bottom: -9999px; }
+.changed h3 { margin-top: 20px; font-size: 40px; display: flex; align-items: center; gap: 14px; }
+.changed p { font-size: 26px; margin-top: 6px; }
+.stack { display: grid; gap: 14px; }
+.stack p { font-size: 34px; }
+.flow { display: flex; align-items: center; gap: 22px; font: 800 44px/1 var(--font-display); text-transform: uppercase; }
+.flow .arrow { font-family: var(--font-sans); font-weight: 400; color: var(--red-ink); }
+.who-card { width: 680px; text-align: center; }
+.who-card .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 50%; }
+.who-card .ph:has(img) { border-style: solid; border-color: var(--ink); }
+.who-card .ph { width: 290px; height: 290px; margin: 0 auto; border-radius: 50%; border: 5px dashed var(--ink-muted); background: #fffdf8aa; display: grid; place-items: center; position: relative; }
+.who-card .ph .no { position: absolute; right: 6px; bottom: 6px; }
+.who-card h3 { margin-top: 14px; font-size: 50px; }
+.who-card p { font-size: 28px; margin-top: 6px; }
+.todo { color: var(--red-ink) !important; }
+.checks p { font-size: 34px; padding: 8px 0; }
+.checks p::before { content: "✓"; display: inline-grid; place-items: center; width: 46px; height: 46px; margin-right: 18px; border-radius: 50%; background: var(--turf); color: #fff; font: 700 28px/1 var(--font-sans); vertical-align: -6px; }
+.todo-box { border: 4px dashed var(--red-ink); border-radius: 24px; background: #fffdf8cc; color: var(--red-ink); padding: 28px 34px; font-size: 30px; line-height: 1.35; }
+.prov-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 26px; }
+.prov-row .prov { font-size: 26px; padding: 8px 14px; }
+#stage .prov { height: auto; line-height: 1.2; }
+.prov-row .prov--said { font-size: 32px; }
+.prov-row .prov:not(.prov--counted) { background: #fffdf8; }
+.phone { width: 300px; height: 600px; border: 14px solid var(--ink); border-radius: 54px; background: linear-gradient(#9fd0ee 0 22%, var(--turf) 22%); overflow: hidden; position: relative; box-shadow: 0 18px 40px rgba(27,26,23,.3); }
+.phone .plane { position: absolute; left: 14px; right: 14px; height: 92px; border-bottom: 3px solid var(--turf-rail); }
+.phone .plane span { position: absolute; left: 0; top: 8px; background: #fffdf8; border: 2px solid var(--ink); border-radius: 10px; padding: 2px 10px; font: 700 18px/1.2 var(--font-sans); }
+.phone .plane span.yellow { background: var(--bulb); }
+.phone .plane img { position: absolute; right: 0; bottom: 0; width: 120px; }
+.post { position: absolute; width: 18px; background: repeating-linear-gradient(var(--awning) 0 22px, #fffdf8 22px 44px); border: 3px solid var(--ink); border-radius: 9px 9px 0 0; }
+.post::before { content: ""; position: absolute; left: 50%; top: -34px; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; background: var(--bulb); border: 3px solid var(--ink); }
+
+/* chrome */
+#hud { position: fixed; right: 18px; bottom: 14px; font: 500 13px var(--font-mono); color: #e7f2e2; transition: opacity .3s; z-index: 9; }
+body.idle #hud { opacity: 0; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: #1b1a17ee; color: #efe8da; padding: 16px 22px; font: 15px/1.5 var(--font-sans); white-space: pre-wrap; display: none; z-index: 10; }
+#notes.on { display: block; }
+aside.notes { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<div id="scene" aria-hidden="true">
+  <div class="canopy"></div>
+  <div class="cloud" style="top:150px;animation-duration:120s;animation-delay:-30s"></div>
+  <div class="cloud" style="top:300px;animation-duration:150s;animation-delay:-100s;scale:.7"></div>
+  <div class="cloud" style="top:220px;animation-duration:135s;animation-delay:-70s;scale:1.2"></div>
+  <div class="hills far"></div>
+  <div class="hills near"></div>
+  <div class="rail"></div>
+  <div class="turf"></div>
+  <div class="racer" style="top:748px;width:170px;animation-duration:17s;animation-delay:-3s"><img data-gallop="chatgpt" alt=""></div>
+  <div class="racer" style="top:762px;width:170px;animation-duration:21s;animation-delay:-13s"><img data-gallop="grok" alt=""></div>
+  <div class="racer" style="top:860px;width:250px;animation-duration:12s;animation-delay:-6s"><img data-gallop="claude" alt=""></div>
+  <div class="racer" style="top:880px;width:250px;animation-duration:15s;animation-delay:-12s"><img data-gallop="other" alt=""></div>
+</div>
+
+<!-- 1 -->
+<section id="title">
+  <p class="kick">Web Tools for Creative Work · Final</p>
+  <h1 style="margin-top:34px">Derby</h1>
+  <p class="lede" style="font-size:50px;margin-top:30px"><b>Which AI chat is waiting on you?</b></p>
+  <p class="mono" style="margin-top:22px;color:var(--ink)">Cathy Doss</p>
+  <div class="bubble yellow" style="left:1300px;top:470px">your turn!</div>
+  <img class="sprite" data-gallop="claude" alt="" style="position:absolute;left:1180px;top:540px;width:560px">
+  <aside class="notes">SAY:
+Hi, I'm Cathy.
+This is Derby.
+It's a little Mac app that tells you which AI chat is waiting on you.</aside>
+</section>
+
+<!-- 2 -->
+<section id="who">
+  <p class="kick">Who will use this?</p>
+  <h2>Who rides?</h2>
+  <div style="display:flex;justify-content:center;gap:140px;margin:0 -128px 0 -128px">
+    <div class="who-card" data-build><div class="ph"><img src="people/cathy.jpg" alt="Cathy"><span class="no">1</span></div><h3>Cathy (me)</h3><p class="muted">Designer at NYU ITP. Claude Code, Claude, Grok and ChatGPT, all at once.</p></div>
+    <div class="who-card" data-build><div class="ph"><img src="people/akhil.jpg" alt="Akhil"><span class="no blue">2</span></div><h3>Akhil Jagarlamudi</h3><p class="muted">AI startup founder. Builds with Claude in many terminals, on a busy schedule.</p></div>
+  </div>
+  <aside class="notes">SAY:
+So who's it for?
+Anyone who has a bunch of AI chats going at once.
+That's me. I usually have Claude Code, Claude, Grok and ChatGPT all open.
+And my friend Akhil. He runs an AI startup.
+He's in Claude all day, in a bunch of terminals,
+and he gets pulled away a lot, so he loses track.</aside>
+</section>
+
+<!-- 3 -->
+<section id="problem">
+  <p class="kick">Why?</p>
+  <h2>Which one's done?</h2>
+  <div class="gates" style="margin-top:96px">
+    <div class="gate"><div class="bubble" style="left:150px;top:-50px">?</div><img class="sprite" src="../design/riders/claude-working.png" alt=""><h3>Terminal</h3></div>
+    <div class="gate"><div class="bubble" style="left:150px;top:-50px">?</div><img class="sprite" src="../design/riders/claude-working.png" alt=""><h3>Claude</h3></div>
+    <div class="gate"><div class="bubble" style="left:150px;top:-50px">?</div><img class="sprite" src="../design/riders/grok-working.png" alt=""><h3>Grok</h3></div>
+    <div class="gate"><div class="bubble" style="left:150px;top:-50px">?</div><img class="sprite" src="../design/riders/chatgpt-working.png" alt=""><h3>ChatGPT</h3></div>
+    <div style="margin-left:60px;align-self:center" class="stack">
+      <p class="big-word" data-build>Checking.</p>
+      <p class="big-word" data-build>Waiting.</p>
+      <p class="big-word" data-build>Not knowing.</p>
+    </div>
+  </div>
+  <aside class="notes">SAY:
+Here's the problem.
+Each chat takes a while, so I start another one.
+And then I'm just clicking around, checking.
+Or something finished ages ago and I didn't notice.</aside>
+</section>
+
+<!-- inspiration -->
+<section id="inspo">
+  <p class="kick">Where it started</p>
+  <h2>What I<br>looked at</h2>
+  <p class="muted" style="font-size:34px;margin-top:40px;max-width:520px">Old racing posters, prints and patterns of runners.</p>
+  <div class="photo-pin" style="position:absolute;left:720px;top:96px;width:250px;padding:10px;transform:rotate(-3deg)"><img src="../design/inspo/horses/01.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:990px;top:76px;width:250px;padding:10px;transform:rotate(2deg)"><img src="../design/inspo/horses/02.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:1260px;top:100px;width:250px;padding:10px;transform:rotate(-2deg)"><img src="../design/inspo/horses/03.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:1530px;top:80px;width:250px;padding:10px;transform:rotate(3deg)"><img src="../design/inspo/horses/04.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:730px;top:400px;width:250px;padding:10px;transform:rotate(2deg)"><img src="../design/inspo/horses/05.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:1000px;top:386px;width:250px;padding:10px;transform:rotate(-2deg)"><img src="../design/inspo/horses/06.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:1270px;top:404px;width:250px;padding:10px;transform:rotate(3deg)"><img src="../design/inspo/horses/07.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <div class="photo-pin" style="position:absolute;left:1540px;top:390px;width:250px;padding:10px;transform:rotate(-3deg)"><img src="../design/inspo/horses/08.jpg" alt="" style="display:block;width:230px;height:250px;object-fit:cover"></div>
+  <aside class="notes">SAY:
+This is my moodboard from Pinterest.
+Old racing posters, screen prints, a tarot card, patterns of little runners.
+I wanted it to feel flat and printed, and fun to look at,
+not like another dashboard.</aside>
+</section>
+
+<!-- 4 -->
+<section id="proposal">
+  <p class="kick">My first version</p>
+  <h2>A race for<br>your open chats</h2>
+  <div class="stack" style="margin-top:44px">
+    <p data-build><span class="no">1</span>&nbsp; One lane per chat</p>
+    <p data-build><span class="no blue">2</span>&nbsp; The horse runs while the AI works</p>
+    <p data-build><span class="no yellow">3</span>&nbsp; At the finish, it's your turn</p>
+  </div>
+  <div class="photo-pin tilt-r" style="position:absolute;left:1300px;top:96px;width:452px"><video src="video/prototype-nov.mp4" muted playsinline loop style="display:block;width:420px"></video></div>
+  <aside class="notes">SAY:
+My first idea was a horse race.
+Every chat gets a lane.
+The horse runs while the AI is working,
+and when it crosses the finish line, it's your turn.</aside>
+</section>
+
+<!-- 5 -->
+<section id="mac">
+  <p class="kick">What I learned · round 1, using it myself</p>
+  <h2>It had to be<br>a Mac app</h2>
+  <div class="stack" style="margin-top:40px;max-width:700px">
+    <p data-build><span class="no">1</span>&nbsp; An extension only sees tabs</p>
+    <p data-build><span class="no blue">2</span>&nbsp; The notch had no room</p>
+    <p data-build><span class="no yellow">3</span>&nbsp; One horse, chats as dots</p>
+  </div>
+  <div class="photo-pin tilt-l" style="position:absolute;left:860px;top:130px;width:560px"><img src="../design/inspo/dynamic-island-states.png" alt="The Dynamic Island" style="display:block;width:528px"><span class="no blue" style="position:absolute;right:-26px;top:-26px">2</span></div>
+  <div class="photo-pin tilt-r" style="position:absolute;left:1230px;top:300px;width:580px;background:#2a2a2c"><video src="video/pill-options-dec4.mp4" muted playsinline loop style="display:block;width:548px"></video><span class="no yellow" style="position:absolute;right:-26px;top:-26px">3</span></div>
+  <aside class="notes">SAY:
+I used it every day while I built it, and a lot broke.
+
+First, I made it a browser extension.
+But that only sees browser tabs, and half my chats are in Terminal and apps.
+So it had to be a Mac app.
+
+My first idea for the Mac was the notch, like the Dynamic Island on the iPhone.
+It's always there, and it grows when something happens.
+But on the Mac it had no room. One chat fit, not four.
+
+So I tried a bunch of shapes, and landed on a little pill up top.
+One horse, and every chat is a dot running around the edge.
+When it's your turn, the dot glows yellow.
+You can see everything at a glance, and it stays out of your way.
+
+A couple smaller things:
+it showed chats I never even opened, so now it only shows ones you use.
+And one ChatGPT chat showed up twice. That's fixed too.</aside>
+</section>
+
+<!-- 7 -->
+<section id="testing">
+  <p class="kick">What I learned · round 2, Akhil</p>
+  <h2>Did it work<br>for someone else?</h2>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:90px;margin-top:44px">
+    <div><h3>On his own Mac, without me</h3><div class="stack" style="margin-top:18px;gap:10px">
+      <p class="hand" style="font-size:34px" data-build>"yeah download was hard"</p>
+      <p class="hand" style="font-size:34px" data-build>"it's not finding anything in my browser"</p>
+</div></div>
+    <div class="checks" data-build><h3>Changed</h3><div style="margin-top:16px"><p>Installer, no Terminal</p><p>Claude app connects</p><p>No ghost lanes</p></div></div>
+  </div>
+  <aside class="notes">SAY:
+Then I gave it to Akhil, and I wasn't there to help.
+That taught me the most.
+
+Installing was the worst part.
+His Mac said the app was damaged, and he had to use Terminal.
+So I made a real installer. Now you just download it and click Open Anyway.
+
+The Claude app didn't connect for him either.
+Derby was checking too early, before the app was ready.
+Now it waits.
+
+Some things I haven't fixed yet.
+His browser chats didn't show up, because the extension isn't in the Chrome store yet.
+And he thought the menu was too big. So a smaller one is next.
+
+Big lesson:
+it has to work the way other people use AI, not just the way I do.</aside>
+</section>
+
+<!-- 6 -->
+<section id="receipt">
+  <p class="kick">After testing</p>
+  <h2>What I changed</h2>
+  <div class="changed">
+    <div data-build><div class="frame"><img src="../design/identity-board.png" alt="Derby's racing poster look"></div><h3><span class="no">1</span> The look</h3><p class="muted">A racing poster, a jockey per AI.</p></div>
+    <div data-build><div class="frame"><img src="../design/riders/mac-dark-dropdown.png" alt="Derby following chats from different apps"></div><h3><span class="no blue">2</span> Every chat</h3><p class="muted">Terminal, apps and browser.</p></div>
+    <div data-build><div class="frame receipt-frame"><div id="receipt-live" class="widget-wrap"></div></div><h3><span class="no yellow">3</span> The receipt</h3><p class="muted">Where your tokens went, counted.</p></div>
+  </div>
+  <aside class="notes">SAY:
+So here's what changed after all that testing.
+
+First, the look.
+I made it feel like an old racing poster.
+Every AI gets its own jockey. Claude is red with a star, ChatGPT is blue with stripes.
+
+Second, it follows every chat now.
+Claude Code in Terminal, the Claude and Grok apps,
+and ChatGPT, Claude and Grok in the browser. All in one place.
+And when Claude Code asks for permission, I can click Allow right from Derby.
+
+Third, the receipt. That's the part I'm proudest of.
+When you end a chat, it shows where your tokens went,
+counted from Claude Code's own records.
+And there's nothing that rewards you for using AI more. No points, no streaks.</aside>
+</section>
+
+<section id="open">
+  <p class="kick">Open questions</p>
+  <h2>Still in<br>the race</h2>
+  <div class="stack" style="margin-top:40px;max-width:1150px">
+    <p data-build><span class="no">1</span>&nbsp; Can install feel like a normal app <b>without $99</b>?</p>
+    <p data-build><span class="no blue">2</span>&nbsp; How do I see a chat when its app is <b>hidden</b>?</p>
+    <p data-build><span class="no yellow">3</span>&nbsp; Does a <b>non-tech</b> user want this?</p>
+  </div>
+  <img class="sprite" src="../design/riders/grok-working.png" alt="" style="position:absolute;left:1420px;top:330px;width:400px">
+  <div class="bubble" style="left:1560px;top:280px">?</div>
+  <aside class="notes">SAY:
+I have three questions for you.
+One: without paying Apple $99, you still have to click Open Anyway. Is that okay for a student project?
+Two: the Claude app stops sharing what's on screen when you minimize it. How else could Derby know?
+Three: would someone who isn't in tech even want this?</aside>
+</section>
+
+<!-- 8 -->
+<section id="demo">
+  <p class="kick">Live demo</p>
+  <h2>And they're off!</h2>
+  <div class="stack" style="margin-top:40px">
+    <p><span class="no">1</span>&nbsp; Send a message. A horse runs.</p>
+    <p><span class="no blue">2</span>&nbsp; <b>Allow</b> from Derby.</p>
+    <p><span class="no yellow">3</span>&nbsp; Yellow lane. <b>Ding.</b></p>
+    <p><span class="no ink">4</span>&nbsp; End it. The receipt prints.</p>
+  </div>
+  <aside class="notes">SAY:
+Okay, real quick, here it is.
+
+(Send a message in Claude Code. A horse starts running.)
+(It asks to run a command. Click Allow in Derby.)
+(It finishes. The dot turns yellow and the bell rings.)
+
+Now I'm done with this chat, so I close it.
+
+(Type /exit in Terminal and press Return.)
+(Click the horse, then End session.)
+
+And here's the receipt. It prints right out of the bottom.
+This is where the tokens went, counted from Claude Code's own records.
+
+(If it doesn't work, play the video, or just skip ahead.)</aside>
+</section>
+
+<!-- 9 -->
+<section id="end">
+  <p class="kick">Try it</p>
+  <h1 style="font-size:240px;margin-top:30px">Thank you</h1>
+  <p style="font:500 44px/1 var(--font-mono);margin-top:40px"><a href="https://derby-site-zeta.vercel.app/site/" target="_blank" rel="noopener" style="color:inherit;text-decoration-color:var(--awning);text-decoration-thickness:4px;text-underline-offset:10px">derby-site-zeta.vercel.app</a></p>
+  <div class="post" style="left:1640px;top:470px;height:300px"></div>
+  <img class="sprite" data-gallop="chatgpt" alt="" style="position:absolute;left:1180px;top:500px;width:460px">
+  <aside class="notes">SAY:
+You can download it at this link.
+Thank you!</aside>
+</section>
+
+</div>
+<div id="hud"></div>
+<div id="notes"><span id="notes-text"></span></div>
+
+<script>
+// live pieces, drawn with Derby's own components
+(function () {
+  var D = window.Derby;
+  // the receipt: Counted tokens from one real Claude Code chat (); the tips come from a test chat
+  var spend = [
+    { key: "reread", label: "Claude re-reading the chat", n: 167686925, amt: "167.7M" },
+    { key: "new", label: "New text Claude read", hint: "your messages, files, command output", n: 2341128, amt: "2.3M" },
+    { key: "reply", label: "Claude’s replies", n: 635196, amt: "635k" },
+  ];
+  document.getElementById("receipt-live").innerHTML = D.Receipt({
+    service: "claude", task: "Derby CPU fix", counted: true, spend: spend,
+    note: "Most of this chat was Claude re-reading it.",
+    tips: [
+      { kind: "handoff", title: "Hand off sooner", body: "By the end, each step re-read 214k tokens of earlier chat.", tag: "counted" },
+      { kind: "skill", title: "Make a design skill", body: "5 of your messages were about design.", copy: "- this layout is too ugly and too long\n- put Allow and Deny next to each other", copyLabel: "Copy skill draft" },
+    ],
+  }).replace(/<p class="receipt__fine">[\s\S]*?<\/p>/, "");
+  var provEl = document.getElementById("prov"); if (provEl) provEl.innerHTML = ["counted", "estimate", "said", "na"].map(function (k) { return D.ProvenanceTag({ kind: k }); }).join("");
+  // galloping riders, each a frame apart so they don't move in lockstep
+  var tick = 0, imgs = [].slice.call(document.querySelectorAll("[data-gallop]"));
+  function gallop() {
+    imgs.forEach(function (img, i) { img.src = "../design/riders/" + img.dataset.gallop + "-gallop-" + ((tick + i) % 4 + 1) + ".png"; });
+    tick++;
+  }
+  gallop();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(gallop, 110);
+})();
+
+// video slots: if the clip file is there, it replaces the picture
+document.querySelectorAll(".vslot").forEach(function (slot) {
+  var v = document.createElement("video"); v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+  v.style.cssText = "display:block;width:100%;border-radius:14px";
+  v.addEventListener("loadeddata", function () { slot.innerHTML = ""; slot.appendChild(v); if (slot.closest("section").classList.contains("on")) v.play().catch(function () {}); }, { once: true });
+  v.src = slot.dataset.video;
+});
+function playVideos(sl) {
+  document.querySelectorAll("#stage video").forEach(function (v) {
+    if (sl.contains(v)) { v.currentTime = 0; v.play().catch(function () {}); } else v.pause();
+  });
+}
+
+// deck engine (from the proposal deck)
+const stage = document.getElementById('stage');
+const slides = [...stage.querySelectorAll(':scope > section')];
+let cur = 0, step = 0;
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%, -50%)`; }
+const builds = slides.map(sl => [...sl.querySelectorAll('[data-build]')]);
+builds.flat().forEach(el => el.classList.add('hidden'));
+function show(i, dir = 1, atEnd = false) {
+  const prev = slides[cur];
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  const sl = slides[cur];
+  slides.forEach(s => s.classList.remove('on', 'in', 'in-back'));
+  sl.classList.add('on');
+  if (prev !== sl) { void sl.offsetWidth; sl.classList.add(dir > 0 ? 'in' : 'in-back'); }
+  step = atEnd ? builds[cur].length : 0;
+  // set each step's start state instantly, so words don't flash on and fade away as the slide comes in
+  sl.classList.add('snap');
+  builds[cur].forEach((el, k) => el.classList.toggle('hidden', k >= step));
+  void sl.offsetWidth;
+  sl.classList.remove('snap');
+  document.getElementById('hud').textContent = `${cur + 1} / ${slides.length}`;
+  const n = sl.querySelector('aside.notes');
+  document.getElementById('notes-text').textContent = n ? n.textContent : '';
+  history.replaceState(null, '', '#' + (cur + 1));
+  playVideos(sl);
+}
+function next() { if (step < builds[cur].length) { builds[cur][step].classList.remove('hidden'); step++; return; } if (cur < slides.length - 1) show(cur + 1, 1); }
+function back() { if (step > 0) { step--; builds[cur][step].classList.add('hidden'); return; } if (cur > 0) show(cur - 1, -1, true); }
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); back(); }
+  else if (e.key === 'Home') show(0, -1);
+  else if (e.key === 'End') show(slides.length - 1, 1);
+  else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+  else if (e.key === 'n' || e.key === 'N') document.getElementById('notes').classList.toggle('on');
+});
+addEventListener('click', e => { if (e.target.closest('a, button, #notes, details')) return; (e.clientX < innerWidth * 0.25 ? back() : next()); });
+addEventListener('resize', fit);
+let idle; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); });
+fit();
+show(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+</script>
+</body>
+</html>

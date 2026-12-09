@@ -1,0 +1,17 @@
+# Derby relay on Render (free plan). In Render: New › Blueprint › pick this repo; it reads this file.
+# RELAY_SECRET is made by Render once and kept, so phones and cloud sessions stay paired across restarts.
+services:
+  - type: web
+    name: derby-relay
+    runtime: node
+    plan: free
+    rootDir: ai-companion
+    buildCommand: "true"
+    startCommand: node relay/server.mjs
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: RELAY_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"
