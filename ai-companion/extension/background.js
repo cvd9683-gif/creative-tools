@@ -61,6 +61,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       // this tab moved on to another chat: its old row ends (receipt waits in the slot)
       session.s.lanes.filter((l) => l.tabId === tabId && l.key !== msg.key && l.key !== (msg.update || {}).prevKey).forEach((l) => session.end(l.id, { tabClosed: true }));
       const u = Object.assign({ service: "claude" }, msg.update, { tabId }) // each site reader sends its own service;
+      // ChatGPT keeps only the turns near the screen in the page (Dec 8: 5 of Cathy's messages, then 4 after scrolling),
+      // so the message count read off the page can stay flat while you send. A reply starting means you sent one.
+      const prev = session.s.lanes.find((l) => l.key === msg.key);
+      if (prev && u.state === "working" && prev.state !== "working" && (u.userMessageCount || 0) <= prev.sent) u.userMessageCount = prev.sent + 1;
       const lane = session.updateChat(msg.key, u);
       // also send it to the Derby hub, if it's running, so browser chats share one lawn with Claude Code and desktop apps
       hubPost("/api/chat", { key: msg.key, update: u, surface: "browser" });
