@@ -41,12 +41,13 @@ enum TrackState {
 
 /// Where the chat lives on the Mac. Shown as an icon on the row, in words on the track page.
 enum Place {
-    case terminal, app, browser
+    case terminal, app, browser, cloud
     var symbol: String {
         switch self {
         case .terminal: return "terminal"
         case .app: return "macwindow"
         case .browser: return "globe"
+        case .cloud: return "cloud"
         }
     }
     func spoken(_ s: Service) -> String {
@@ -54,6 +55,7 @@ enum Place {
         case .terminal: return "Terminal on your Mac"
         case .app: return "the \(s.name) app on your Mac"
         case .browser: return "a browser tab on your Mac"
+        case .cloud: return "a cloud session, not on your Mac"
         }
     }
 }
@@ -83,10 +85,17 @@ struct Track: Identifiable {
 extension Track {
     /// A chat from the relay's board: name, service, state, place and reply start only.
     init(lane l: BoardLane, number: Int) {
-        let place: Place = l.surface == "terminal" ? .terminal : l.surface == "app" ? .app : .browser
+        let place: Place = {
+            switch l.surface {
+            case "terminal": return .terminal
+            case "app": return .app
+            case "cloud": return .cloud
+            default: return .browser
+            }
+        }()
         let service: Service = {
             switch l.service {
-            case "claude": return place == .terminal ? .claudeCode : .claude
+            case "claude": return place == .terminal || place == .cloud ? .claudeCode : .claude
             case "chatgpt": return .chatgpt
             case "grok": return .grok
             case "gemini": return .gemini

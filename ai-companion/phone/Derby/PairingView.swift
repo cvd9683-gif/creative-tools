@@ -26,13 +26,13 @@ struct PairingView: View {
                     .padding(.bottom, 28)
 
                 label("Relay address")
-                TextField("", text: $address, prompt: Text("http://192.168.1.20:8787").foregroundStyle(Palette.inkMuted))
+                TextField("", text: $address, prompt: Text(Relay.onlineAddress).foregroundStyle(Palette.inkMuted))
                     .font(Fonts.mono(16))
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus, equals: .address).submitLabel(.next).onSubmit { focus = .code }
                     .modifier(FieldStyle())
                     .padding(.bottom, 6)
-                Text("On your Mac, run npm run relay. Use your Mac's Wi-Fi address and port 8787")
+                Text("Derby's online relay. Leave it as it is")
                     .font(Fonts.ui(13)).foregroundStyle(Palette.inkMuted)
                     .padding(.bottom, 22)
 
@@ -44,7 +44,7 @@ struct PairingView: View {
                     .onChange(of: code) { code = String(code.uppercased().prefix(9)) }
                     .modifier(FieldStyle())
                     .padding(.bottom, 6)
-                Text("Run npm run phone -- code on your Mac. A code works once, for 10 minutes")
+                Text("In Terminal on your Mac: npm run phone -- code. A code works once, for 10 minutes")
                     .font(Fonts.ui(13)).foregroundStyle(Palette.inkMuted)
                     .padding(.bottom, 24)
 

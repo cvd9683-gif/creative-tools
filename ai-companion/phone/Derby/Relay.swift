@@ -7,7 +7,7 @@ struct BoardLane: Decodable, Equatable {
     let name: String
     let service: String
     let state: String          // working | your_turn | idle | unreadable
-    let surface: String?       // terminal | app | browser
+    let surface: String?       // terminal | app | browser | cloud
     let since: Double?         // ms: when a working chat started its reply, for the horse's spot
 }
 
@@ -30,7 +30,9 @@ final class Relay: ObservableObject {
         status = (base != nil && room != nil && key != nil) ? .connecting : .unpaired
     }
 
-    var savedAddress: String { Keychain.get("relay") ?? "" }
+    /// The relay on Render (relay/README.md). The field starts with it; a Wi-Fi address still works in Debug builds.
+    static let onlineAddress = "https://derby-relay.onrender.com"
+    var savedAddress: String { Keychain.get("relay") ?? Self.onlineAddress }
 
     /// POST /v1/pair {code} → {room, phoneKey}. Returns an error line to show, or nil when paired.
     func pair(address: String, code: String) async -> String? {
@@ -42,7 +44,7 @@ final class Relay: ObservableObject {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "content-type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["code": code])
-        req.timeoutInterval = 10
+        req.timeoutInterval = 60   // Render's free relay sleeps when nobody visits; waking takes up to a minute
         do {
             let (data, resp) = try await URLSession.shared.data(for: req)
             let codeHTTP = (resp as? HTTPURLResponse)?.statusCode ?? 0
@@ -56,7 +58,7 @@ final class Relay: ObservableObject {
             start()
             return nil
         } catch {
-            return "Can't reach \(url.host ?? a). Is the relay running, and is this phone on the same Wi-Fi?"
+            return "Can't reach \(url.host ?? a). Check the address, and that the phone is online. The relay may be waking up: try again in a minute"
         }
     }
 

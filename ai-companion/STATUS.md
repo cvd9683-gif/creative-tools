@@ -4,7 +4,7 @@ One list for what's left before **Tue Dec 8** (Mac) and **Thu Dec 10** (iPhone).
 
 **Works** = Cathy saw it work. **Built** = done in code, checked by a session, not yet tried by Cathy. **Broken** = Cathy saw it fail and it isn't fixed yet. **Not built** = not done.
 
-Last updated: Sun Dec 6.
+Last updated: Wed Dec 9.
 
 ## Derby for Mac: musts
 
@@ -42,8 +42,12 @@ Last updated: Sun Dec 6.
 
 | Feature | Status | Next |
 | --- | --- | --- |
-| SwiftUI app, pairing, track list | **Built** | Pair through the online relay (https://derby-relay.onrender.com) |
-| Buzz on "your turn" (ntfy) | **Built** | Not tried on the phone |
+| SwiftUI app on Cathy's iPhone, pairing through the online relay | **Works** (Dec 9) | Pairs once; the key stays in the Keychain. Wake the relay before a demo (Render's free plan sleeps; unused codes are lost) |
+| Home screen: home stretch on top, cards to swipe, swipe up for details (Dec 9) | **Built** | Yellow ring on the number of a horse that's your turn. `-layout list` brings back the lanes |
+| Cloud Claude Code sessions show as Claude Code with a cloud icon | **Built** (Dec 9) | |
+| App icon (the Mac's horse) | **Built** (Dec 9) | |
+| Buzz on "your turn" (ntfy) | **Built** | On since Dec 9. Not tried on the phone yet |
+| Receipts on the phone, Live Activities | **Next** | Not for Dec 10 |
 
 ## Testing left in TEST-PLAN.md
 

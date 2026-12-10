@@ -29,7 +29,11 @@ struct RootView: View {
                 PairingView(relay: relay)
             } else {
                 NavigationStack(path: $path) {
-                    TrackListView(relay: relay, demo: demo)
+                    Group {
+                        // `-layout list` brings back the one-lane-per-chat list (the backup layout)
+                        if UserDefaults.standard.string(forKey: "layout") == "list" { TrackListView(relay: relay, demo: demo) }
+                        else { HomeView(relay: relay, demo: demo) }
+                    }
                         .navigationDestination(for: Route.self) { route in
                             switch route {
                             case .track(let key):
